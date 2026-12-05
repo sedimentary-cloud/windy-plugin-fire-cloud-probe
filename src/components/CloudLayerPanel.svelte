@@ -1,0 +1,853 @@
+<script lang="ts">
+    import { createEventDispatcher, onDestroy } from 'svelte';
+    import HabitIcon from './HabitIcon.svelte';
+    import { rgbToHex } from '../lib/color';
+    import type { CloudTableRow } from '../lib/cloudTable';
+    import { buildFirePalette } from '../lib/firePalette';
+    import {
+        rayVertexKm,
+        type AerosolOptions,
+        type FireCloudResult,
+        type FireRay,
+    } from '../lib/fireCloud';
+    import type { SunEventChoice } from '../lib/fireGlow';
+    import { formatFullTime, formatSunTime, spectrumPolyline } from '../lib/format';
+
+    export let cloudTable: CloudTableRow[] = [];
+    export let fireCloud: FireCloudResult | null = null;
+    export let glowSeries: FireRay[] = [];
+    export let selectedCloudLayer: number | null = null;
+    export let manualFireBaseZ: number | null = null;
+    export let selectedGlowEvent: SunEventChoice | null = null;
+    export let currentSunElevation = NaN;
+    export let aerosol: AerosolOptions;
+
+    const dispatch = createEventDispatcher<{ selectlayer: number }>();
+
+    let selectedGlowIndex: number | null = null;
+    let selectedPaletteIndex: number | null = null;
+    let hoveredPaletteIndex: number | null = null;
+    let copiedPaletteHex = '';
+    let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
+
+    $: if (selectedGlowIndex !== null && selectedGlowIndex >= glowSeries.length) {
+        selectedGlowIndex = null;
+    }
+    $: selectedGlowRay =
+        selectedGlowIndex !== null ? (glowSeries[selectedGlowIndex] ?? null) : null;
+    $: selectedPalette = selectedGlowRay
+        ? buildFirePalette(
+              // Directly use the cloud-base spectrum of the clicked GLOW block.
+              selectedGlowRay.spectrum,
+              selectedGlowRay.elevation,
+              aerosol,
+          )
+        : null;
+    $: if (!selectedPalette) selectedPaletteIndex = null;
+    $: selectedPaletteCell =
+        selectedPalette && selectedPaletteIndex !== null
+            ? (selectedPalette.cells[selectedPaletteIndex] ?? null)
+            : null;
+    $: hoveredPaletteCell =
+        selectedPalette && hoveredPaletteIndex !== null
+            ? (selectedPalette.cells[hoveredPaletteIndex] ?? null)
+            : null;
+
+    const copyPaletteColor = (hex: string, index: number) => {
+        selectedPaletteIndex = index;
+        const done = () => {
+            copiedPaletteHex = hex;
+            if (copyResetTimer !== null) clearTimeout(copyResetTimer);
+            copyResetTimer = setTimeout(() => {
+                copiedPaletteHex = '';
+                copyResetTimer = null;
+            }, 1600);
+        };
+        const fallback = () => {
+            const area = document.createElement('textarea');
+            area.value = hex;
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            try {
+                document.execCommand('copy');
+                done();
+            } finally {
+                area.remove();
+            }
+        };
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(hex).then(done).catch(fallback);
+        } else {
+            fallback();
+        }
+    };
+
+    onDestroy(() => {
+        if (copyResetTimer !== null) clearTimeout(copyResetTimer);
+    });
+</script>
+
+    {#if cloudTable.length > 0}
+        <div class="fire-table">
+            <div class="fire-table-head">
+                <b>Cloud layers at 0 km · fire-cloud base light</b>
+                <span>
+                    {manualFireBaseZ !== null
+                        ? `custom base ${(manualFireBaseZ / 1000).toFixed(2)} km`
+                        : 'select a layer to trace'}
+                </span>
+                <span>
+                    {selectedGlowEvent
+                        ? `${selectedGlowEvent.type} ${formatSunTime(selectedGlowEvent.event.time)}`
+                        : 'no sunrise/sunset'}
+                </span>
+                <span>
+                    sun elevation
+                    {Number.isFinite(currentSunElevation)
+                        ? `${currentSunElevation.toFixed(1)}°`
+                        : '—'}
+                </span>
+            </div>
+            <div class="cloud-cards">
+                {#each cloudTable as row}
+                    {@const glow = fireCloud?.glows.find(g => g.rowIndex === row.index)}
+                    {@const visibleHabits = row.habitTypes.filter(
+                        habit => habit.broad !== 'uncertain',
+                    )}
+                    <article class="cloud-card" class:selected={selectedCloudLayer === row.index}>
+                        <div class="cloud-card-top">
+                            <button
+                                type="button"
+                                class="layer-pick"
+                                class:on={selectedCloudLayer === row.index}
+                                aria-pressed={selectedCloudLayer === row.index}
+                                on:click={() => dispatch('selectlayer', row.index)}
+                            >
+                                {selectedCloudLayer === row.index ? 'selected' : 'trace'}
+                            </button>
+                            <div class="card-type">
+                                <b>{row.genus}</b>
+                                <span>{row.confidence.toFixed(0)}% confidence</span>
+                            </div>
+                            <div class="card-cloud">
+                                <b>{row.maxCloud.toFixed(0)}%</b>
+                                <span>cloud</span>
+                            </div>
+                            <span
+                                class="glow-swatch"
+                                style="background:{glow?.css ?? '#222'}"
+                                title={glow?.primary.blocked ? 'ray blocked by terrain' : 'cloud-base light'}
+                            ></span>
+                        </div>
+
+                        <div class="card-facts">
+                            <div class="card-fact">
+                                <span>base–top</span>
+                                <b>
+                                    {(row.baseZ / 1000).toFixed(2)}–
+                                    {(row.topZ / 1000).toFixed(2)} km AGL
+                                </b>
+                            </div>
+                            <div class="card-fact">
+                                <span>thickness</span>
+                                <b>{row.thickness.toFixed(0)} m</b>
+                            </div>
+                            <div class="card-fact">
+                                <span>unstable</span>
+                                <b>
+                                    {row.unstableFraction === null
+                                        ? '–'
+                                        : `${(row.unstableFraction * 100).toFixed(0)}%`}
+                                </b>
+                            </div>
+                        </div>
+
+                        {#if visibleHabits.length > 0}
+                            <div class="habit-stack">
+                                <div class="habit-stack-title">all detected major ice habits</div>
+                                <div class="habit-grid">
+                                    {#each visibleHabits as habit}
+                                        <div
+                                            class="habit-tile"
+                                            title={`${habit.broad} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · detected over ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}% of layer`}
+                                        >
+                                            <HabitIcon broad={habit.broad} />
+                                            <div class="habit-copy">
+                                                <b>
+                                                    {habit.broad}
+                                                    {#if habit.mixedPhase}
+                                                        <span class="mixed">(Mixed Phase)</span>
+                                                    {/if}
+                                                </b>
+                                                <span>
+                                                    {(habit.lowZ / 1000).toFixed(2)}–
+                                                    {(habit.highZ / 1000).toFixed(2)} km
+                                                </span>
+                                                <span>
+                                                    {(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {/each}
+                                </div>
+                            </div>
+                        {/if}
+                    </article>
+                {/each}
+            </div>
+
+            {#if glowSeries.length > 0}
+                <div class="glow-series">
+                    <div class="glow-series-head">
+                        <span>GLOW time series · {selectedGlowEvent?.type ?? '—'}</span>
+                        <span>
+                            {formatSunTime(new Date(glowSeries[0].time ?? 0))} →
+                            {formatSunTime(new Date(glowSeries[glowSeries.length - 1].time ?? 0))}
+                        </span>
+                    </div>
+                    <div class="glow-rail">
+                        {#each glowSeries as ray, i}
+                            <button
+                                type="button"
+                                class="glow-block"
+                                class:selected={selectedGlowIndex === i}
+                                style="background:{ray.css}"
+                                aria-label={`glow at ${formatFullTime(ray.time)}`}
+                                title={`${formatSunTime(new Date(ray.time ?? 0))} · sun@0km ${ray.elevation.toFixed(1)}° · vertex ${rayVertexKm(ray.elevation).toFixed(0)} km · τa ${ray.tauAerosol.toFixed(2)}`}
+                                on:click={() => (selectedGlowIndex = i)}
+                            ></button>
+                        {/each}
+                    </div>
+                    <div class="glow-axis">
+                        {#each [0, 1, 2, 3, 4] as tick}
+                            <span>
+                                {formatSunTime(
+                                    new Date(
+                                        glowSeries[
+                                            Math.round((tick * (glowSeries.length - 1)) / 4)
+                                        ].time ?? 0,
+                                    ),
+                                )}
+                            </span>
+                        {/each}
+                    </div>
+
+                    {#if selectedGlowRay && selectedPalette}
+                        {@const selectedHex = rgbToHex(selectedGlowRay.rgb)}
+                        <div class="glow-detail">
+                            <div class="glow-detail-head">
+                                <span
+                                    class="detail-swatch"
+                                    style="background:{selectedGlowRay.css}"
+                                ></span>
+                                <b>{formatFullTime(selectedGlowRay.time)}</b>
+                                <span class="hex">#{selectedHex}</span>
+                                <span>sun@0km {selectedGlowRay.elevation.toFixed(1)}°</span>
+                                <span>vertex {rayVertexKm(selectedGlowRay.elevation).toFixed(0)} km</span>
+                                <span>τc {selectedGlowRay.tauCloud.toFixed(2)}</span>
+                                <span>τa {selectedGlowRay.tauAerosol.toFixed(2)}</span>
+                                {#if selectedGlowRay.blocked}
+                                    <span class="blocked">blocked</span>
+                                {/if}
+                            </div>
+
+                            <div class="glow-detail-grid">
+                                <div class="spectrum-box">
+                                    <div class="detail-title">cloud-base spectrum</div>
+                                    <svg viewBox="0 0 280 64" preserveAspectRatio="none">
+                                        {#each [0, 0.25, 0.5, 0.75, 1] as f}
+                                            <line
+                                                x1="0"
+                                                x2="280"
+                                                y1={f * 64}
+                                                y2={f * 64}
+                                                stroke="rgba(255,255,255,0.12)"
+                                                stroke-width="0.6"
+                                            />
+                                        {/each}
+                                        {#each [0, 0.25, 0.5, 0.75, 1] as f}
+                                            <line
+                                                x1={f * 280}
+                                                x2={f * 280}
+                                                y1="0"
+                                                y2="64"
+                                                stroke="rgba(255,255,255,0.09)"
+                                                stroke-width="0.6"
+                                            />
+                                        {/each}
+                                        <polyline
+                                            points={spectrumPolyline(selectedGlowRay.spectrum)}
+                                            fill="none"
+                                            stroke="#ffcf87"
+                                            stroke-width="1.3"
+                                        />
+                                    </svg>
+                                    <div class="spectrum-axis">
+                                        <span>400 nm</span><span>550</span><span>700</span>
+                                    </div>
+                                </div>
+
+                                <div class="palette-box">
+                                    <div class="detail-title">
+                                        火烧云调色盘 · sun ↔ sky
+                                        · sky {(selectedPalette.skyLevel * 100).toFixed(0)}%
+                                    </div>
+                                    <div
+                                        class="palette-grid"
+                                        style={`grid-template-columns:repeat(${selectedPalette.columns},1fr)`}
+                                    >
+                                        {#each selectedPalette.cells as cell, index}
+                                            <button
+                                                type="button"
+                                                class="palette-cell"
+                                                class:selected={selectedPaletteIndex === index}
+                                                style="background:{cell.css}"
+                                                aria-label={`palette cell ${cell.hex}`}
+                                                title={`sun ${((1 - cell.skyMix) * 100).toFixed(0)}% / sky ${(cell.skyMix * 100).toFixed(0)}% · haze ${(cell.haze * 100).toFixed(0)}% · ${cell.hex} · click to copy`}
+                                                on:click={() => copyPaletteColor(cell.hex, index)}
+                                                on:mouseenter={() => (hoveredPaletteIndex = index)}
+                                                on:mouseleave={() => (hoveredPaletteIndex = null)}
+                                            ></button>
+                                        {/each}
+                                    </div>
+                                    <div class="palette-axis">
+                                        <span>pure sun</span><span>sky</span>
+                                        <span>haze ↓</span>
+                                    </div>
+
+                                    {#if hoveredPaletteCell}
+                                        <div class="palette-hover-preview" style="background:{hoveredPaletteCell.css}">
+                                            <span class="preview-label">
+                                                {hoveredPaletteCell.hex} · sun
+                                                {((1 - hoveredPaletteCell.skyMix) * 100).toFixed(0)}%
+                                                · sky {(hoveredPaletteCell.skyMix * 100).toFixed(0)}%
+                                                · haze {(hoveredPaletteCell.haze * 100).toFixed(0)}%
+                                            </span>
+                                        </div>
+                                    {/if}
+
+                                    {#if selectedPaletteCell}
+                                        <div class="palette-detail">
+                                            <div class="palette-detail-head">
+                                                <span
+                                                    class="detail-swatch"
+                                                    style="background:{selectedPaletteCell.css}"
+                                                ></span>
+                                                <b>{selectedPaletteCell.hex}</b>
+                                                <span>
+                                                    sun {((1 - selectedPaletteCell.skyMix) * 100).toFixed(0)}%
+                                                    · sky
+                                                    {(selectedPaletteCell.skyMix * 100).toFixed(0)}%
+                                                </span>
+                                                <span>haze {(selectedPaletteCell.haze * 100).toFixed(0)}%</span>
+                                                {#if copiedPaletteHex === selectedPaletteCell.hex}
+                                                    <span class="copy-ok">copied</span>
+                                                {/if}
+                                            </div>
+                                            <svg viewBox="0 0 280 52" preserveAspectRatio="none">
+                                                {#each [0, 0.5, 1] as f}
+                                                    <line
+                                                        x1="0"
+                                                        x2="280"
+                                                        y1={f * 52}
+                                                        y2={f * 52}
+                                                        stroke="rgba(255,255,255,0.12)"
+                                                        stroke-width="0.6"
+                                                    />
+                                                {/each}
+                                                {#each [0, 0.25, 0.5, 0.75, 1] as f}
+                                                    <line
+                                                        x1={f * 280}
+                                                        x2={f * 280}
+                                                        y1="0"
+                                                        y2="52"
+                                                        stroke="rgba(255,255,255,0.09)"
+                                                        stroke-width="0.6"
+                                                    />
+                                                {/each}
+                                                <polyline
+                                                    points={spectrumPolyline(selectedPaletteCell.spectrum, 280, 52)}
+                                                    fill="none"
+                                                    stroke="#ffcf87"
+                                                    stroke-width="1.2"
+                                                />
+                                            </svg>
+                                            <div class="spectrum-axis">
+                                                <span>400 nm</span><span>550</span><span>700</span>
+                                            </div>
+                                            {#if selectedPaletteCell.haze > 0}
+                                                <div class="palette-note">
+                                                    spectrum includes the flat-gray haze approximation
+                                                </div>
+                                            {/if}
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                        </div>
+                    {/if}
+                </div>
+            {/if}
+        </div>
+    {/if}
+
+
+<style lang="less">
+    .fire-table {
+        margin-top: 12px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .fire-table-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
+        align-items: baseline;
+        margin-bottom: 5px;
+        font-size: 13.125px;
+        opacity: 0.75;
+
+        b {
+            font-size: 18.75px;
+            opacity: 1;
+        }
+
+        span {
+            font-size: 13.75px;
+            opacity: 0.55;
+        }
+    }
+
+    .cloud-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 8px;
+    }
+
+    .cloud-card {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.035);
+        padding: 8px;
+        min-width: 0;
+
+        &.selected {
+            border-color: rgba(255, 207, 135, 0.65);
+            background: rgba(255, 207, 135, 0.06);
+        }
+    }
+
+    .cloud-card-top {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 5px;
+    }
+
+    .card-type {
+        min-width: 0;
+
+        b {
+            display: block;
+            font-size: 22px;
+            line-height: 1;
+        }
+
+        span {
+            display: block;
+            font-size: 11px;
+            opacity: 0.45;
+            margin-top: 3px;
+        }
+    }
+
+    .card-cloud {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+        justify-self: end;
+
+        b {
+            font-size: 26px;
+            line-height: 1;
+            color: #ffcf87;
+        }
+
+        span {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            opacity: 0.45;
+        }
+    }
+
+    .card-facts {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 0.8fr;
+        gap: 8px;
+        margin-top: 4px;
+        padding: 5px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .card-fact {
+        min-width: 0;
+
+        span {
+            display: block;
+            font-size: 9px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            opacity: 0.42;
+            margin-bottom: 2px;
+        }
+
+        b {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+    }
+
+    .habit-stack {
+        margin-top: 7px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .habit-stack-title {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.42;
+        margin-bottom: 4px;
+    }
+
+    .habit-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .habit-tile {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 5px 7px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.025);
+
+        :global(svg) {
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+        }
+    }
+
+    .habit-copy {
+        min-width: 0;
+
+        b {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: capitalize;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mixed {
+            display: inline;
+            font-size: 0.72em;
+            font-weight: 400;
+            color: #ffcf87;
+            opacity: 0.7;
+            text-transform: none;
+            white-space: nowrap;
+        }
+
+        span {
+            display: block;
+            font-size: 10.5px;
+            line-height: 1.3;
+            opacity: 0.45;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .layer-pick {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 9px;
+        background: transparent;
+        color: inherit;
+        font-size: 11.25px;
+        padding: 1px 6px;
+        cursor: pointer;
+        opacity: 0.55;
+        white-space: nowrap;
+
+        &.on {
+            opacity: 1;
+            border-color: #ffcf87;
+            background: rgba(255, 207, 135, 0.15);
+            color: #ffcf87;
+        }
+    }
+
+    .glow-series {
+        margin-top: 7px;
+    }
+
+    .glow-series-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 10.8px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        opacity: 0.5;
+        margin-bottom: 4px;
+    }
+
+    .glow-rail {
+        display: flex;
+        width: 100%;
+        height: 24px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .glow-block {
+        flex: 1 1 0;
+        height: 100%;
+        min-width: 0;
+        padding: 0;
+        border-radius: 0;
+        border: 0;
+        border-right: 1px solid rgba(255, 255, 255, 0.18);
+        cursor: pointer;
+
+        &:last-child {
+            border-right: 0;
+        }
+
+        &.selected {
+            outline: 2px solid #ffffff;
+            outline-offset: -2px;
+            z-index: 1;
+        }
+
+        &:focus-visible {
+            outline: 2px solid #ffcf87;
+            outline-offset: -2px;
+        }
+    }
+
+    .glow-detail {
+        margin-top: 8px;
+        padding-top: 7px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 12.6px;
+    }
+
+    .glow-detail-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        opacity: 0.85;
+
+        b {
+            font-size: 13.8px;
+            font-weight: 600;
+        }
+
+        .hex {
+            font-family: ui-monospace, monospace;
+            font-size: 12.6px;
+            color: #ffcf87;
+        }
+
+        .blocked {
+            color: #ff8a8a;
+            text-transform: uppercase;
+            font-size: 10.8px;
+        }
+    }
+
+    .detail-swatch {
+        width: 24px;
+        height: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .glow-detail-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    .spectrum-box {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .detail-title {
+        font-size: 10.8px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        opacity: 0.5;
+        margin-bottom: 4px;
+    }
+
+    .spectrum-box svg {
+        display: block;
+        width: 100%;
+        flex: 1 1 auto;
+        min-height: 92px;
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .spectrum-axis,
+    .palette-axis {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 9.6px;
+        opacity: 0.45;
+        margin-top: 2px;
+    }
+
+    .palette-grid {
+        display: grid;
+        width: 100%;
+        gap: 1px;
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    .palette-cell {
+        display: block;
+        height: 18px;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        cursor: pointer;
+
+        &.selected {
+            outline: 2px solid #ffffff;
+            outline-offset: -2px;
+            z-index: 1;
+        }
+
+        &:focus-visible {
+            outline: 2px solid #ffcf87;
+            outline-offset: -2px;
+        }
+    }
+
+    .palette-detail {
+        margin-top: 5px;
+        padding-top: 5px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 11.4px;
+    }
+
+    .palette-detail-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 3px;
+        opacity: 0.85;
+
+        b {
+            font-family: ui-monospace, monospace;
+            color: #ffcf87;
+            font-size: 12px;
+        }
+    }
+
+    .palette-detail svg {
+        display: block;
+        width: 100%;
+        height: 52px;
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .palette-hover-preview {
+        display: flex;
+        align-items: flex-end;
+        width: 100%;
+        height: 40px;
+        margin-top: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background-clip: padding-box;
+    }
+
+    .preview-label {
+        margin: 3px;
+        padding: 2px 4px;
+        background: rgba(0, 0, 0, 0.58);
+        color: #ffffff;
+        font-size: 10.8px;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: calc(100% - 6px);
+    }
+
+    .copy-ok {
+        color: #8fe3a3;
+        font-size: 10.8px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .palette-note {
+        margin-top: 2px;
+        font-size: 9.6px;
+        opacity: 0.4;
+    }
+
+    @media (max-width: 620px) {
+        .glow-detail-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .glow-axis {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 2px;
+        font-size: 9.6px;
+        opacity: 0.45;
+    }
+
+    .glow-swatch {
+        display: inline-block;
+        width: 22px;
+        height: 13px;
+        border-radius: 2px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        vertical-align: middle;
+    }
+
+</style>
