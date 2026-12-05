@@ -27,7 +27,7 @@
     export let selectedCloudLayer: number | null = null;
     export let selectedGlowEvent: SunEventChoice | null = null;
     export let aerosol: AerosolOptions;
-    export let showFireRays = true;
+    export let showFireRays = false;
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 

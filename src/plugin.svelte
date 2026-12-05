@@ -77,7 +77,7 @@
     let variable: CrossVariable = 'cloud';
     let showClouds = false;
     let showBarbs = true;
-    let showFireRays = true;
+    let showFireRays = false;
     let aerosolAod = DEFAULT_AEROSOL.aod550;
     let autoAerosolAod = true;
     let autoAerosolScale = true;

@@ -8,7 +8,7 @@
     export let barbProjection: BarbProjection = 'projected';
     export let showClouds = false;
     export let showBarbs = true;
-    export let showFireRays = true;
+    export let showFireRays = false;
 
     const MODELS = ['ecmwf', 'icon', 'gfs'];
     const VARIABLES = [
