@@ -1,4 +1,8 @@
-declare const process: { exit(code?: number): never };
+declare const require: (id: string) => any;
+declare const process: {
+    exit(code?: number): never;
+    cwd(): string;
+};
 
 import {
     buildCrossSection,
@@ -52,6 +56,7 @@ import { solarElevation } from '../src/lib/sun';
 import { viewHeightM } from '../src/lib/viewGeometry';
 import { bunkersMotion, computeParcels } from '../src/lib/thermo';
 import { fitHodographView } from '../src/lib/hodograph';
+import { buildRenderGolden, buildRenderSnapshot } from './test/renderFixture';
 
 let passed = 0;
 let failed = 0;
@@ -905,6 +910,44 @@ console.log('Misc');
     check('RH 80 stop', humidityColor(80) === '#79c8e0', humidityColor(80));
     check('RH 105 stop', humidityColor(105) === '#c0504d', humidityColor(105));
     check('RH above 105 clamps', humidityColor(120) === '#c0504d', humidityColor(120));
+}
+
+console.log('Canvas renderer');
+{
+    const { readFileSync, writeFileSync } = require('node:fs');
+    const { join } = require('node:path');
+    const goldenPath = join(process.cwd(), 'scripts/fixtures/cross-section-render.golden.json');
+    const actualPath = join(process.cwd(), 'build-test/render-actual.json');
+    const actual = JSON.stringify(buildRenderGolden(), null, 2);
+    let golden = '';
+    try {
+        golden = readFileSync(goldenPath, 'utf8').trim();
+    } catch {
+        check(
+            'renderer call snapshot matches golden',
+            false,
+            'golden missing; run node build-test/scripts/gen-render-golden.js',
+        );
+    }
+    if (golden) {
+        check(
+            'renderer call snapshot matches golden',
+            actual === golden,
+            `${actual.length} bytes vs ${golden.length} bytes`,
+        );
+        if (actual !== golden) {
+            writeFileSync(actualPath, buildRenderSnapshot());
+            let index = 0;
+            while (index < actual.length && index < golden.length && actual[index] === golden[index]) {
+                index++;
+            }
+            const from = Math.max(0, index - 80);
+            console.error(`  first snapshot diff at byte ${index}`);
+            console.error(`  actual: ${JSON.stringify(actual.slice(from, from + 160))}`);
+            console.error(`  golden: ${JSON.stringify(golden.slice(from, from + 160))}`);
+            console.error(`  full actual calls written to ${actualPath}`);
+        }
+    }
 }
 
 console.log(`\n${failed === 0 ? 'All' : failed} ${passed + failed} checks; ${passed} passed, ${failed} failed.`);

@@ -7,8 +7,9 @@
     "scripts": {
         "build": "rm -rf dist && mkdir dist && SERVE=false rollup -c && cp package.json dist/",
         "start": "rollup -w -c",
+        "typecheck": "tsc -p tsconfig.check.json",
         "check:bundle": "node scripts/check-bundle.mjs",
-        "verify": "npm run build && npm run check:bundle && npm test",
+        "verify": "npm run typecheck && npm run build && npm run check:bundle && npm test",
         "test": "rm -rf build-test && tsc -p tsconfig.test.json && echo '{\"type\":\"commonjs\"}' > build-test/package.json && node build-test/scripts/validate-cross.js"
     },
     "keywords": [
