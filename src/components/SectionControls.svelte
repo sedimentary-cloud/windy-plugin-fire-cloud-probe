@@ -28,94 +28,116 @@
 </script>
 
 <div class="controls">
-    <div class="select-group">
-        <label class="select-field">
-            <span class="select-label">模式</span>
-            <select
-                bind:value={model}
-                on:change={() => dispatch('modelchange', model)}
-                aria-label="模式"
-            >
-                {#each MODELS as m}
-                    <option value={m}>{m}</option>
-                {/each}
-            </select>
-        </label>
-        <label class="select-field">
-            <span class="select-label">变量</span>
-            <select
-                bind:value={variable}
-                on:change={() => dispatch('variablechange', variable)}
-                aria-label="变量"
-            >
-                {#each VARIABLES as v}
-                    <option value={v.id}>{v.label}</option>
-                {/each}
-            </select>
-        </label>
-        <label class="select-field">
-            <span class="select-label">风羽</span>
-            <select
-                bind:value={barbProjection}
-                on:change={() => dispatch('barbprojectionchange', barbProjection)}
-                disabled={!showBarbs}
-                title="风羽投影"
-                aria-label="风羽投影"
-            >
-                <option value="projected">截面内</option>
-                <option value="direction">真实方向</option>
-            </select>
-        </label>
+    <div class="group data-group">
+        <span class="group-label">数据</span>
+        <div class="select-group">
+            <label class="select-field">
+                <span class="select-label">模式</span>
+                <select
+                    bind:value={model}
+                    on:change={() => dispatch('modelchange', model)}
+                    aria-label="模式"
+                >
+                    {#each MODELS as m}
+                        <option value={m}>{m}</option>
+                    {/each}
+                </select>
+            </label>
+            <label class="select-field">
+                <span class="select-label">变量</span>
+                <select
+                    bind:value={variable}
+                    on:change={() => dispatch('variablechange', variable)}
+                    aria-label="变量"
+                >
+                    {#each VARIABLES as v}
+                        <option value={v.id}>{v.label}</option>
+                    {/each}
+                </select>
+            </label>
+            <label class="select-field">
+                <span class="select-label">风羽</span>
+                <select
+                    bind:value={barbProjection}
+                    on:change={() => dispatch('barbprojectionchange', barbProjection)}
+                    disabled={!showBarbs}
+                    title="风羽投影"
+                    aria-label="风羽投影"
+                >
+                    <option value="projected">截面内</option>
+                    <option value="direction">真实方向</option>
+                </select>
+            </label>
+        </div>
     </div>
 
-    <div class="toggle-group" role="group" aria-label="图层显示">
-        <button
-            type="button"
-            class="chip"
-            class:on={showClouds}
-            aria-pressed={showClouds}
-            on:click={() => {
-                showClouds = !showClouds;
-                dispatch('toggleclouds', showClouds);
-            }}
-        >
-            云
-        </button>
-        <button
-            type="button"
-            class="chip"
-            class:on={showBarbs}
-            aria-pressed={showBarbs}
-            on:click={() => {
-                showBarbs = !showBarbs;
-                dispatch('togglebarbs', showBarbs);
-            }}
-        >
-            风羽
-        </button>
-        <button
-            type="button"
-            class="chip"
-            class:on={showFireRays}
-            aria-pressed={showFireRays}
-            on:click={() => {
-                showFireRays = !showFireRays;
-                dispatch('togglefirerays', showFireRays);
-            }}
-        >
-            火烧云光路
-        </button>
+    <div class="group display-group">
+        <span class="group-label">显示</span>
+        <div class="chips" role="group" aria-label="显示图层">
+            <label class="chip" class:on={showClouds}>
+                <input
+                    type="checkbox"
+                    checked={showClouds}
+                    on:change={event => {
+                        showClouds = event.currentTarget.checked;
+                        dispatch('toggleclouds', showClouds);
+                    }}
+                />
+                <span class="chip-box" aria-hidden="true"></span>
+                <span>云</span>
+            </label>
+            <label class="chip" class:on={showBarbs}>
+                <input
+                    type="checkbox"
+                    checked={showBarbs}
+                    on:change={event => {
+                        showBarbs = event.currentTarget.checked;
+                        dispatch('togglebarbs', showBarbs);
+                    }}
+                />
+                <span class="chip-box" aria-hidden="true"></span>
+                <span>风羽</span>
+            </label>
+            <label class="chip" class:on={showFireRays}>
+                <input
+                    type="checkbox"
+                    checked={showFireRays}
+                    on:change={event => {
+                        showFireRays = event.currentTarget.checked;
+                        dispatch('togglefirerays', showFireRays);
+                    }}
+                />
+                <span class="chip-box" aria-hidden="true"></span>
+                <span>火烧云光路</span>
+            </label>
+        </div>
     </div>
 </div>
 
 <style lang="less">
     .controls {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 8px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 20px;
         align-items: center;
         margin-bottom: 8px;
+    }
+
+    .group {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+    }
+
+    .group-label {
+        flex: 0 0 auto;
+        color: rgba(230, 233, 239, 0.38);
+        font-size: 9.5px;
+        font-weight: 500;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        white-space: nowrap;
     }
 
     .select-group {
@@ -123,6 +145,7 @@
         flex-wrap: wrap;
         gap: 6px;
         align-items: center;
+        min-width: 0;
     }
 
     .select-field {
@@ -180,45 +203,98 @@
         }
     }
 
-    .toggle-group {
+    .display-group {
+        padding-left: 20px;
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .chips {
         display: flex;
         flex-wrap: wrap;
-        gap: 2px;
+        gap: 6px;
         align-items: center;
-        padding: 2px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 8px;
-        background: rgba(0, 0, 0, 0.18);
     }
 
     .chip {
-        border: 0;
-        border-radius: 6px;
-        padding: 5px 9px;
-        background: transparent;
-        color: rgba(230, 233, 239, 0.55);
-        font: inherit;
-        font-size: 13.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 9px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 7px;
+        background: rgba(0, 0, 0, 0.14);
+        color: rgba(230, 233, 239, 0.58);
+        font-size: 13px;
         cursor: pointer;
+        user-select: none;
         transition:
             color 0.12s ease,
-            background 0.12s ease,
-            box-shadow 0.12s ease;
+            border-color 0.12s ease,
+            background 0.12s ease;
+
+        input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
 
         &:hover {
             color: rgba(230, 233, 239, 0.85);
-            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.22);
         }
 
-        &:focus-visible {
-            outline: 2px solid rgba(255, 207, 135, 0.7);
-            outline-offset: 1px;
+        &:focus-within {
+            border-color: rgba(255, 207, 135, 0.55);
+            box-shadow: 0 0 0 2px rgba(255, 207, 135, 0.1);
         }
 
         &.on {
             color: #ffcf87;
-            background: rgba(255, 207, 135, 0.14);
-            box-shadow: inset 0 0 0 1px rgba(255, 207, 135, 0.24);
+            border-color: rgba(255, 207, 135, 0.38);
+            background: rgba(255, 207, 135, 0.1);
+        }
+    }
+
+    .chip-box {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 12px;
+        height: 12px;
+        flex: 0 0 12px;
+        border: 1px solid rgba(230, 233, 239, 0.35);
+        border-radius: 3px;
+        color: #20242b;
+        font-size: 9px;
+        line-height: 1;
+        transition:
+            background 0.12s ease,
+            border-color 0.12s ease;
+
+        .chip.on & {
+            border-color: #ffcf87;
+            background: #ffcf87;
+
+            &::after {
+                content: '✓';
+            }
+        }
+    }
+
+    @media (max-width: 680px) {
+        .controls {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .display-group {
+            padding-top: 10px;
+            padding-left: 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 0;
         }
     }
 </style>

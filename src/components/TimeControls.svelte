@@ -29,9 +29,9 @@
 </script>
 
 <div class="time-row">
-    <div class="time-control">
+    <div class="group time-group">
+        <span class="group-label">时间</span>
         <label class="time-field">
-            <span class="field-label">时间</span>
             <input
                 type="datetime-local"
                 bind:value={timeInput}
@@ -43,7 +43,9 @@
         </label>
     </div>
 
-    <div class="sun-buttons">
+    <div class="group sun-group">
+        <span class="group-label">太阳</span>
+        <div class="sun-buttons">
         <button
             class="sun-btn"
             disabled={!sunEvents?.sunrise}
@@ -78,14 +80,15 @@
                 · {sunEvents?.sunset ? `${sunEvents.sunset.azimuth.toFixed(0)}°` : '—'}
             </span>
         </button>
-        {#if sunEvents?.polar}
-            <span class="tier-pill">{sunEvents.polar === 'day' ? '极昼' : '极夜'}</span>
-        {/if}
+            {#if sunEvents?.polar}
+                <span class="tier-pill">{sunEvents.polar === 'day' ? '极昼' : '极夜'}</span>
+            {/if}
+        </div>
     </div>
 </div>
 
 <div class="aerosol-row">
-    <span class="row-label">气溶胶</span>
+    <span class="group-label">气溶胶</span>
     <label class="mini-field">
         <span class="mini-label">AOD<sub>550</sub></span>
         <input
@@ -149,19 +152,28 @@
 
 <style lang="less">
     .time-row {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
-        gap: 8px;
+        gap: 20px;
         margin: 2px 0 8px;
     }
 
-    .time-control {
+    .group {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 6px;
+        gap: 9px;
         min-width: 0;
+    }
+
+    .group-label {
+        flex: 0 0 auto;
+        color: rgba(230, 233, 239, 0.38);
+        font-size: 9.5px;
+        font-weight: 500;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        white-space: nowrap;
     }
 
     .time-field {
@@ -178,14 +190,6 @@
         &:focus-within {
             border-color: rgba(255, 207, 135, 0.55);
             box-shadow: 0 0 0 2px rgba(255, 207, 135, 0.1);
-        }
-
-        .field-label {
-            font-size: 10px;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: rgba(230, 233, 239, 0.42);
-            white-space: nowrap;
         }
 
         input {
@@ -214,6 +218,11 @@
         background: rgba(255, 255, 255, 0.04);
         color: rgba(230, 233, 239, 0.55);
         font-size: 10.5px;
+    }
+
+    .sun-group {
+        padding-left: 20px;
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .sun-buttons {
@@ -277,13 +286,8 @@
         margin: 0 0 8px;
     }
 
-    .row-label {
+    .aerosol-row .group-label {
         margin-right: 2px;
-        font-size: 10px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: rgba(230, 233, 239, 0.42);
-        white-space: nowrap;
     }
 
     .mini-field {
@@ -460,6 +464,19 @@
                 outline-offset: 2px;
                 border-radius: 3px;
             }
+        }
+    }
+    @media (max-width: 680px) {
+        .time-row {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .sun-group {
+            padding-top: 10px;
+            padding-left: 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 0;
         }
     }
 </style>
