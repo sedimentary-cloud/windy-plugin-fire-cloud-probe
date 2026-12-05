@@ -100,10 +100,11 @@ export interface CloudOverlapPoint {
  * user edits the table. Interpolation is piecewise-linear in temperature.
  */
 export const DEFAULT_CLOUD_OVERLAP_POINTS: readonly CloudOverlapPoint[] = [
-    { tempC: -80, lhKm: 20, lvKm: 2 },
+    { tempC: -80, lhKm: 80, lvKm: 2 },
+    { tempC: -59, lhKm: 40, lvKm: 2 },
     { tempC: -38, lhKm: 20, lvKm: 2 },
     { tempC: 0, lhKm: 20, lvKm: 2 },
-    { tempC: 10, lhKm: 20, lvKm: 2 },
+    { tempC: 10, lhKm: 10, lvKm: 2 },
 ];
 
 const cloneOverlapPoints = (
@@ -183,7 +184,7 @@ export interface CloudPhasePoint {
 }
 
 export const CLOUD_LIQUID_EXTINCTION_PER_KM = 15;
-export const CLOUD_ICE_EXTINCTION_PER_KM = 1.5;
+export const CLOUD_ICE_EXTINCTION_PER_KM = 1;
 
 /**
  * Default bulk phase curve. The cold tail is deliberately very transparent:
@@ -192,7 +193,7 @@ export const CLOUD_ICE_EXTINCTION_PER_KM = 1.5;
 export const DEFAULT_CLOUD_PHASE_POINTS: readonly CloudPhasePoint[] = [
     { tempC: -80, extinctionPerKm: 0.01 },
     { tempC: -60, extinctionPerKm: 0.1 },
-    { tempC: -55, extinctionPerKm: 0.5 },
+    { tempC: -55, extinctionPerKm: 0.2 },
     { tempC: -38, extinctionPerKm: CLOUD_ICE_EXTINCTION_PER_KM },
     { tempC: 0, extinctionPerKm: CLOUD_LIQUID_EXTINCTION_PER_KM },
     { tempC: 10, extinctionPerKm: CLOUD_LIQUID_EXTINCTION_PER_KM },

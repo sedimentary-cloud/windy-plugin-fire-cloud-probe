@@ -494,11 +494,16 @@ console.log('Fire-cloud 0 km table');
     check('cloud extinction applies at 5 degrees local elevation', cloudExtinctionApplies(5));
     const overlapDefaults = resolveCloudOverlapPoints(DEFAULT_CLOUD_OVERLAP_POINTS);
     check(
-        'cloud overlap defaults are flat 20/2',
-        overlapDefaults.length === DEFAULT_CLOUD_OVERLAP_POINTS.length &&
-            overlapDefaults.every(
-                point => point.lhKm === 20 && point.lvKm === 2,
-            ),
+        'cloud overlap defaults match the temperature profile',
+        overlapDefaults.length === 5 &&
+            overlapDefaults[0].tempC === -80 &&
+            overlapDefaults[0].lhKm === 80 &&
+            overlapDefaults[1].tempC === -59 &&
+            overlapDefaults[1].lhKm === 40 &&
+            overlapDefaults[2].lhKm === 20 &&
+            overlapDefaults[3].lhKm === 20 &&
+            overlapDefaults[4].lhKm === 10 &&
+            overlapDefaults.every(point => point.lvKm === 2),
         JSON.stringify(overlapDefaults),
     );
     const overlapEdited = resolveCloudOverlapPoints([
@@ -573,14 +578,14 @@ console.log('Fire-cloud 0 km table');
 
     const phase = resolveCloudPhasePoints(DEFAULT_CLOUD_PHASE_POINTS);
     near('liquid phase at 0 C', cloudExtinctionPerKm(phase, 0), 15, 1e-12);
-    near('ice phase at -38 C', cloudExtinctionPerKm(phase, -38), 1.5, 1e-12);
+    near('ice phase at -38 C', cloudExtinctionPerKm(phase, -38), 1, 1e-12);
     near(
         'mixed phase is halfway at -19 C',
         cloudExtinctionPerKm(phase, -19),
-        8.25,
+        8,
         1e-12,
     );
-    near('cold tail is 0.5 at -55 C', cloudExtinctionPerKm(phase, -55), 0.5, 1e-12);
+    near('cold tail is 0.2 at -55 C', cloudExtinctionPerKm(phase, -55), 0.2, 1e-12);
     near('cold tail is 0.1 at -60 C', cloudExtinctionPerKm(phase, -60), 0.1, 1e-12);
     near('cold tail approaches 0.01 at -80 C', cloudExtinctionPerKm(phase, -80), 0.01, 1e-12);
     near(

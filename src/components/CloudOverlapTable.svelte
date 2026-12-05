@@ -75,7 +75,7 @@
     </summary>
     <p class="hint">
         Decorrelation lengths in km, linearly interpolated in local temperature.
-        Defaults are flat 20 / 2 km; edit a row to make overlap depend on T.
+        Defaults: Lh 80→10 km from cold to warm, Lv = 2 km; edit a row to change it.
     </p>
     <table>
         <thead>
