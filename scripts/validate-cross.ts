@@ -1,4 +1,8 @@
-declare const process: { exit(code?: number): never };
+declare const require: (id: string) => any;
+declare const process: {
+    exit(code?: number): never;
+    cwd(): string;
+};
 
 import {
     buildCrossSection,
@@ -7,7 +11,6 @@ import {
     elevationAtDistance,
     fieldValueAt,
     geopotentialToGeometric,
-    humidityColor,
     HEIGHTS,
     levelsFromSounding,
     localEarthRadiusKm,
@@ -15,11 +18,12 @@ import {
     nearestIndex,
     positionAtDistance,
     sampleGreatCircle,
-    temperatureColor,
     windAt,
     type CrossPoint,
+    type Level,
 } from '../src/lib/crossSection';
 import { buildBarb } from '../src/lib/barbs';
+import { humidityColor, temperatureColor } from '../src/render/colors';
 import { detectCloudBands } from '../src/lib/cloudBands';
 import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
@@ -32,6 +36,8 @@ import {
 import {
     SOLAR_SPECTRUM,
     WAVELENGTHS,
+    DEFAULT_AEROSOL,
+    aerosolOptionsFromUi,
     computeFireCloud,
     cloudExtinctionApplies,
     cloudExtinctionGainAtTemperature,
@@ -41,17 +47,47 @@ import {
     maxVertexElevationDeg,
     rayHeightM,
     rayVertexKm,
-    rgbToHex,
+    adaptiveSpectrumToRgb,
     spectrumToLinearRgb,
     spectrumToRgb,
 } from '../src/lib/fireCloud';
-import { adaptiveToneMap, buildFirePalette, luminanceOfLinear } from '../src/lib/firePalette';
+import {
+    adaptiveToneMap,
+    luminanceOfLinearRgb as luminanceOfLinear,
+    rgbToHex,
+} from '../src/lib/color';
+import { buildFirePalette } from '../src/lib/firePalette';
+import { buildGlowSeriesForLayer, pickSunEvent } from '../src/lib/fireGlow';
+import { sampleHover } from '../src/lib/hover';
 import { buildSkySpectrum, transmittedSolarSpectrum } from '../src/lib/skyScattering';
 import { stabilityMarginKPerKm, stabilityOverlayColor } from '../src/lib/stability';
 import { solarElevation } from '../src/lib/sun';
 import { viewHeightM } from '../src/lib/viewGeometry';
-import { bunkersMotion, computeParcels } from '../src/lib/thermo';
+import {
+    bunkersMotion,
+    computeParcels,
+    moistLapseRateKPerM,
+    satVapourPressureHpa,
+} from '../src/lib/thermo';
 import { fitHodographView } from '../src/lib/hodograph';
+import { valueAtZ } from '../src/lib/vertical';
+import { buildCrossPoint } from '../src/lib/crossPoint';
+import {
+    pickSoundingPayload,
+    type SoundingPayloadLike,
+} from '../src/lib/soundingPayload';
+import { SectionCache } from '../src/windy/sectionCache';
+import { SectionLoader } from '../src/windy/sectionLoader';
+import { resolveCalendar, selectCalendar } from '../src/windy/calendar';
+import {
+    captureLogger,
+    deferred,
+    makeLinePoints,
+    makeSectionForFire,
+    makeSectionRequest,
+    makeSoundingPayload,
+} from './test/windyFixture';
+import { buildRenderGolden, buildRenderSnapshot } from './test/renderFixture';
 
 let passed = 0;
 let failed = 0;
@@ -894,6 +930,83 @@ console.log('Hover helpers');
     check('hover position below start clamps', !!clamped && clamped.lat === 50 && clamped.lon === 0);
 }
 
+console.log('Consolidated helpers');
+{
+    const legacyEsw = (tC: number): number =>
+        6.112 * Math.exp((17.67 * tC) / (tC + 243.5));
+    let maxSaturationDiff = 0;
+    for (let t = -80; t <= 50; t += 1) {
+        maxSaturationDiff = Math.max(
+            maxSaturationDiff,
+            Math.abs(satVapourPressureHpa(t) - legacyEsw(t)),
+        );
+    }
+    check(
+        'saturation pressure matches the legacy hPa formula',
+        maxSaturationDiff < 1e-12,
+        `max diff ${maxSaturationDiff.toExponential(2)}`,
+    );
+
+    const legacyLapse = (tC: number, pHpa: number): number => {
+        const tK = tC + 273.15;
+        const es = legacyEsw(tC);
+        const rs = (0.622 * es) / Math.max(1, pHpa - es);
+        const lv = 2.501e6 - 2370 * tC;
+        const rd = 287.04;
+        const cpd = 1004;
+        const g = 9.80665;
+        return (
+            (g * (1 + (lv * rs) / (rd * tK))) /
+            (cpd + (lv * lv * rs * 0.622) / (rd * tK * tK))
+        );
+    };
+    let maxLapseDiff = 0;
+    for (let t = -70; t <= 40; t += 5) {
+        for (let p = 100; p <= 1050; p += 50) {
+            maxLapseDiff = Math.max(
+                maxLapseDiff,
+                Math.abs(moistLapseRateKPerM(t, p) - legacyLapse(t, p)),
+            );
+        }
+    }
+    check(
+        'moist lapse matches the legacy stability formula',
+        maxLapseDiff < 1e-12,
+        `max diff ${maxLapseDiff.toExponential(2)}`,
+    );
+
+    const levels: Level[] = [
+        { p: 1000, z: 0, t: 20, td: 10, rh: 60, cloud: 0, wind: 5, windDir: 270 },
+        { p: 700, z: 3000, t: 0, td: -10, rh: 40, cloud: 30, wind: 15, windDir: 280 },
+    ];
+    near('valueAtZ interpolates linearly', valueAtZ(levels, 1500, 't') ?? NaN, 10, 1e-9);
+    check('valueAtZ holds the lower boundary', valueAtZ(levels, -100, 't') === 20);
+    check('valueAtZ holds the upper boundary', valueAtZ(levels, 5000, 't') === 0);
+    check(
+        'valueAtZ ignores levels missing the requested field',
+        valueAtZ([{ ...levels[0], t: NaN }, levels[1]], 1000, 't') === 0,
+    );
+
+    check(
+        'rgbToHex keeps the legacy uppercase output',
+        rgbToHex({ r: 255, g: 0, b: 171 }) === '#FF00AB',
+        rgbToHex({ r: 255, g: 0, b: 171 }),
+    );
+    check(
+        'rgbToHex can keep the legacy lowercase output',
+        rgbToHex([255, 0, 171], false) === '#ff00ab',
+        rgbToHex([255, 0, 171], false),
+    );
+
+    const reference = adaptiveToneMap(spectrumToLinearRgb(SOLAR_SPECTRUM), 1, 3.5);
+    const legacy = adaptiveSpectrumToRgb(SOLAR_SPECTRUM, 1, 3.5);
+    check(
+        'adaptive spectrum exposure matches the shared tone mapper',
+        reference.r === legacy.r && reference.g === legacy.g && reference.b === legacy.b,
+        `${JSON.stringify(reference)} vs ${JSON.stringify(legacy)}`,
+    );
+}
+
 console.log('Misc');
 {
     check('nearest index', nearestIndex([100, 200, 300], 190) === 1);
@@ -907,5 +1020,515 @@ console.log('Misc');
     check('RH above 105 clamps', humidityColor(120) === '#c0504d', humidityColor(120));
 }
 
-console.log(`\n${failed === 0 ? 'All' : failed} ${passed + failed} checks; ${passed} passed, ${failed} failed.`);
-process.exit(failed === 0 ? 0 : 1);
+console.log('Payload unwrapping');
+{
+    const ts = 1_700_000_000_000;
+    const payload = makeSoundingPayload(ts);
+    check(
+        'payload unwraps a data wrapper',
+        pickSoundingPayload({ data: payload }) === payload,
+    );
+    check(
+        'payload unwraps a nested data wrapper',
+        pickSoundingPayload({ data: { data: payload } }) === payload,
+    );
+    check(
+        'payload falls back to a header-only object',
+        pickSoundingPayload({ data: { header: { elevation: 12 } } })?.header?.elevation === 12,
+    );
+}
+console.log('Cross-point builder and section cache');
+{
+    const ts = 1_700_000_000_000;
+    const point = makeLinePoints(1)[0];
+    const payload = makeSoundingPayload(ts, 120);
+    const crossPoint = buildCrossPoint(point, payload, ts);
+    check(
+        'cross point uses the nearest time and model elevation',
+        crossPoint !== null &&
+            crossPoint.elevation === 120 &&
+            crossPoint.validTs === ts &&
+            crossPoint.levels.length === 2,
+        `${crossPoint?.levels.length ?? 0} levels`,
+    );
+    check(
+        'cross point rejects an empty time grid',
+        buildCrossPoint(point, { ...payload, data: { ...payload.data, ts: [] } }, ts) === null,
+    );
+    check(
+        'cross point rejects a payload without a sounding',
+        buildCrossPoint(point, { ...payload, sounding: undefined }, ts) === null,
+    );
+
+    const cache = new SectionCache(2);
+    const a = makeLinePoints(3)[0];
+    const b = makeLinePoints(3)[1];
+    const c = makeLinePoints(3)[2];
+    const payloadA = makeSoundingPayload(ts);
+    const payloadB = makeSoundingPayload(ts + 3_600_000);
+    const payloadC = makeSoundingPayload(ts + 7_200_000);
+
+    cache.set('ecmwf', a, payloadA);
+    check('cache returns a covered payload', cache.get('ecmwf', a, ts) === payloadA);
+    check(
+        'cache rejects a time outside the payload grid',
+        cache.get('ecmwf', a, ts + 10 * 3_600_000) === null,
+    );
+    check(
+        'cache key rounds coordinates to five decimals',
+        cache.get('ecmwf', { lat: a.lat + 1e-7, lon: a.lon + 1e-7 }, ts) === payloadA,
+    );
+
+    cache.clear();
+    cache.set('ecmwf', a, payloadA);
+    cache.set('ecmwf', b, payloadB);
+    cache.get('ecmwf', a, ts); // touch a
+    cache.set('ecmwf', c, payloadC); // evict b
+    check('cache evicts the least recently used entry', cache.get('ecmwf', b, ts) === null);
+    check('cache keeps the recently used entry', cache.get('ecmwf', a, ts) === payloadA);
+
+    cache.clear();
+    cache.set('ecmwf', a, { ...payloadA, data: { ...payloadA.data, ts: [] } });
+    check('cache ignores payloads without a time grid', cache.get('ecmwf', a, ts) === null);
+}
+
+console.log('Calendar resolution');
+{
+    const now = 1_700_000_000_000;
+    const day = 86_400_000;
+
+    const fallback = resolveCalendar({
+        calendar: undefined,
+        premium: false,
+        loggedIn: false,
+        now,
+    });
+    check(
+        'calendar falls back to now + 10 days',
+        fallback.min === now && fallback.max === now + 10 * day,
+        `${fallback.max - fallback.min}`,
+    );
+    check('calendar fallback tier', fallback.tierLabel === 'guest · calendar fallback');
+    check('calendar fallback flag', fallback.hasCalendar === false);
+
+    const calendar = {
+        start: now - day,
+        end: now + 2 * day,
+        premiumStart: now + day,
+    };
+    const free = resolveCalendar({ calendar, premium: false, loggedIn: false, now });
+    check('free users are clamped at premiumStart', free.max === now + day);
+    check('free calendar tier', free.tierLabel === 'guest');
+    check('calendar present flag', free.hasCalendar === true);
+
+    const premium = resolveCalendar({ calendar, premium: true, loggedIn: true, now });
+    check('premium users keep the full range', premium.max === now + 2 * day);
+    check('premium calendar tier', premium.tierLabel === 'premium');
+
+    const loggedIn = resolveCalendar({ calendar, premium: false, loggedIn: true, now });
+    check('logged-in calendar tier', loggedIn.tierLabel === 'free account');
+
+    const inverted = resolveCalendar({
+        calendar: { start: now + day, end: now },
+        premium: false,
+        loggedIn: false,
+        now,
+    });
+    check('inverted range collapses to its start', inverted.max === inverted.min);
+
+    check(
+        'calendar selection prefers the active model',
+        selectCalendar({ ecmwf: { calendar }, gfs: { calendar: undefined } }, 'ecmwf', 'gfs') ===
+            calendar,
+    );
+    check(
+        'calendar selection falls back to the active product',
+        selectCalendar({ ecmwf: {}, gfs: { calendar } }, 'ecmwf', 'gfs') === calendar,
+    );
+}
+console.log('Aerosol options and hover sampling');
+{
+    const defaults = aerosolOptionsFromUi(NaN, NaN);
+    check(
+        'aerosol defaults match the module default',
+        defaults.aod550 === 0.1 && defaults.scaleHeightM === 2000,
+        JSON.stringify(defaults),
+    );
+    const clamped = aerosolOptionsFromUi(-1, 0.1);
+    check(
+        'aerosol inputs are clamped like the old UI code',
+        clamped.aod550 === 0 && clamped.scaleHeightM === 200,
+        JSON.stringify(clamped),
+    );
+    const custom = aerosolOptionsFromUi(0.3, 3);
+    check(
+        'aerosol inputs pass through when valid',
+        custom.aod550 === 0.3 && custom.scaleHeightM === 3000,
+        JSON.stringify(custom),
+    );
+
+    const ts = Date.UTC(2024, 5, 21, 12);
+    const section = makeSectionForFire(ts);
+    const hover = sampleHover(section, 50, 750);
+    const wind = windAt(section, 50, 750);
+    check(
+        'hover T/RH/cloud match direct field sampling',
+        hover.t === fieldValueAt(section, 't', 50, 750) &&
+            hover.rh === fieldValueAt(section, 'rh', 50, 750) &&
+            hover.cloud === fieldValueAt(section, 'cloud', 50, 750),
+        `${hover.t}/${hover.rh}/${hover.cloud}`,
+    );
+    check(
+        'hover wind matches direct wind sampling',
+        hover.wind === wind.speed && hover.windDir === wind.direction,
+        `${hover.wind}/${hover.windDir}`,
+    );
+}
+
+console.log('Fire glow');
+{
+    const ts = Date.UTC(2024, 5, 21, 12);
+    const syntheticSunrise = { time: new Date(ts - 3_600_000), azimuth: 90 };
+    const syntheticSunset = { time: new Date(ts + 3_600_000), azimuth: 270 };
+    const syntheticEvents = {
+        sunrise: syntheticSunrise,
+        sunset: syntheticSunset,
+        polar: null,
+    };
+    check(
+        'sun event tie prefers sunset',
+        pickSunEvent(syntheticEvents, ts)?.type === 'sunset',
+    );
+    check(
+        'sun event picks the nearer sunrise',
+        pickSunEvent(syntheticEvents, ts - 1_800_000)?.type === 'sunrise',
+    );
+    check(
+        'sun event is null without events',
+        pickSunEvent({ sunrise: null, sunset: null, polar: 'day' }, ts) === null,
+    );
+    check('sun event is null without a calendar', pickSunEvent(null, ts) === null);
+
+    const section = makeSectionForFire(ts);
+    const events = computeSunEvents(50, 0, new Date(ts));
+    if (!events.sunset) {
+        check('test sunset exists', false);
+    } else {
+        const event = { type: 'sunset' as const, event: events.sunset };
+        const series = buildGlowSeriesForLayer({
+            section,
+            row: { baseZ: 1000 },
+            event,
+            manualBaseZ: null,
+            aerosol: DEFAULT_AEROSOL,
+        });
+        check(
+            'glow series has a bounded number of curves',
+            series.length > 0 && series.length <= 50,
+            `${series.length}`,
+        );
+        check(
+            'glow series is chronological',
+            series.every(
+                (ray, index) => index === 0 || (ray.time ?? 0) >= (series[index - 1].time ?? 0),
+            ),
+        );
+        check(
+            'glow series starts at the row cloud base',
+            series[0]?.points[0]?.z === 1000,
+            `${series[0]?.points[0]?.z}`,
+        );
+
+        // Characterization oracle: the inline implementation this helper
+        // replaced. Any change in the 50-curve sweep must update this check.
+        const legacySeries = (() => {
+            const origin = section.points.find(point => point.distanceKm <= 1);
+            if (!origin) return [];
+            const eventMs = event.event.time.getTime();
+            const baseZ = 1000;
+            const firstElevation = -0.1;
+            const lastElevation = Math.min(firstElevation, maxVertexElevationDeg(baseZ));
+            const targets = Array.from({ length: 50 }, (_, index) =>
+                firstElevation + ((lastElevation - firstElevation) * index) / 49,
+            );
+            const samples = Array.from({ length: 361 }, (_, index) => {
+                const time = eventMs + (index - 180) * 60_000;
+                return {
+                    time,
+                    elevation: solarElevation(origin.lat, origin.lon, new Date(time)),
+                };
+            }).sort((a, b) => a.elevation - b.elevation);
+            const timeAtElevation = (target: number): number => {
+                if (target <= samples[0].elevation) return samples[0].time;
+                const last = samples[samples.length - 1];
+                if (target >= last.elevation) return last.time;
+                for (let index = 0; index < samples.length - 1; index++) {
+                    const a = samples[index];
+                    const b = samples[index + 1];
+                    if (target >= a.elevation && target <= b.elevation) {
+                        const span = b.elevation - a.elevation;
+                        const fraction = span > 1e-9 ? (target - a.elevation) / span : 0;
+                        return a.time + fraction * (b.time - a.time);
+                    }
+                }
+                return eventMs;
+            };
+            const times = targets.map(timeAtElevation);
+            return computeGlowSeries(
+                section,
+                baseZ,
+                [...new Set(times)].sort((a, b) => a - b),
+                DEFAULT_AEROSOL,
+            );
+        })();
+        const summarize = (rays: typeof series) =>
+            rays.map(ray => [ray.time, ray.elevation, ray.blocked, ray.css, ray.points.length]);
+        check(
+            'glow series matches the legacy inline computation',
+            JSON.stringify(summarize(series)) === JSON.stringify(summarize(legacySeries)),
+        );
+
+        const manual = buildGlowSeriesForLayer({
+            section,
+            row: { baseZ: 1000 },
+            event,
+            manualBaseZ: 500,
+            aerosol: DEFAULT_AEROSOL,
+        });
+        check(
+            'manual cloud base overrides the row base',
+            manual[0]?.points[0]?.z === 500,
+            `${manual[0]?.points[0]?.z}`,
+        );
+        check(
+            'glow series is empty without an origin point',
+            buildGlowSeriesForLayer({
+                section: { ...section, points: [] },
+                row: { baseZ: 1000 },
+                event,
+                manualBaseZ: null,
+                aerosol: DEFAULT_AEROSOL,
+            }).length === 0,
+        );
+    }
+}
+
+console.log('Stored cloud bands');
+{
+    const ts = Date.UTC(2024, 5, 21, 12);
+    const section = makeSectionForFire(ts);
+    const point = section.points[0];
+    const customBands = [{ lowZ: 2000, highZ: 4000, peakZ: 3000, peakCloud: 70 }];
+    const customSection = {
+        ...section,
+        points: [{ ...point, cloudBands: customBands }],
+    };
+    const rows = cloudTableAtOrigin(customSection);
+    check(
+        'cloud table reuses the stored cloud bands',
+        rows.length === 1 && rows[0].baseZ === 2000 && rows[0].topZ === 4000,
+        `${rows.length}/${rows[0]?.baseZ}/${rows[0]?.topZ}`,
+    );
+}
+console.log('Canvas renderer');
+{
+    const { readFileSync, writeFileSync } = require('node:fs');
+    const { join } = require('node:path');
+    const goldenPath = join(process.cwd(), 'scripts/fixtures/cross-section-render.golden.json');
+    const actualPath = join(process.cwd(), 'build-test/render-actual.json');
+    const actual = JSON.stringify(buildRenderGolden(), null, 2);
+    let golden = '';
+    try {
+        golden = readFileSync(goldenPath, 'utf8').trim();
+    } catch {
+        check(
+            'renderer call snapshot matches golden',
+            false,
+            'golden missing; run node build-test/scripts/gen-render-golden.js',
+        );
+    }
+    if (golden) {
+        check(
+            'renderer call snapshot matches golden',
+            actual === golden,
+            `${actual.length} bytes vs ${golden.length} bytes`,
+        );
+        if (actual !== golden) {
+            writeFileSync(actualPath, buildRenderSnapshot());
+            let index = 0;
+            while (index < actual.length && index < golden.length && actual[index] === golden[index]) {
+                index++;
+            }
+            const from = Math.max(0, index - 80);
+            console.error(`  first snapshot diff at byte ${index}`);
+            console.error(`  actual: ${JSON.stringify(actual.slice(from, from + 160))}`);
+            console.error(`  golden: ${JSON.stringify(golden.slice(from, from + 160))}`);
+            console.error(`  full actual calls written to ${actualPath}`);
+        }
+    }
+}
+
+const runAsyncTests = async (): Promise<void> => {
+    const ts = 1_700_000_000_000;
+
+    console.log('Section loader');
+    {
+        const cache = new SectionCache();
+        const logger = captureLogger();
+        let fetchCalls = 0;
+        const loader = new SectionLoader({
+            fetchForecast: async () => {
+                fetchCalls++;
+                return makeSoundingPayload(ts);
+            },
+            cache,
+            now: () => 0,
+            dateNow: () => ts,
+            logger,
+            concurrency: 2,
+        });
+
+        const request = makeSectionRequest(3, ts);
+        const first = await loader.load(request);
+        check(
+            'loader builds a section from all points',
+            first?.section?.points.length === 3,
+            `${first?.section?.points.length ?? 0}`,
+        );
+        check(
+            'loader reports zero failures and zero cache hits',
+            first?.stats.failures === 0 && first?.stats.cacheHits === 0,
+            JSON.stringify(first?.stats),
+        );
+        check('loader fetches every point', fetchCalls === 3, `${fetchCalls}`);
+        check(
+            'loader logs one line per point',
+            logger.logs.length === 3 && logger.warnings.length === 0,
+            `${logger.logs.length} logs / ${logger.warnings.length} warnings`,
+        );
+
+        const second = await loader.load(request);
+        check(
+            'second load is served entirely from cache',
+            second?.stats.cacheHits === 3 && fetchCalls === 3,
+            `${second?.stats.cacheHits} hits / ${fetchCalls} fetches`,
+        );
+        check(
+            'cached load keeps every point',
+            second?.section?.points.length === 3,
+            `${second?.section?.points.length ?? 0}`,
+        );
+    }
+
+    {
+        const loader = new SectionLoader({
+            fetchForecast: async (_model, point) =>
+                point.distanceKm === 50 ? null : makeSoundingPayload(ts),
+            cache: new SectionCache(),
+            now: () => 0,
+            dateNow: () => ts,
+            logger: captureLogger(),
+            concurrency: 2,
+        });
+        const partial = await loader.load(makeSectionRequest(3, ts));
+        check(
+            'loader keeps successful points when one fails',
+            partial?.section?.points.length === 2,
+            `${partial?.section?.points.length ?? 0}`,
+        );
+        check(
+            'loader counts failed points',
+            partial?.stats.failures === 1,
+            `${partial?.stats.failures}`,
+        );
+    }
+
+    {
+        const loader = new SectionLoader({
+            fetchForecast: async () => null,
+            cache: new SectionCache(),
+            now: () => 0,
+            dateNow: () => ts,
+            logger: captureLogger(),
+            concurrency: 2,
+        });
+        const failed = await loader.load(makeSectionRequest(3, ts));
+        check('all-failed load returns no section', failed?.section === null);
+        check(
+            'all-failed load counts every point',
+            failed?.stats.failures === 3,
+            `${failed?.stats.failures}`,
+        );
+    }
+
+    {
+        let active = 0;
+        let maxActive = 0;
+        let fetchCalls = 0;
+        const loader = new SectionLoader({
+            fetchForecast: async () => {
+                fetchCalls++;
+                active++;
+                maxActive = Math.max(maxActive, active);
+                await new Promise(resolve => setTimeout(resolve, 5));
+                active--;
+                return makeSoundingPayload(ts);
+            },
+            cache: new SectionCache(),
+            now: () => 0,
+            dateNow: () => ts,
+            logger: captureLogger(),
+            concurrency: 3,
+        });
+        const result = await loader.load(makeSectionRequest(10, ts));
+        check('concurrent load fetches every point', fetchCalls === 10, `${fetchCalls}`);
+        check(
+            'concurrent load respects the cap',
+            maxActive === 3,
+            `max active ${maxActive}`,
+        );
+        check(
+            'concurrent load keeps every point',
+            result?.section?.points.length === 10,
+            `${result?.section?.points.length ?? 0}`,
+        );
+    }
+
+    {
+        const gate = deferred<SoundingPayloadLike | null>();
+        let fetchCalls = 0;
+        const loader = new SectionLoader({
+            fetchForecast: async () => {
+                fetchCalls++;
+                return fetchCalls === 1 ? gate.promise : makeSoundingPayload(ts);
+            },
+            cache: new SectionCache(),
+            now: () => 0,
+            dateNow: () => ts,
+            logger: captureLogger(),
+            concurrency: 1,
+        });
+        const request = makeSectionRequest(1, ts);
+        const supersededPromise = loader.load(request);
+        const latest = await loader.load(request);
+        gate.resolve(makeSoundingPayload(ts));
+        const superseded = await supersededPromise;
+        check('superseded load resolves to null', superseded === null);
+        check(
+            'latest load wins after a rapid reload',
+            latest?.section?.points.length === 1,
+            `${latest?.section?.points.length ?? 0}`,
+        );
+    }
+};
+
+const finish = (): void => {
+    console.log(`\n${failed === 0 ? 'All' : failed} ${passed + failed} checks; ${passed} passed, ${failed} failed.`);
+    process.exit(failed === 0 ? 0 : 1);
+};
+
+runAsyncTests().then(finish, error => {
+    failed++;
+    console.error('Async test runner failed:', error);
+    finish();
+});

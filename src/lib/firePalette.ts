@@ -7,16 +7,19 @@
  */
 
 import {
+    adaptiveToneMap,
+    luminanceOfLinearRgb,
+    rgbCss,
+    rgbToHex,
+    type RGB,
+} from './color';
+import {
     CITY_LIGHT_SPECTRUM,
     DEFAULT_AEROSOL,
     SOLAR_SPECTRUM,
     WAVELENGTHS,
-    linearRgbToSrgb,
-    rgbCss,
-    rgbToHex,
     spectrumToLinearRgb,
     type AerosolOptions,
-    type RGB,
 } from './fireCloud';
 import { buildSkySpectrum } from './skyScattering';
 
@@ -79,62 +82,8 @@ const sigmoid = (t: number): number =>
     SIGMOID_SPAN;
 
 const normalizeShape = (spectrum: number[]): number[] => {
-    const y = luminanceOfLinear(spectrumToLinearRgb(spectrum));
+    const y = luminanceOfLinearRgb(spectrumToLinearRgb(spectrum));
     return spectrum.map(v => (y > 0 ? Math.max(0, v) / y : 0));
-};
-
-export const luminanceOfLinear = (rgb: RGB): number =>
-    0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
-
-
-/**
- * Adaptive absolute exposure:
- *  - preserve each spectrum's chromaticity;
- *  - use a shared reference luminance;
- *  - compress the luminance range with a power curve, so dim spectra stay
- *    visible without every cell becoming the same fixed brightness.
- */
-export const adaptiveToneMap = (
-    linear: ReturnType<typeof spectrumToLinearRgb>,
-    referenceLuminance: number,
-    exposureGain = 1,
-    saturation = 1,
-): RGB => {
-    const luminance = Math.max(0, luminanceOfLinear(linear));
-    if (!(luminance > 1e-12) || !(referenceLuminance > 1e-12)) {
-        return { r: 0, g: 0, b: 0 };
-    }
-    // Requested adaptive exposure:
-    //   gain spectrum -> linear RGB -> L
-    //   r = sqrt(L) / L
-    //   output = gained RGB * r
-    // The gain is shared via referenceLuminance.
-    const gain = exposureGain / referenceLuminance;
-    const gained = {
-        r: linear.r * gain,
-        g: linear.g * gain,
-        b: linear.b * gain,
-    };
-    const gainedLuminance = Math.max(0, luminanceOfLinear(gained));
-    if (!(gainedLuminance > 1e-12)) return { r: 0, g: 0, b: 0 };
-    const ratio = Math.sqrt(gainedLuminance) / gainedLuminance;
-    const exposed = {
-        r: gained.r * ratio,
-        g: gained.g * ratio,
-        b: gained.b * ratio,
-    };
-    if (Math.abs(saturation - 1) < 1e-9) {
-        return linearRgbToSrgb(exposed, 1);
-    }
-    const exposedY = Math.max(0, luminanceOfLinear(exposed));
-    return linearRgbToSrgb(
-        {
-            r: exposedY + (exposed.r - exposedY) * saturation,
-            g: exposedY + (exposed.g - exposedY) * saturation,
-            b: exposedY + (exposed.b - exposedY) * saturation,
-        },
-        1,
-    );
 };
 
 export const buildFirePalette = (
@@ -149,14 +98,14 @@ export const buildFirePalette = (
     const physicalSky = skyResult.spectrum;
     const physicalSkyLinear = spectrumToLinearRgb(physicalSky);
     const sunLinear = spectrumToLinearRgb(sun);
-    const physicalSkyY = Math.max(0, luminanceOfLinear(physicalSkyLinear));
+    const physicalSkyY = Math.max(0, luminanceOfLinearRgb(physicalSkyLinear));
     // Palette calibration relative to the direct solar spectrum.
     const skyY = physicalSkyY * Math.max(0, render.skyGain);
     // Keep the physically integrated sky radiance but use the calibrated
     // clear-sky chromaticity; the raw twilight spectrum turns gray/brown.
     const blueShape = normalizeShape(BLUE_SKY_SPECTRUM);
     const sky = blueShape.map(v => v * skyY);
-    const sunY = Math.max(0, luminanceOfLinear(sunLinear));
+    const sunY = Math.max(0, luminanceOfLinearRgb(sunLinear));
     // A bounded share, not a potentially enormous sky/sun ratio.
     const skyLevel = skyY / Math.max(1e-9, sunY + skyY);
     // Use a stable solar reference instead of max(sunY, skyY). Otherwise a
@@ -164,7 +113,7 @@ export const buildFirePalette = (
     // same blue for every time block.
     const solarReference = Math.max(
         1e-9,
-        luminanceOfLinear(spectrumToLinearRgb(SOLAR_SPECTRUM)),
+        luminanceOfLinearRgb(spectrumToLinearRgb(SOLAR_SPECTRUM)),
     );
     const referenceLuminance = Math.max(solarReference, sunY);
     const cells: PaletteCell[] = [];
@@ -179,7 +128,7 @@ export const buildFirePalette = (
             // mathematically equivalent, so keep the simple form.
             const baseSpectrum = mix(sun, sky, mixFraction);
             const baseLinear = spectrumToLinearRgb(baseSpectrum);
-            const baseY = Math.max(0, luminanceOfLinear(baseLinear));
+            const baseY = Math.max(0, luminanceOfLinearRgb(baseLinear));
             // Haze is represented spectrally as a flat-gray component at the
             // same luminance, then attenuated; every cell's final spectrum is
             // therefore passed through adaptive tone mapping.
@@ -190,7 +139,7 @@ export const buildFirePalette = (
             const flatSpectrum = WAVELENGTHS.map(() => 1);
             const flatY = Math.max(
                 1e-12,
-                luminanceOfLinear(spectrumToLinearRgb(flatSpectrum)),
+                luminanceOfLinearRgb(spectrumToLinearRgb(flatSpectrum)),
             );
             const grayAmplitude = baseY / flatY;
             const spectrum = baseSpectrum.map(
@@ -221,5 +170,3 @@ export const buildFirePalette = (
 
     return { columns: PALETTE_COLUMNS, rows: PALETTE_ROWS, skyLevel, cells };
 };
-
-export const DEFAULT_SUN_SPECTRUM = SOLAR_SPECTRUM;

@@ -23,6 +23,13 @@ export const C2K = (t: number) => t + 273.15;
 export const satVapourPressure = (tC: number): number =>
     611.2 * Math.exp((17.67 * tC) / (tC + 243.5));
 
+/** Saturation vapour pressure over water, hPa. */
+export const satVapourPressureHpa = (tC: number): number => satVapourPressure(tC) / 100;
+
+/** Saturation vapour pressure over ice, Pa (Bolton 1980). */
+export const satVapourPressureIce = (tC: number): number =>
+    611.2 * Math.exp((22.46 * tC) / (tC + 272.62));
+
 /** Dew point from vapour pressure, °C (inverse of Bolton). */
 export const dewPointFromVapourPressure = (ePa: number): number => {
     const l = Math.log(Math.max(ePa, 1e-6) / 611.2);
@@ -65,6 +72,23 @@ export const moistLapseRate = (tK: number, pHpa: number): number => {
     const numerator = RD * tK + lv * rs;
     const denominator = pHpa * 100 * (CPD + (lv * lv * rs * EPS) / (RD * tK * tK));
     return numerator / denominator;
+};
+
+/**
+ * Saturated (moist) adiabatic lapse rate dT/dz, K/m.
+ *
+ * Same pseudoadiabatic approximation as `moistLapseRate`, written in the
+ * hydrostatic form used by the stability overlay.
+ */
+export const moistLapseRateKPerM = (tC: number, pHpa: number): number => {
+    const tK = C2K(tC);
+    const es = satVapourPressureHpa(tC);
+    const rs = (EPS * es) / Math.max(1, pHpa - es);
+    const lv = latentHeat(tK);
+    return (
+        (G * (1 + (lv * rs) / (RD * tK))) /
+        (CPD + (lv * lv * rs * EPS) / (RD * tK * tK))
+    );
 };
 
 /** Virtual temperature (K) from temperature (K) and mixing ratio (kg/kg). */
@@ -474,38 +498,6 @@ export const wetBulbTemperature = (tC: number, tdC: number, pHpa: number): numbe
     }
 
     return (lo + hi) / 2;
-};
-
-/**
- * Wet-bulb potential temperature θw (°C): descend from the wet-bulb state to
- * 1000 hPa along the same moist lapse rate used by `liftParcel`.
- */
-export const wetBulbPotentialTemperature = (
-    tC: number,
-    tdC: number,
-    pHpa: number,
-): number => {
-    const tw = wetBulbTemperature(tC, tdC, pHpa);
-    if (!Number.isFinite(tw)) {
-        return NaN;
-    }
-
-    let tK = C2K(tw);
-    const dp = 2;
-
-    if (pHpa < P_REF) {
-        for (let p = pHpa; p < P_REF; p += dp) {
-            const step = Math.min(dp, P_REF - p);
-            tK += moistLapseRate(tK, p) * step * 100;
-        }
-    } else if (pHpa > P_REF) {
-        for (let p = pHpa; p > P_REF; p -= dp) {
-            const step = Math.min(dp, p - P_REF);
-            tK -= moistLapseRate(tK, p) * step * 100;
-        }
-    }
-
-    return K2C(tK);
 };
 
 /**

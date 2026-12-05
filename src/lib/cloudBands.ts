@@ -1,4 +1,5 @@
 import type { CloudBand, Level } from './crossSection';
+import { valueAtZ } from './vertical';
 
 export interface CloudBandOptions {
     /** Minimum local peak cloud cover (%). */
@@ -18,23 +19,8 @@ export const DEFAULT_CLOUD_BAND_OPTIONS: CloudBandOptions = {
     stepM: 25,
 };
 
-const interpolateCloud = (levels: Level[], z: number): number | null => {
-    const valid = levels.filter(l => Number.isFinite(l.cloud)).sort((a, b) => a.z - b.z);
-    if (valid.length === 0) return null;
-    if (z <= valid[0].z) return valid[0].cloud;
-    const last = valid[valid.length - 1];
-    if (z >= last.z) return last.cloud;
-    for (let i = 0; i < valid.length - 1; i++) {
-        const a = valid[i];
-        const b = valid[i + 1];
-        if (z >= a.z && z <= b.z) {
-            if (a.z === b.z) return a.cloud;
-            const f = (z - a.z) / (b.z - a.z);
-            return a.cloud + (b.cloud - a.cloud) * f;
-        }
-    }
-    return last.cloud;
-};
+const interpolateCloud = (levels: Level[], z: number): number | null =>
+    valueAtZ(levels, z, 'cloud');
 
 /**
  * Identify cloud intervals at one sounding. Cloud is linearly interpolated

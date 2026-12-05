@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "cloud-overlays",
+      "width": 900,
+      "height": 500,
+      "callCount": 2218,
+      "sha256": "bf197420fee2b23820ad55b3fad196cb8826e7763212b278825f75ef0f0507c5"
+    },
+    {
+      "name": "temperature-no-overlays",
+      "width": 640,
+      "height": 360,
+      "callCount": 1722,
+      "sha256": "ee9aeb2f369f6a167ad188b036b41a18d93a3e01b47678aae72e03fd19c5f73f"
+    },
+    {
+      "name": "rh-direction-ray-fallback",
+      "width": 820,
+      "height": 460,
+      "callCount": 1917,
+      "sha256": "91a944af144a6a25022321b970aeb560fc414c120543f2a06d7b28713281c070"
+    }
+  ]
+}

@@ -14,8 +14,8 @@ import { transformCodeToESMPlugin } from '@windycom/plugin-devtools';
 const useSourceMaps = true;
 
 // The dev server logs every request and answers CORS preflights; see
-// scripts/dev-server.mjs. It listens on https://localhost:9995 and, as a
-// certificate-free fallback, on http://localhost:9994.
+// scripts/dev-server.mjs. It listens on https://localhost:9993 and, as a
+// certificate-free fallback, on http://localhost:9992.
 let devServerStarted = false;
 
 const devServerPlugin = () => ({

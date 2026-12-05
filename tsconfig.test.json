@@ -13,5 +13,5 @@
         "rootDir": ".",
         "types": []
     },
-    "include": ["src/lib/**/*.ts", "scripts/validate-cross.ts"]
+    "include": ["src/lib/**/*.ts", "src/render/**/*.ts", "scripts/**/*.ts"]
 }

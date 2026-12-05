@@ -1,0 +1,342 @@
+<script lang="ts">
+    import { createEventDispatcher, onDestroy, onMount, tick } from 'svelte';
+    import {
+        elevationAtDistance,
+        positionAtDistance,
+        type CrossSection,
+        type CrossVariable,
+    } from '../lib/crossSection';
+    import type { FireCloudResult, FireRay } from '../lib/fireCloud';
+    import { formatLat, formatLon, formatValue, formatWind } from '../lib/format';
+    import { EMPTY_HOVER_VALUES, sampleHover, type HoverValues } from '../lib/hover';
+    import {
+        PLOT_MARGIN,
+        renderCrossSection,
+        type BarbProjection,
+    } from '../render/crossSection';
+
+    export let section: CrossSection | null = null;
+    export let variable: CrossVariable = 'cloud';
+    export let showClouds = false;
+    export let showBarbs = true;
+    export let showFireRays = true;
+    export let barbProjection: BarbProjection = 'projected';
+    export let azimuth = 90;
+    export let selectedDistanceKm: number | null = null;
+    export let fireCloud: FireCloudResult | null = null;
+    export let glowSeries: FireRay[] = [];
+    export let selectedCloudLayer: number | null = null;
+    export let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+    export let hasCloudLayers = false;
+
+    const dispatch = createEventDispatcher<{
+        selectdistance: number;
+        setfirebase: number;
+        hoverposition: { lat: number; lon: number } | null;
+    }>();
+
+    interface HoverInfo {
+        x: number;
+        y: number;
+        lat: number;
+        lon: number;
+        distanceKm: number;
+        z: number;
+        ground: number;
+    }
+
+    let canvas: HTMLCanvasElement | undefined;
+    let hover: HoverInfo | null = null;
+    let hoverValues: HoverValues = EMPTY_HOVER_VALUES;
+    let hoverLeft = 4;
+    let hoverTop = 4;
+    let hoverInfoEl: HTMLDivElement | undefined;
+    let resizeObserver: ResizeObserver | null = null;
+
+    const positionHover = () => {
+        if (!canvas || !hover || !hoverInfoEl) return;
+        const wrap = canvas.parentElement;
+        if (!wrap) return;
+        const rect = wrap.getBoundingClientRect();
+        const w = hoverInfoEl.offsetWidth;
+        const h = hoverInfoEl.offsetHeight;
+        let left = hover.x + 12;
+        if (left + w > rect.width - 4) left = hover.x - w - 12;
+        let top = hover.y - 8;
+        if (top + h > rect.height - 4) top = hover.y - h - 8;
+        hoverLeft = Math.max(4, Math.min(left, rect.width - w - 4));
+        hoverTop = Math.max(4, Math.min(top, rect.height - h - 4));
+    };
+
+    const hideHover = () => {
+        hover = null;
+        dispatch('hoverposition', null);
+    };
+
+    const onCanvasMove = (event: MouseEvent) => {
+        if (!canvas || !section || status !== 'ready') return;
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const plotW = rect.width - PLOT_MARGIN.left - PLOT_MARGIN.right;
+        const plotH = rect.height - PLOT_MARGIN.top - PLOT_MARGIN.bottom;
+        if (
+            x < PLOT_MARGIN.left ||
+            x > PLOT_MARGIN.left + plotW ||
+            y < PLOT_MARGIN.top ||
+            y > PLOT_MARGIN.top + plotH
+        ) {
+            hideHover();
+            return;
+        }
+
+        const f = (x - PLOT_MARGIN.left) / plotW;
+        const distanceKm = f * section.totalKm;
+        const z = (1 - (y - PLOT_MARGIN.top) / plotH) * section.maxHeightM;
+        const position = positionAtDistance(section.points, distanceKm);
+        if (!position) return;
+        const ground = elevationAtDistance(section.points, distanceKm) ?? 0;
+        hover = {
+            x,
+            y,
+            lat: position.lat,
+            lon: position.lon,
+            distanceKm,
+            z: Math.max(0, Math.min(section.maxHeightM, z)),
+            ground,
+        };
+
+        dispatch('hoverposition', { lat: position.lat, lon: position.lon });
+        void tick().then(positionHover);
+    };
+
+    const onCanvasClick = (event: MouseEvent) => {
+        if (!canvas || !section || status !== 'ready') return;
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const plotW = rect.width - PLOT_MARGIN.left - PLOT_MARGIN.right;
+        const plotH = rect.height - PLOT_MARGIN.top - PLOT_MARGIN.bottom;
+        if (
+            x < PLOT_MARGIN.left ||
+            x > PLOT_MARGIN.left + plotW ||
+            y < PLOT_MARGIN.top ||
+            y > PLOT_MARGIN.top + plotH
+        ) {
+            return;
+        }
+        const z = Math.max(
+            0,
+            Math.min(
+                section.maxHeightM,
+                (1 - (y - PLOT_MARGIN.top) / plotH) * section.maxHeightM,
+            ),
+        );
+        if (showFireRays && hasCloudLayers) {
+            // Fire-ray picking: keep x=0 and use only the clicked height.
+            const ground = section.points[0]?.elevation ?? 0;
+            dispatch('setfirebase', Math.max(ground, z));
+            return;
+        }
+        const f = (x - PLOT_MARGIN.left) / plotW;
+        dispatch(
+            'selectdistance',
+            Math.max(0, Math.min(section.totalKm, f * section.totalKm)),
+        );
+    };
+
+    const drawCanvas = () => {
+        if (!canvas || !section) return;
+        renderCrossSection(canvas, {
+            section,
+            variable,
+            showClouds,
+            showBarbs,
+            showFireRays,
+            barbProjection,
+            azimuth,
+            selectedDistanceKm,
+            fireCloud,
+            glowSeries,
+            selectedCloudLayer,
+        });
+    };
+
+    $: hoverValues =
+        hover && section ? sampleHover(section, hover.distanceKm, hover.z) : EMPTY_HOVER_VALUES;
+
+    let lastSection: CrossSection | null = null;
+    $: if (section !== lastSection) {
+        lastSection = section;
+        hideHover();
+    }
+    $: if (status !== 'ready' && hover) hideHover();
+
+    $: if (canvas && section) {
+        void variable;
+        void showClouds;
+        void showBarbs;
+        void showFireRays;
+        void barbProjection;
+        void azimuth;
+        void selectedDistanceKm;
+        void fireCloud;
+        void glowSeries;
+        void selectedCloudLayer;
+        drawCanvas();
+    }
+
+    onMount(() => {
+        if (!canvas) return;
+        resizeObserver = new ResizeObserver(() => drawCanvas());
+        resizeObserver.observe(canvas);
+        drawCanvas();
+    });
+
+    onDestroy(() => {
+        resizeObserver?.disconnect();
+        hideHover();
+    });
+</script>
+
+    <div class="canvas-wrap">
+        <canvas
+            bind:this={canvas}
+            on:mousemove={onCanvasMove}
+            on:mouseleave={hideHover}
+            on:click={onCanvasClick}
+        ></canvas>
+        {#if hover}
+            <div class="hover-line" style="left:{hover.x}px"></div>
+            <div
+                class="hover-info"
+                bind:this={hoverInfoEl}
+                style="left:{hoverLeft}px; top:{hoverTop}px"
+            >
+                <div><span>lat</span><b>{formatLat(hover.lat)}</b></div>
+                <div><span>lon</span><b>{formatLon(hover.lon)}</b></div>
+                <div><span>distance</span><b>{hover.distanceKm.toFixed(0)} km</b></div>
+                <div><span>height</span><b>{hover.z.toFixed(0)} m MSL</b></div>
+                <div><span>ground</span><b>{hover.ground.toFixed(0)} m</b></div>
+                <div class="hover-values">
+                    <div><span>T</span><b>{formatValue(hoverValues.t, 1, '°C')}</b></div>
+                    <div><span>RH</span><b>{formatValue(hoverValues.rh, 0, '%')}</b></div>
+                    <div><span>cloud</span><b>{formatValue(hoverValues.cloud, 0, '%')}</b></div>
+                    <div>
+                        <span>wind (raw)</span>
+                        <b>{formatWind(hoverValues.wind, hoverValues.windDir)}</b>
+                    </div>
+                </div>
+                {#if hover.z < hover.ground}
+                    <div class="below">below ground</div>
+                {/if}
+            </div>
+        {/if}
+        {#if status === 'loading'}
+            <div class="overlay">loading…</div>
+        {/if}
+    </div>
+
+
+<style lang="less">
+    .hover-line {
+        position: absolute;
+        top: 24px;
+        bottom: 34px;
+        width: 1px;
+        background: rgba(255, 207, 135, 0.55);
+        pointer-events: none;
+    }
+
+    .hover-info {
+        position: absolute;
+        z-index: 2;
+        width: 216px;
+        padding: 6px 8px;
+        border: 1px solid rgba(255, 207, 135, 0.35);
+        border-radius: 6px;
+        background: rgba(18, 22, 28, 0.94);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+        font-size: 11.875px;
+        line-height: 1.45;
+
+        div {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        span {
+            opacity: 0.5;
+        }
+
+        b {
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .hover-values {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 8px;
+            margin-top: 4px;
+            padding-top: 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+            > div {
+                display: flex;
+                flex-direction: column;
+                gap: 1px;
+                min-width: 0;
+            }
+
+            span {
+                font-size: 9px;
+                opacity: 0.45;
+            }
+
+            b {
+                font-size: 10.5px;
+                color: #ffcf87;
+                white-space: nowrap;
+            }
+        }
+
+        .below {
+            margin-top: 3px;
+            padding-top: 3px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ffcf87;
+            opacity: 0.9;
+        }
+    }
+
+    .canvas-wrap {
+        position: relative;
+        width: 100%;
+        height: 430px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        overflow: hidden;
+        background: #1c2027;
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 24, 30, 0.55);
+            font-size: 15px;
+            color: #ffcf87;
+        }
+    }
+
+</style>

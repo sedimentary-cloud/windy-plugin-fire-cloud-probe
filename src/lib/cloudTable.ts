@@ -1,26 +1,13 @@
 import { detectCloudBands } from './cloudBands';
 import { stabilityMarginKPerKm } from './stability';
-import { habitSet, type HabitBroad } from './habit';
+import { HABIT_ORDER, habitSet, type HabitBroad } from './habit';
+import { valueAtZ } from './vertical';
 import { classifyGenus } from '@sedimentary-cloud/cloud-genus';
 import type { CrossSection, CrossPoint, Level } from './crossSection';
 
 const tempAtZ = (levels: Level[], z: number): number => {
-    const valid = levels
-        .filter(l => Number.isFinite(l.t) && Number.isFinite(l.z))
-        .sort((a, b) => a.z - b.z);
-    if (valid.length === 0) return NaN;
-    if (z <= valid[0].z) return valid[0].t;
-    const last = valid[valid.length - 1];
-    if (z >= last.z) return last.t;
-    for (let i = 0; i < valid.length - 1; i++) {
-        const a = valid[i];
-        const b = valid[i + 1];
-        if (z >= a.z && z <= b.z) {
-            const span = b.z - a.z;
-            return span > 0 ? a.t + (b.t - a.t) * ((z - a.z) / span) : a.t;
-        }
-    }
-    return last.t;
+    const withHeight = levels.filter(l => Number.isFinite(l.z));
+    return valueAtZ(withHeight, z, 't') ?? NaN;
 };
 
 const unstableFraction = (levels: Level[], lowZ: number, highZ: number): number | null => {
@@ -72,7 +59,6 @@ export interface CloudTableRow {
     habitTypes: HabitTypePresence[];
 }
 
-const HABIT_ORDER: HabitBroad[] = ['plate', 'column', 'prism', 'equant', 'liquid', 'uncertain'];
 
 /** Cloud Probe's potential mixed-phase range: below freezing but above -38 °C. */
 export const isMixedPhaseTemperature = (tC: number): boolean => tC < 0 && tC > -38;
@@ -156,7 +142,7 @@ const iceHabitSegments = (
 export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
     const point: CrossPoint | undefined = section.points.find(p => p.distanceKm <= 1);
     if (!point) return [];
-    const bands = detectCloudBands(point.levels);
+    const bands = point.cloudBands ?? detectCloudBands(point.levels);
     return bands.map((band, index) => {
         const baseZ = Math.max(0, band.lowZ - point.elevation);
         const topZ = Math.max(baseZ, band.highZ - point.elevation);
