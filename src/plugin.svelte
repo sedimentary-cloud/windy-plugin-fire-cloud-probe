@@ -5,6 +5,7 @@
     import store from '@windy/store';
     import * as windySubscription from '@windy/subscription';
     import * as windyUser from '@windy/user';
+    import { get as reverseGeocode } from '@windy/reverseName';
 
     import { onDestroy, onMount } from 'svelte';
 
@@ -38,6 +39,8 @@
         type SunEventChoice,
     } from './lib/fireGlow';
     import {
+        formatLat,
+        formatLon,
         toInputValue,
         toLocalLabel,
     } from './lib/format';
@@ -73,6 +76,8 @@
     let showFireRays = true;
     let aerosolAod = DEFAULT_AEROSOL.aod550;
     let autoAerosolScale = true;
+    let placeName = '';
+    let placeNameRequest = 0;
     let manualAerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
     let cloudOverlapPoints: CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS.map(
         point => ({ ...point }),
@@ -285,8 +290,22 @@
         status = 'ready';
     };
 
+    const refreshPlaceName = async (lat: number, lon: number) => {
+        const request = ++placeNameRequest;
+        placeName = '';
+        try {
+            const result = await reverseGeocode({ lat, lon });
+            if (request !== placeNameRequest) return;
+            const name = result?.nameValid === false ? '' : (result?.name ?? '').trim();
+            placeName = name;
+        } catch {
+            if (request === placeNameRequest) placeName = '';
+        }
+    };
+
     const updateLine = () => {
         if (!start) return;
+        void refreshPlaceName(start.lat, start.lon);
         refreshCalendar();
         refreshSun();
         hoverMarker?.remove();
@@ -536,6 +555,10 @@
             {error}
         {:else if status === 'ready'}
             <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
+            {#if start}
+                <b>{formatLat(start.lat)} {formatLon(start.lon)}</b>
+                {#if placeName}<b>· {placeName}</b>{/if}
+            {/if}
             <span class="dim">
                 · {section?.points.length ?? 0}/{CROSS_POINTS} 成功 · {fetchMs} ms · 缓存
                 {cacheHits}/{CROSS_POINTS} · {failures} 失败
