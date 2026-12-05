@@ -163,6 +163,16 @@
         if (Number.isFinite(ts)) timeInput = toInputValue(ts);
     };
 
+    /**
+     * store.set returns false for an unchanged timestamp as well as for a
+     * rejected one. Treat the no-op case as accepted; only report a rejection
+     * when the store did not actually land on the requested time.
+     */
+    const setStoreTimestamp = (ts: number): boolean => {
+        const changed = store.set('timestamp', ts);
+        return changed !== false || Number(store.get('timestamp')) === ts;
+    };
+
     const refreshCalendar = () => {
         const table = (windyProducts ?? {}) as unknown as Record<
             string,
@@ -204,8 +214,7 @@
             syncTimeInput();
             return;
         }
-        const changed = store.set('timestamp', ts);
-        if (changed === false) {
+        if (!setStoreTimestamp(ts)) {
             error = 'Windy 拒绝了该时间戳';
             syncTimeInput();
             return;
@@ -234,8 +243,7 @@
         azimuth = Math.round(((event.azimuth % 360) + 360) % 360);
         rebuildLine();
         hoverMarker?.remove();
-        const changed = store.set('timestamp', ts);
-        if (changed === false) {
+        if (!setStoreTimestamp(ts)) {
             error = 'Windy 拒绝了日出/日落时间戳';
             return;
         }
