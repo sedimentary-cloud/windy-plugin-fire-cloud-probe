@@ -47,6 +47,7 @@ npm run verify    # typecheck + version + build + bundle + test
 
 详细行为规格见 [docs/BEHAVIOR.md](docs/BEHAVIOR.md)，
 云消光当前实现见 [docs/CLOUD-EXTINCTION.md](docs/CLOUD-EXTINCTION.md)，
+数学设计讨论见 [docs/CLOUD-OVERLAP-DESIGN.md](docs/CLOUD-OVERLAP-DESIGN.md)，
 模块结构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，
 手动验收清单见 [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md)。
 
