@@ -29,6 +29,7 @@ import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
 import { spectrumAreaPath } from '../src/lib/format';
 import { cloudGenusLabel } from '../src/lib/cloudGenus';
+import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
     cloudTableAtOrigin,
@@ -998,6 +999,24 @@ console.log('Fire-cloud 0 km table');
         ].hex !== '#000000',
         cityPalette.cells[(cityPalette.rows - 1) * cityPalette.columns].hex,
     );
+}
+
+console.log('Open-Meteo AOD550');
+{
+    const target = Date.UTC(2026, 11, 5, 18, 10);
+    const url = buildAerosolAodUrl(53.15, 8.6181, target);
+    check(
+        'AOD request uses hourly 550 nm data',
+        url.includes('hourly=aerosol_optical_depth') && url.includes('start_date=2026-12-05'),
+    );
+    const payload = {
+        hourly: {
+            time: ['2026-12-05T17:00', '2026-12-05T18:00', '2026-12-05T19:00'],
+            aerosol_optical_depth: [0.08, 0.12, 0.2],
+        },
+    };
+    check('AOD parser chooses the nearest hour', parseAerosolAod(payload, target) === 0.12);
+    check('AOD parser rejects missing data', parseAerosolAod({}, target) === null);
 }
 
 console.log('Cloud stability margin');

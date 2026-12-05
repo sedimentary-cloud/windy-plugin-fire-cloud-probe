@@ -106,11 +106,14 @@
     完整公式和边界条件见
     [CLOUD-EXTINCTION.md](CLOUD-EXTINCTION.md)；
   - 不考虑多次散射；
-- 气溶胶 AOD₅₅₀ 在时间行下方可实时调整；H 默认由 0 km 探空 0–3 km AGL 的
+- 气溶胶 AOD₅₅₀ 在时间行下方可实时调整；首次加载时以 Open-Meteo Air Quality API
+  的 `aerosol_optical_depth`（550 nm，CAMS 全球）作为默认值：取截面起点、最近 UTC 小时；
+  请求失败时保留 `DEFAULT_AEROSOL.aod550=0.1`，手动编辑后不再自动覆盖；
+  H 默认由 0 km 探空 0–3 km AGL 的
   平均干稳定度（Γ_dry − Γ_environment）自动估计（稳定→1 km，中性→2 km，
   不稳定→3 km，线性），可点“自动”
   在自动/手动间切换；
-  AOD 目前仍是手动值：Windy point-forecast 不返回 `aod550`，overlay/tile 数据不用于单点预报；
+  Windy point-forecast 本身不返回 `aod550`；AOD 默认值来自独立的 Open-Meteo 请求；
   H 的自动估计只是边界层粗略近似，不是气溶胶廓线反演；
 - `palette exposure` 固定为 **3.50**，前端滑杆已移除；
 - 其余渲染参数固定为：

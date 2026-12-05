@@ -14,6 +14,7 @@
     export let timeMaxInput = '';
     export let sunEvents: SunEvents | null = null;
     export let aerosolAod = 0.1;
+    export let aerosolAodAuto = true;
     export let aerosolScaleKm = 2;
     export let autoAerosolScale = true;
     export let azimuth = 90;
@@ -94,7 +95,12 @@
 <SectionPanel title="气溶胶" prominent>
 <div class="aerosol-row">
     <div class="aerosol-group">
-        <label class="aerosol-part">
+        <label
+            class="aerosol-part"
+            title={aerosolAodAuto
+                ? 'AOD550 默认来自 Open-Meteo（截面起点、最近小时）；手动修改后固定'
+                : '手动 AOD550'}
+        >
             <span class="mini-label">AOD<sub>550</sub></span>
             <input
                 type="number"

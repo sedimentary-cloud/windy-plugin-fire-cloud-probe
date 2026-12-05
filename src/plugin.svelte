@@ -47,6 +47,7 @@
         toLocalLabel,
     } from './lib/format';
     import { aerosolScaleHeightFromSounding } from './lib/stability';
+    import { buildAerosolAodUrl, parseAerosolAod } from './lib/aerosolAod';
     import { resolveCalendar, selectCalendar, type CalendarLike } from './windy/calendar';
     import { drawMapLine, removeMapLine } from './windy/mapOverlay';
     import { fetchPointForecast } from './windy/pointForecast';
@@ -77,7 +78,10 @@
     let showBarbs = true;
     let showFireRays = true;
     let aerosolAod = DEFAULT_AEROSOL.aod550;
+    let autoAerosolAod = true;
     let autoAerosolScale = true;
+    let aerosolAodRequest = 0;
+    let lastAerosolAodKey = '';
     let placeName = '';
     let placeNameRequest = 0;
     let manualAerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
@@ -257,6 +261,33 @@
         selectedCloudLayer = event.detail;
     };
 
+    /**
+     * Fetch a default AOD550 from Open-Meteo for the section origin and the
+     * nearest UTC hour. A manual AOD edit disables this auto source.
+     */
+    const refreshAerosolAod = async (origin: LatLon, targetTs: number) => {
+        if (!autoAerosolAod) return;
+        const hour = Math.round(targetTs / 3_600_000) * 3_600_000;
+        const key = `${origin.lat.toFixed(3)},${origin.lon.toFixed(3)},${hour}`;
+        if (key === lastAerosolAodKey) return;
+        lastAerosolAodKey = key;
+        const request = ++aerosolAodRequest;
+        try {
+            const response = await fetch(buildAerosolAodUrl(origin.lat, origin.lon, targetTs));
+            if (!response.ok) {
+                lastAerosolAodKey = '';
+                return;
+            }
+            const value = parseAerosolAod(await response.json(), targetTs);
+            if (request !== aerosolAodRequest || !autoAerosolAod) return;
+            if (value !== null) aerosolAod = value;
+            else lastAerosolAodKey = '';
+        } catch {
+            // Keep the manual/default fallback when the optional source fails.
+            lastAerosolAodKey = '';
+        }
+    };
+
     const loadSection = async () => {
         if (!start || !end) return;
         status = 'loading';
@@ -269,6 +300,7 @@
         const targetTs = Number(store.get('timestamp')) || Date.now();
         lastTargetTs = targetTs;
         requestInfo = `${CROSS_POINTS} points · azimuth ${azimuth}°`;
+        void refreshAerosolAod(start, targetTs);
 
         const result = await sectionLoader.load({
             start,
@@ -528,6 +560,7 @@
         {timeMaxInput}
         {sunEvents}
         {aerosolAod}
+        aerosolAodAuto={autoAerosolAod}
         {aerosolScaleKm}
         {autoAerosolScale}
         {azimuth}
@@ -539,6 +572,11 @@
         }}
         on:sunpick={event => useSunEvent(event.detail)}
         on:aerosolchange={event => {
+            if (event.detail.aod !== aerosolAod) {
+                autoAerosolAod = false;
+                aerosolAodRequest++;
+                lastAerosolAodKey = '';
+            }
             aerosolAod = event.detail.aod;
             if (!autoAerosolScale) manualAerosolScaleKm = event.detail.scaleKm;
         }}
