@@ -6,9 +6,10 @@
     import * as windySubscription from '@windy/subscription';
     import * as windyUser from '@windy/user';
 
-    import { onDestroy, onMount, tick } from 'svelte';
+    import { onDestroy, onMount } from 'svelte';
 
     import CloudLayerPanel from './components/CloudLayerPanel.svelte';
+    import CrossSectionCanvas from './components/CrossSectionCanvas.svelte';
     import SoundingPanel from './components/SoundingPanel.svelte';
     import config from './pluginConfig';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
@@ -25,23 +26,13 @@
         type SunEventChoice,
     } from './lib/fireGlow';
     import {
-        EMPTY_HOVER_VALUES,
-        sampleHover,
-        type HoverValues,
-    } from './lib/hover';
-    import {
-        formatLat,
-        formatLon,
         formatSunDate,
         formatSunDateShort,
         formatSunJump,
         formatSunJumpTime,
-        formatValue,
-        formatWind,
         toInputValue,
         toLocalLabel,
     } from './lib/format';
-    import { PLOT_MARGIN, renderCrossSection } from './render/crossSection';
     import { resolveCalendar, selectCalendar, type CalendarLike } from './windy/calendar';
     import { drawMapLine, removeMapLine } from './windy/mapOverlay';
     import { fetchPointForecast } from './windy/pointForecast';
@@ -57,8 +48,6 @@
     import {
         CROSS_POINTS,
         destinationPoint,
-        elevationAtDistance,
-        positionAtDistance,
         sampleGreatCircle,
         TARGET_KM,
         type CrossSection,
@@ -110,23 +99,7 @@
         cache: sectionCache,
     });
 
-    interface HoverInfo {
-        x: number;
-        y: number;
-        lat: number;
-        lon: number;
-        distanceKm: number;
-        z: number;
-        ground: number;
-    }
-
-    let canvas: HTMLCanvasElement | undefined;
     let hoverMarker: L.CircleMarker | null = null;
-    let hover: HoverInfo | null = null;
-    let hoverValues: HoverValues = EMPTY_HOVER_VALUES;
-    let hoverLeft = 4;
-    let hoverTop = 4;
-    let hoverInfoEl: HTMLDivElement | undefined;
     let selectedDistanceKm: number | null = null;
     let cloudTable: CloudTableRow[] = [];
     let fireCloud: FireCloudResult | null = null;
@@ -159,21 +132,6 @@
               : NaN;
         if (!Number.isFinite(lon)) return null;
         return { lat: point.lat as number, lon };
-    };
-
-    const positionHover = () => {
-        if (!canvas || !hover || !hoverInfoEl) return;
-        const wrap = canvas.parentElement;
-        if (!wrap) return;
-        const rect = wrap.getBoundingClientRect();
-        const w = hoverInfoEl.offsetWidth;
-        const h = hoverInfoEl.offsetHeight;
-        let left = hover.x + 12;
-        if (left + w > rect.width - 4) left = hover.x - w - 12;
-        let top = hover.y - 8;
-        if (top + h > rect.height - 4) top = hover.y - h - 8;
-        hoverLeft = Math.max(4, Math.min(left, rect.width - w - 4));
-        hoverTop = Math.max(4, Math.min(top, rect.height - h - 4));
     };
 
     const refreshSun = () => {
@@ -260,7 +218,7 @@
         }
         azimuth = Math.round(((event.azimuth % 360) + 360) % 360);
         rebuildLine();
-        hideHover();
+        hoverMarker?.remove();
         const changed = store.set('timestamp', ts);
         if (changed === false) {
             error = 'Windy rejected the sunrise/sunset timestamp';
@@ -274,7 +232,6 @@
     const onSelectCloudLayer = (event: CustomEvent<number>) => {
         manualFireBaseZ = null;
         selectedCloudLayer = event.detail;
-        drawCanvas();
     };
 
     const loadSection = async () => {
@@ -284,7 +241,7 @@
         failures = 0;
         fetchMs = 0;
         cacheHits = 0;
-        hideHover();
+        hoverMarker?.remove();
 
         const targetTs = Number(store.get('timestamp')) || Date.now();
         lastTargetTs = targetTs;
@@ -316,15 +273,13 @@
             selectedDistanceKm = Math.max(0, Math.min(section.totalKm, selectedDistanceKm));
         }
         status = 'ready';
-        await tick();
-        drawCanvas();
     };
 
     const updateLine = () => {
         if (!start) return;
         refreshCalendar();
         refreshSun();
-        hideHover();
+        hoverMarker?.remove();
         rebuildLine();
         void loadSection();
     };
@@ -363,45 +318,21 @@
     };
     const onMapClickFallback = (event: unknown) => onMapClick(event);
 
-    const hideHover = () => {
-        hover = null;
-        hoverMarker?.remove();
-        hoverMarker = null;
+    const onSelectDistance = (event: CustomEvent<number>) => {
+        selectedDistanceKm = event.detail;
     };
 
-    const onCanvasMove = (event: MouseEvent) => {
-        if (!canvas || !section || status !== 'ready') return;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-        const plotW = rect.width - PLOT_MARGIN.left - PLOT_MARGIN.right;
-        const plotH = rect.height - PLOT_MARGIN.top - PLOT_MARGIN.bottom;
-        if (
-            x < PLOT_MARGIN.left ||
-            x > PLOT_MARGIN.left + plotW ||
-            y < PLOT_MARGIN.top ||
-            y > PLOT_MARGIN.top + plotH
-        ) {
-            hideHover();
+    const onSetFireBase = (event: CustomEvent<number>) => {
+        manualFireBaseZ = event.detail;
+    };
+
+    const onCanvasHoverPosition = (event: CustomEvent<LatLon | null>) => {
+        const position = event.detail;
+        if (!position) {
+            hoverMarker?.remove();
+            hoverMarker = null;
             return;
         }
-
-        const f = (x - PLOT_MARGIN.left) / plotW;
-        const distanceKm = f * section.totalKm;
-        const z = (1 - (y - PLOT_MARGIN.top) / plotH) * section.maxHeightM;
-        const position = positionAtDistance(section.points, distanceKm);
-        if (!position) return;
-        const ground = elevationAtDistance(section.points, distanceKm) ?? 0;
-        hover = {
-            x,
-            y,
-            lat: position.lat,
-            lon: position.lon,
-            distanceKm,
-            z: Math.max(0, Math.min(section.maxHeightM, z)),
-            ground,
-        };
-
         if (!hoverMarker) {
             hoverMarker = L.circleMarker([position.lat, position.lon], {
                 radius: 5,
@@ -414,60 +345,7 @@
             hoverMarker.setLatLng([position.lat, position.lon]);
         }
         hoverMarker.bringToFront();
-        void tick().then(positionHover);
     };
-
-    const onCanvasClick = (event: MouseEvent) => {
-        if (!canvas || !section || status !== 'ready') return;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-        const plotW = rect.width - PLOT_MARGIN.left - PLOT_MARGIN.right;
-        const plotH = rect.height - PLOT_MARGIN.top - PLOT_MARGIN.bottom;
-        if (
-            x < PLOT_MARGIN.left ||
-            x > PLOT_MARGIN.left + plotW ||
-            y < PLOT_MARGIN.top ||
-            y > PLOT_MARGIN.top + plotH
-        ) {
-            return;
-        }
-        const z = Math.max(
-            0,
-            Math.min(
-                section.maxHeightM,
-                (1 - (y - PLOT_MARGIN.top) / plotH) * section.maxHeightM,
-            ),
-        );
-        if (showFireRays && cloudTable.length > 0) {
-            // Fire-ray picking: keep x=0 and use only the clicked height.
-            const ground = section.points[0]?.elevation ?? 0;
-            manualFireBaseZ = Math.max(ground, z);
-            return;
-        }
-        const f = (x - PLOT_MARGIN.left) / plotW;
-        selectedDistanceKm = Math.max(0, Math.min(section.totalKm, f * section.totalKm));
-        drawCanvas();
-    };
-
-    const drawCanvas = () => {
-        if (!canvas || !section) return;
-        renderCrossSection(canvas, {
-            section,
-            variable,
-            showClouds,
-            showBarbs,
-            showFireRays,
-            barbProjection,
-            azimuth,
-            selectedDistanceKm,
-            fireCloud,
-            glowSeries,
-            selectedCloudLayer,
-        });
-    };
-
-    let resizeObserver: ResizeObserver | null = null;
 
     const onTimelineChange = () => {
         if (!start) return;
@@ -485,9 +363,6 @@
             }
         }, 300);
     };
-
-    $: hoverValues =
-        hover && section ? sampleHover(section, hover.distanceKm, hover.z) : EMPTY_HOVER_VALUES;
 
     $: currentSunElevation =
         start && lastTargetTs
@@ -531,10 +406,6 @@
         map.on('click', onMapClickFallback);
         store.on('timestamp', onTimelineChange);
         refreshCalendar();
-        if (canvas) {
-            resizeObserver = new ResizeObserver(() => drawCanvas());
-            resizeObserver.observe(canvas);
-        }
         setDefault();
     });
 
@@ -543,17 +414,10 @@
         map.off('click', onMapClickFallback);
         store.off('timestamp', onTimelineChange);
         if (timelineTimer !== null) clearTimeout(timelineTimer);
-        resizeObserver?.disconnect();
         sectionLoader.abort();
-        hideHover();
+        hoverMarker?.remove();
         removeMapLine();
     });
-
-    $: if (section && canvas) {
-        void fireCloud;
-        void glowSeries;
-        drawCanvas();
-    }
 
     $: validDateLabel = Number.isFinite(section?.validTs)
         ? new Date(section!.validTs).toLocaleDateString([], {
@@ -585,7 +449,7 @@
                     <option value={m}>{m}</option>
                 {/each}
             </select>
-            <select bind:value={variable} on:change={drawCanvas} aria-label="element">
+            <select bind:value={variable} aria-label="element">
                 {#each VARIABLES as v}
                     <option value={v.id}>{v.label}</option>
                 {/each}
@@ -593,8 +457,7 @@
             <select
                 bind:value={barbProjection}
                 disabled={!showBarbs}
-                on:change={drawCanvas}
-                title="wind barb projection"
+                        title="wind barb projection"
                 aria-label="wind barb projection"
             >
                 <option value="projected">barbs: in section</option>
@@ -609,8 +472,7 @@
                 aria-pressed={showClouds}
                 on:click={() => {
                     showClouds = !showClouds;
-                    drawCanvas();
-                }}
+                            }}
             >
                 clouds
             </button>
@@ -621,8 +483,7 @@
                 aria-pressed={showBarbs}
                 on:click={() => {
                     showBarbs = !showBarbs;
-                    drawCanvas();
-                }}
+                            }}
             >
                 wind barbs
             </button>
@@ -633,8 +494,7 @@
                 aria-pressed={showFireRays}
                 on:click={() => {
                     showFireRays = !showFireRays;
-                    drawCanvas();
-                }}
+                            }}
             >
                 fire rays
             </button>
@@ -749,43 +609,24 @@
         {/if}
     </p>
 
-    <div class="canvas-wrap">
-        <canvas
-            bind:this={canvas}
-            on:mousemove={onCanvasMove}
-            on:mouseleave={hideHover}
-            on:click={onCanvasClick}
-        ></canvas>
-        {#if hover}
-            <div class="hover-line" style="left:{hover.x}px"></div>
-            <div
-                class="hover-info"
-                bind:this={hoverInfoEl}
-                style="left:{hoverLeft}px; top:{hoverTop}px"
-            >
-                <div><span>lat</span><b>{formatLat(hover.lat)}</b></div>
-                <div><span>lon</span><b>{formatLon(hover.lon)}</b></div>
-                <div><span>distance</span><b>{hover.distanceKm.toFixed(0)} km</b></div>
-                <div><span>height</span><b>{hover.z.toFixed(0)} m MSL</b></div>
-                <div><span>ground</span><b>{hover.ground.toFixed(0)} m</b></div>
-                <div class="hover-values">
-                    <div><span>T</span><b>{formatValue(hoverValues.t, 1, '°C')}</b></div>
-                    <div><span>RH</span><b>{formatValue(hoverValues.rh, 0, '%')}</b></div>
-                    <div><span>cloud</span><b>{formatValue(hoverValues.cloud, 0, '%')}</b></div>
-                    <div>
-                        <span>wind (raw)</span>
-                        <b>{formatWind(hoverValues.wind, hoverValues.windDir)}</b>
-                    </div>
-                </div>
-                {#if hover.z < hover.ground}
-                    <div class="below">below ground</div>
-                {/if}
-            </div>
-        {/if}
-        {#if status === 'loading'}
-            <div class="overlay">loading…</div>
-        {/if}
-    </div>
+    <CrossSectionCanvas
+        {section}
+        {variable}
+        {showClouds}
+        {showBarbs}
+        {showFireRays}
+        {barbProjection}
+        {azimuth}
+        {selectedDistanceKm}
+        {fireCloud}
+        {glowSeries}
+        {selectedCloudLayer}
+        {status}
+        hasCloudLayers={cloudTable.length > 0}
+        on:selectdistance={onSelectDistance}
+        on:setfirebase={onSetFireBase}
+        on:hoverposition={onCanvasHoverPosition}
+    />
 
     <p class="note small">
         {requestInfo}
@@ -1018,106 +859,6 @@
 
         span {
             opacity: 0.5;
-        }
-    }
-
-    .hover-line {
-        position: absolute;
-        top: 24px;
-        bottom: 34px;
-        width: 1px;
-        background: rgba(255, 207, 135, 0.55);
-        pointer-events: none;
-    }
-
-    .hover-info {
-        position: absolute;
-        z-index: 2;
-        width: 216px;
-        padding: 6px 8px;
-        border: 1px solid rgba(255, 207, 135, 0.35);
-        border-radius: 6px;
-        background: rgba(18, 22, 28, 0.94);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-        pointer-events: none;
-        font-size: 11.875px;
-        line-height: 1.45;
-
-        div {
-            display: flex;
-            justify-content: space-between;
-            gap: 8px;
-        }
-
-        span {
-            opacity: 0.5;
-        }
-
-        b {
-            font-weight: 500;
-            white-space: nowrap;
-        }
-
-        .hover-values {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px 8px;
-            margin-top: 4px;
-            padding-top: 4px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-
-            > div {
-                display: flex;
-                flex-direction: column;
-                gap: 1px;
-                min-width: 0;
-            }
-
-            span {
-                font-size: 9px;
-                opacity: 0.45;
-            }
-
-            b {
-                font-size: 10.5px;
-                color: #ffcf87;
-                white-space: nowrap;
-            }
-        }
-
-        .below {
-            margin-top: 3px;
-            padding-top: 3px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            color: #ffcf87;
-            opacity: 0.9;
-        }
-    }
-
-    .canvas-wrap {
-        position: relative;
-        width: 100%;
-        height: 430px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 6px;
-        overflow: hidden;
-        background: #1c2027;
-
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-
-        .overlay {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(20, 24, 30, 0.55);
-            font-size: 15px;
-            color: #ffcf87;
         }
     }
 
