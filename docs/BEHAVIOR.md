@@ -94,8 +94,10 @@
   - 大气消光：Rayleigh，`τ = 0.1 · airmass · (λ/550)^-4.08`；
   - 气溶胶：从 ASL=0 开始的指数分布，默认 `AOD₅₅₀=0.1`、`H=2 km`；
     `τ_a(λ) = AOD₅₅₀ · ∫exp(-z/H)ds/H · (λ/550)^-1.2`；
-  - 云消光：`Σ cloud_fraction · ds · 1.0`，波长中性；
+  - 云消光：`Σ cloud_fraction · ds · gain(T)`，波长中性；
     本地高度角从 **0 km 地面海拔** 起算（不是云底），**>5°** 的云区不参与云消光积分；
+    当前暖云 `gain=1.0`，低于 −38°C 的卷云 `gain=0.25`；完整公式和边界条件见
+    [CLOUD-EXTINCTION.md](CLOUD-EXTINCTION.md)；
   - 不考虑多次散射；
 - 气溶胶 AOD₅₅₀ 和标高 H 在时间行下方可实时调整；
 - `palette exposure` 固定为 **3.50**，前端滑杆已移除；
