@@ -92,6 +92,7 @@
 
     let hoverMarker: L.CircleMarker | null = null;
     let selectedDistanceKm: number | null = null;
+    let selectionResetToken = 0;
     let cloudTable: CloudTableRow[] = [];
     let fireCloud: FireCloudResult | null = null;
     let selectedCloudLayer: number | null = null;
@@ -311,6 +312,7 @@
 
     const onSelectDistance = (event: CustomEvent<number>) => {
         selectedDistanceKm = event.detail;
+        selectionResetToken++;
     };
 
     const onSetFireBase = (event: CustomEvent<number>) => {
@@ -536,6 +538,7 @@
         {selectedDistanceKm}
         {validDateLabel}
         {validTimeLabel}
+        resetToken={selectionResetToken}
     />
 </section>
 

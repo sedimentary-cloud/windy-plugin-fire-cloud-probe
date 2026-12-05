@@ -19,6 +19,7 @@
     export let selectedDistanceKm: number | null = null;
     export let validDateLabel = '';
     export let validTimeLabel = '';
+    export let resetToken = 0;
 
     const nearestPointIndex = (points: CrossPoint[], distanceKm: number): number | null => {
         if (points.length === 0) return null;
@@ -88,6 +89,15 @@
     let lastProfile: Profile | null = null;
     $: if (selectedProfile !== lastProfile) {
         lastProfile = selectedProfile;
+        customPick = null;
+        manualMotion = null;
+    }
+
+    // A plain canvas click also resets them, even when it lands on the same
+    // sampled point (matches the old inline handler).
+    let lastResetToken = 0;
+    $: if (resetToken !== lastResetToken) {
+        lastResetToken = resetToken;
         customPick = null;
         manualMotion = null;
     }
