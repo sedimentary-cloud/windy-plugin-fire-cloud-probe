@@ -14,6 +14,7 @@ export const EPS = 0.622;
 export const CPD = 1004.0; // J/(kg K)
 export const G = 9.80665;
 export const KAPPA = RD / CPD; // ≈ 0.2854
+export const DRY_LAPSE_RATE_K_PER_M = G / CPD; // ≈ 0.00977 K/m
 export const P_REF = 1000; // hPa
 
 export const K2C = (t: number) => t - 273.15;

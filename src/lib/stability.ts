@@ -1,5 +1,5 @@
 import type { Level } from './crossSection';
-import { moistLapseRateKPerM } from './thermo';
+import { DRY_LAPSE_RATE_K_PER_M, moistLapseRateKPerM } from './thermo';
 
 export { moistLapseRateKPerM } from './thermo';
 
@@ -25,6 +25,35 @@ export const stabilityMarginKPerKm = (levels: Level[], z: number): number | null
     const env = (a.t - b.t) / dz; // K/m, positive for temperature decreasing with height
     const moist = moistLapseRateKPerM((a.t + b.t) / 2, (a.p + b.p) / 2);
     return (moist - env) * 1000;
+};
+
+/**
+ * Dry stability margin = Γ_dry − Γ_environment, in K/km.
+ *
+ * This is the boundary-layer / aerosol version: no cloud, no latent heating.
+ * Positive means the environment is steeper than dry adiabatic (stable),
+ * negative means it is unstable.
+ */
+export const dryStabilityMarginKPerKm = (
+    levels: Level[],
+    z: number,
+): number | null => {
+    const valid = levels
+        .filter(level => Number.isFinite(level.z) && Number.isFinite(level.t))
+        .sort((a, b) => a.z - b.z);
+    if (valid.length < 2) return null;
+
+    let i = 0;
+    while (i < valid.length - 2 && z > valid[i + 1].z) i++;
+    if (z <= valid[0].z) i = 0;
+    if (z >= valid[valid.length - 1].z) i = valid.length - 2;
+
+    const a = valid[i];
+    const b = valid[i + 1];
+    const dz = b.z - a.z;
+    if (!(dz > 0)) return null;
+    const envLapse = (a.t - b.t) / dz; // K/m
+    return (DRY_LAPSE_RATE_K_PER_M - envLapse) * 1000;
 };
 
 /**
@@ -56,9 +85,11 @@ export interface AerosolScaleHeightEstimate {
 /**
  * Rough aerosol scale height from the lowest 3 km AGL of the 0 km sounding.
  *
- * Stable (mean margin >= +1 K/km) -> 1 km; neutral (0) -> 2 km;
- * unstable (<= -1 K/km) -> 3 km, linear in between. This is a bulk
- * boundary-layer approximation, not a retrieved aerosol profile.
+ * Uses the dry stability margin (Γ_dry − Γ_environment), since this is a
+ * boundary-layer/aerosol estimate and does not assume cloud. Stable
+ * (mean margin >= +1 K/km) -> 1 km; neutral (0) -> 2 km; unstable
+ * (<= -1 K/km) -> 3 km, linear in between. This is a bulk approximation,
+ * not a retrieved aerosol profile.
  */
 export const aerosolScaleHeightFromSounding = (
     levels: Level[],
@@ -77,7 +108,7 @@ export const aerosolScaleHeightFromSounding = (
     let sum = 0;
     let samples = 0;
     for (let z = groundZ; z <= topZ + 1e-6; z += stepM) {
-        const margin = stabilityMarginKPerKm(valid, z);
+        const margin = dryStabilityMarginKPerKm(valid, z);
         if (margin === null || !Number.isFinite(margin)) continue;
         sum += margin;
         samples++;

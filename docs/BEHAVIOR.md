@@ -104,7 +104,8 @@
     [CLOUD-EXTINCTION.md](CLOUD-EXTINCTION.md)；
   - 不考虑多次散射；
 - 气溶胶 AOD₅₅₀ 在时间行下方可实时调整；H 默认由 0 km 探空 0–3 km AGL 的
-  平均稳定度自动估计（稳定→1 km，中性→2 km，不稳定→3 km，线性），可点“自动”
+  平均干稳定度（Γ_dry − Γ_environment）自动估计（稳定→1 km，中性→2 km，
+  不稳定→3 km，线性），可点“自动”
   在自动/手动间切换；
   AOD 目前仍是手动值：Windy point-forecast 不返回 `aod550`，overlay/tile 数据不用于单点预报；
   H 的自动估计只是边界层粗略近似，不是气溶胶廓线反演；

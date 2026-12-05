@@ -113,7 +113,7 @@
         class="auto-h"
         class:on={autoAerosolScale}
         title={autoAerosolScale
-            ? 'H 由 0–3 km 平均稳定度自动估计；点击切换手动'
+            ? 'H 由 0–3 km 平均干稳定度自动估计；点击切换手动'
             : '手动 H；点击恢复自动估计'}
         on:click={() => dispatch('aerosolscaleautochange', !autoAerosolScale)}
     >

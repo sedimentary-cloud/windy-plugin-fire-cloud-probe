@@ -75,6 +75,7 @@ import { sampleHover } from '../src/lib/hover';
 import { buildSkySpectrum, transmittedSolarSpectrum } from '../src/lib/skyScattering';
 import {
     aerosolScaleHeightFromSounding,
+    dryStabilityMarginKPerKm,
     stabilityMarginKPerKm,
     stabilityOverlayColor,
 } from '../src/lib/stability';
@@ -995,6 +996,10 @@ console.log('Cloud stability margin');
     ];
     const stableScale = aerosolScaleHeightFromSounding(stableProfile, 0);
     const unstableScale = aerosolScaleHeightFromSounding(unstableProfile, 0);
+    const dryStable = dryStabilityMarginKPerKm(stableProfile, 500);
+    const dryUnstable = dryStabilityMarginKPerKm(unstableProfile, 1500);
+    check('dry stable margin is positive', dryStable !== null && dryStable > 0, String(dryStable));
+    check('dry unstable margin is negative', dryUnstable !== null && dryUnstable < 0, String(dryUnstable));
     check(
         'stable 0–3 km profile gives a shallow aerosol scale height',
         stableScale !== null &&
