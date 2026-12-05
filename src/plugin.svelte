@@ -2547,7 +2547,7 @@
     }
 
     .habit-stack-title {
-        font-size: 9px;
+        font-size: 10.5px;
         text-transform: uppercase;
         letter-spacing: 0.04em;
         opacity: 0.42;
@@ -2556,24 +2556,24 @@
 
     .habit-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-        gap: 4px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
     }
 
     .habit-tile {
         display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 8px;
         min-width: 0;
-        padding: 3px 4px;
+        padding: 5px 7px;
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 4px;
         background: rgba(255, 255, 255, 0.025);
 
         :global(svg) {
-            width: 25px;
-            height: 25px;
-            flex-basis: 25px;
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
         }
     }
 
@@ -2582,15 +2582,15 @@
 
         b {
             display: block;
-            font-size: 11.5px;
+            font-size: 14px;
             font-weight: 600;
             text-transform: capitalize;
         }
 
         span {
             display: block;
-            font-size: 8.5px;
-            line-height: 1.25;
+            font-size: 10.5px;
+            line-height: 1.3;
             opacity: 0.45;
             white-space: nowrap;
             overflow: hidden;

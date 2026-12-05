@@ -84,7 +84,7 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
 - 冰晶类型沿用 Cloud Probe 的五套 habit 方案（`habit.ts`），
   假设云内至少冰面饱和（`si=0`），按多数方案取 plate/column/prism/equant/liquid 大类型；
   每层云内部按大类型从底到顶分层，保留所有薄层；
-  卡片上用紧凑 grid 展示该层**检测到的全部大类型**（去重），
+  卡片上用每行 2 个的紧凑 grid 展示该层**检测到的全部大类型**（去重），
   每类给出高度范围与检出厚度占比，不再只显示 primary；
 - 每种冰晶类型配一个小 SVG：
   - liquid：圆形液滴；
