@@ -218,6 +218,22 @@ npm run typecheck
 npm run verify  # typecheck + build + bundle 检查 + test
 ```
 
+## 发布
+
+```bash
+WINDY_API_KEY=... npm run release
+# 只构建、打 tar 包并检查元数据，不上传：
+WINDY_PUBLISH_DRY_RUN=1 npm run release
+```
+
+API key 在 <https://api.windy.com/keys> 创建。`WINDY_PLUGIN_REPO`
+默认从 `git remote get-url origin` 推断，也可显式指定 `owner/repo`；
+`WINDY_PLUGIN_OWNER` 默认取 repo 的 owner。
+
+GitHub Actions 的 `publish-plugin` 暂缓：本仓库依赖 workspace 包
+`@sedimentary-cloud/cloud-genus`，标准 GitHub runner 上的 `npm install`
+无法解析 `workspace:*`；等共享包有可发布的来源后再加 workflow。
+
 ## 下一步（如果链路成立）
 
 1. 画风羽和 RH；

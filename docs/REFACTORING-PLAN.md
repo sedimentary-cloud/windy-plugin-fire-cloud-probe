@@ -428,7 +428,8 @@ Gate：`plugin.svelte` ≤ 500 行；组件职责单一；golden 快照不变；
    - `docs/SMOKE-TEST.md`：手动检查清单；
    - 测试数量不要写死，改为“运行 npm test 查看”。
 5. 移除 `.ssh/fire_cloud_probe_ed25519`（移到 `~/.ssh/` 或密钥管理；只保留 `.pub` 说明），确认 git 历史没有私钥。
-6. 可选：CI workflow（Node 22 + `npm run verify`）；可选：共享包抽取（见 S21，另立项目）。
+6. 发布：已加本地 `npm run release`（`scripts/publish.mjs`，支持 `WINDY_PUBLISH_DRY_RUN=1`）；GitHub Actions 的 `publish-plugin` 暂缓，等 `@sedimentary-cloud/cloud-genus` 的 `workspace:*` 在 standalone runner 上可解析后再加。
+7. 可选：CI workflow（Node 22 + `npm run verify`）；可选：共享包抽取（见 S21，另立项目）。
 
 Gate：`npm run verify` 绿；README 与实际命令一致；无死链接；构建依赖在干净环境可安装（至少做一次 `npm install` 验证）。
 
