@@ -286,8 +286,11 @@
     // cloud amount and stability onto a 10 hPa grid. Colors are the same
     // presentation functions used by the cross-section raster.
     const CLOUD_PRESSURE_STEP_HPA = 10;
-    $: cloudFieldStrips = (() => {
-        const samples = cloudProfile
+
+    const buildCloudFieldStrips = (
+        profile: Array<{ p: number; cloud: number; stability: number | null }>,
+    ) => {
+        const samples = profile
             .filter(sample => Number.isFinite(sample.p) && Number.isFinite(sample.cloud))
             .sort((a, b) => a.p - b.p);
         if (samples.length < 2) return [];
@@ -338,7 +341,9 @@
             });
         }
         return strips;
-    })();
+    };
+
+    $: cloudFieldStrips = buildCloudFieldStrips(cloudProfile);
 
     // Temporary on-chart diagnostic for the pressure-level cloud field.
     $: cloudDebug = (() => {
