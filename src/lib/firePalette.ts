@@ -24,7 +24,7 @@ import {
 import { buildSkySpectrum } from './skyScattering';
 
 export const PALETTE_COLUMNS = 20;
-export const PALETTE_ROWS = 5;
+export const PALETTE_ROWS = 10;
 
 export interface PaletteRenderOptions {
     exposureGain: number;

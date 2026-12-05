@@ -869,7 +869,9 @@
 
     .palette-cell {
         display: block;
-        height: 18px;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
         min-width: 0;
         padding: 0;
         border: 0;

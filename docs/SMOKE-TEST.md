@@ -31,7 +31,7 @@ npm start   # https://localhost:9993/plugin.js
     trace/selected 生效。
 14. GLOW 时间轴：50 个色块；点击展开详情（时间、太阳高度角、顶点、τc/τa、
     光谱）；时间轴刻度正确。
-15. palette：20×5；hover 大色块；点击复制 hex 并显示 copied；选中格光谱正确。
+15. palette：20×10；hover 大色块；点击复制 hex 并显示 copied；选中格光谱正确。
 16. 截面点击选点：白色虚线出现；Skew-T、Hodograph、CAPE/LCL/shear 指标更新。
 17. Skew-T：SB/MU/ML 开关、custom parcel 点击/清除、hover 读数、风羽。
 18. Hodograph：拖动 C、reset、RM/LM、高度着色、hover/tap 读数。

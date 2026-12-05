@@ -790,7 +790,7 @@ console.log('Fire-cloud 0 km table');
         ),
     );
     const palette = buildFirePalette(SOLAR_SPECTRUM);
-    check('fire palette has 100 cells', palette.cells.length === 100, `${palette.cells.length}`);
+    check('fire palette has 200 cells', palette.cells.length === 200, `${palette.cells.length}`);
     check(
         'palette has valid hex colors',
         palette.cells.every(cell => /^#[0-9A-F]{6}$/.test(cell.hex)),
@@ -833,10 +833,15 @@ console.log('Fire-cloud 0 km table');
         0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
     check(
         'palette bottom row is dimmer at sunset',
-        luma(lowSunForBottom.cells[80].rgb) <
-            luma(lowSunForBottom.cells[0].rgb),
+        luma(
+            lowSunForBottom.cells[
+                (lowSunForBottom.rows - 1) * lowSunForBottom.columns
+            ].rgb,
+        ) < luma(lowSunForBottom.cells[0].rgb),
         `${luma(lowSunForBottom.cells[0].rgb).toFixed(1)} → ${luma(
-            lowSunForBottom.cells[80].rgb,
+            lowSunForBottom.cells[
+                (lowSunForBottom.rows - 1) * lowSunForBottom.columns
+            ].rgb,
         ).toFixed(1)}`,
     );
     const skyAerosol = { aod550: 0.1, scaleHeightM: 2000 };
@@ -988,8 +993,10 @@ console.log('Fire-cloud 0 km table');
     );
     check(
         'palette haze row still has its own city-light floor',
-        cityPalette.cells[80].hex !== '#000000',
-        cityPalette.cells[80].hex,
+        cityPalette.cells[
+            (cityPalette.rows - 1) * cityPalette.columns
+        ].hex !== '#000000',
+        cityPalette.cells[(cityPalette.rows - 1) * cityPalette.columns].hex,
     );
 }
 
