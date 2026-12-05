@@ -103,8 +103,11 @@
     完整公式和边界条件见
     [CLOUD-EXTINCTION.md](CLOUD-EXTINCTION.md)；
   - 不考虑多次散射；
-- 气溶胶 AOD₅₅₀ 和标高 H 在时间行下方可实时调整；
+- 气溶胶 AOD₅₅₀ 在时间行下方可实时调整；H 默认由 0 km 探空 0–3 km AGL 的
+  平均稳定度自动估计（稳定→1 km，中性→2 km，不稳定→3 km，线性），可点“自动”
+  在自动/手动间切换；
   AOD 目前仍是手动值：Windy point-forecast 不返回 `aod550`，overlay/tile 数据不用于单点预报；
+  H 的自动估计只是边界层粗略近似，不是气溶胶廓线反演；
 - `palette exposure` 固定为 **3.50**，前端滑杆已移除；
 - 其余渲染参数固定为：
   `sky gain=0.12`、`haze desat=0.78`、`haze dim=0.55`、

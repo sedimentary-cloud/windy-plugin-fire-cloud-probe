@@ -73,7 +73,11 @@ import {
 import { buildGlowSeriesForLayer, pickSunEvent } from '../src/lib/fireGlow';
 import { sampleHover } from '../src/lib/hover';
 import { buildSkySpectrum, transmittedSolarSpectrum } from '../src/lib/skyScattering';
-import { stabilityMarginKPerKm, stabilityOverlayColor } from '../src/lib/stability';
+import {
+    aerosolScaleHeightFromSounding,
+    stabilityMarginKPerKm,
+    stabilityOverlayColor,
+} from '../src/lib/stability';
 import { solarElevation } from '../src/lib/sun';
 import { viewHeightM } from '../src/lib/viewGeometry';
 import {
@@ -975,6 +979,46 @@ console.log('Cloud stability margin');
         'zero cloud has no stability overlay',
         stabilityOverlayColor(0, 0) === 'rgba(255,140,40,0.000)',
         stabilityOverlayColor(0, 0),
+    );
+
+    const stableProfile = [
+        lvl(0, 1000, 20),
+        lvl(1000, 900, 18),
+        lvl(2000, 800, 16),
+        lvl(3000, 700, 14),
+    ];
+    const unstableProfile = [
+        lvl(0, 1000, 20),
+        lvl(1000, 900, 8),
+        lvl(2000, 800, -4),
+        lvl(3000, 700, -16),
+    ];
+    const stableScale = aerosolScaleHeightFromSounding(stableProfile, 0);
+    const unstableScale = aerosolScaleHeightFromSounding(unstableProfile, 0);
+    check(
+        'stable 0–3 km profile gives a shallow aerosol scale height',
+        stableScale !== null &&
+            stableScale.scaleHeightKm >= 1 &&
+            stableScale.scaleHeightKm <= 2,
+        JSON.stringify(stableScale),
+    );
+    check(
+        'unstable 0–3 km profile gives a deep aerosol scale height',
+        unstableScale !== null &&
+            unstableScale.scaleHeightKm >= 2 &&
+            unstableScale.scaleHeightKm <= 3,
+        JSON.stringify(unstableScale),
+    );
+    check(
+        'unstable aerosol scale height exceeds stable',
+        stableScale !== null &&
+            unstableScale !== null &&
+            unstableScale.scaleHeightKm > stableScale.scaleHeightKm,
+        `${stableScale?.scaleHeightKm} vs ${unstableScale?.scaleHeightKm}`,
+    );
+    check(
+        'aerosol scale height falls back without a deep sounding',
+        aerosolScaleHeightFromSounding([], 0) === null,
     );
 }
 

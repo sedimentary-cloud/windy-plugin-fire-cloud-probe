@@ -43,3 +43,50 @@ export const stabilityOverlayColor = (
     const alpha = 0.55 * (1 - stable) * cover;
     return `rgba(255,140,40,${alpha.toFixed(3)})`;
 };
+
+export interface AerosolScaleHeightEstimate {
+    /** Effective exponential scale height, km. */
+    scaleHeightKm: number;
+    /** Mean stability margin over the sampled layer, K/km. */
+    meanMarginKPerKm: number;
+    /** Number of 100 m samples that had a valid margin. */
+    samples: number;
+}
+
+/**
+ * Rough aerosol scale height from the lowest 3 km AGL of the 0 km sounding.
+ *
+ * Stable (mean margin >= +1 K/km) -> 1 km; neutral (0) -> 2 km;
+ * unstable (<= -1 K/km) -> 3 km, linear in between. This is a bulk
+ * boundary-layer approximation, not a retrieved aerosol profile.
+ */
+export const aerosolScaleHeightFromSounding = (
+    levels: Level[],
+    groundZ: number,
+    maxHeightM = 3000,
+    stepM = 100,
+): AerosolScaleHeightEstimate | null => {
+    if (!Number.isFinite(groundZ)) return null;
+    const valid = levels
+        .filter(level => Number.isFinite(level.z) && Number.isFinite(level.t) && Number.isFinite(level.p))
+        .sort((a, b) => a.z - b.z);
+    if (valid.length < 2) return null;
+    const topZ = Math.min(groundZ + maxHeightM, valid[valid.length - 1].z);
+    if (topZ <= groundZ + stepM) return null;
+
+    let sum = 0;
+    let samples = 0;
+    for (let z = groundZ; z <= topZ + 1e-6; z += stepM) {
+        const margin = stabilityMarginKPerKm(valid, z);
+        if (margin === null || !Number.isFinite(margin)) continue;
+        sum += margin;
+        samples++;
+    }
+    if (samples < 3) return null;
+
+    const meanMarginKPerKm = sum / samples;
+    // -1 K/km -> unstable (3 km), 0 -> neutral (2 km), +1 -> stable (1 km).
+    const stableFraction = Math.max(0, Math.min(1, (meanMarginKPerKm + 1) / 2));
+    const scaleHeightKm = 3 - 2 * stableFraction;
+    return { scaleHeightKm, meanMarginKPerKm, samples };
+};

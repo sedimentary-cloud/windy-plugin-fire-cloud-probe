@@ -41,6 +41,7 @@
         toInputValue,
         toLocalLabel,
     } from './lib/format';
+    import { aerosolScaleHeightFromSounding } from './lib/stability';
     import { resolveCalendar, selectCalendar, type CalendarLike } from './windy/calendar';
     import { drawMapLine, removeMapLine } from './windy/mapOverlay';
     import { fetchPointForecast } from './windy/pointForecast';
@@ -71,7 +72,8 @@
     let showBarbs = true;
     let showFireRays = true;
     let aerosolAod = DEFAULT_AEROSOL.aod550;
-    let aerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
+    let autoAerosolScale = true;
+    let manualAerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
     let cloudOverlapPoints: CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS.map(
         point => ({ ...point }),
     );
@@ -377,6 +379,13 @@
         start && lastTargetTs
             ? solarElevation(start.lat, start.lon, new Date(lastTargetTs))
             : NaN;
+    $: aerosolOrigin = section?.points.find(point => point.distanceKm <= 1) ?? null;
+    $: autoAerosolEstimate = aerosolOrigin
+        ? aerosolScaleHeightFromSounding(aerosolOrigin.levels, aerosolOrigin.elevation)
+        : null;
+    $: aerosolScaleKm = autoAerosolScale
+        ? (autoAerosolEstimate?.scaleHeightKm ?? DEFAULT_AEROSOL.scaleHeightM / 1000)
+        : manualAerosolScaleKm;
     $: aerosolOptions = aerosolOptionsFromUi(aerosolAod, aerosolScaleKm);
     $: cloudOverlap = resolveCloudOverlapPoints(cloudOverlapPoints);
     $: cloudPhase = resolveCloudPhasePoints(cloudPhasePoints);
@@ -483,6 +492,7 @@
         {sunEvents}
         {aerosolAod}
         {aerosolScaleKm}
+        {autoAerosolScale}
         {azimuth}
         {error}
         {status}
@@ -493,7 +503,15 @@
         on:sunpick={event => useSunEvent(event.detail)}
         on:aerosolchange={event => {
             aerosolAod = event.detail.aod;
-            aerosolScaleKm = event.detail.scaleKm;
+            if (!autoAerosolScale) manualAerosolScaleKm = event.detail.scaleKm;
+        }}
+        on:aerosolscaleautochange={event => {
+            if (event.detail) {
+                autoAerosolScale = true;
+            } else {
+                manualAerosolScaleKm = aerosolScaleKm;
+                autoAerosolScale = false;
+            }
         }}
         on:azimuthchange={event => {
             azimuth = event.detail;

@@ -15,6 +15,7 @@
     export let sunEvents: SunEvents | null = null;
     export let aerosolAod = 0.1;
     export let aerosolScaleKm = 2;
+    export let autoAerosolScale = true;
     export let azimuth = 90;
     export let error = '';
     export let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
@@ -23,6 +24,7 @@
         timechange: string;
         sunpick: SunEvent | null;
         aerosolchange: { aod: number; scaleKm: number };
+        aerosolscaleautochange: boolean;
         azimuthchange: number;
     }>();
 </script>
@@ -95,12 +97,28 @@
             type="number"
             min="0.2"
             step="0.5"
-            bind:value={aerosolScaleKm}
-            on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
+            value={aerosolScaleKm}
+            disabled={autoAerosolScale}
+            on:input={event =>
+                dispatch('aerosolchange', {
+                    aod: aerosolAod,
+                    scaleKm: event.currentTarget.valueAsNumber,
+                })}
             aria-label="气溶胶标高，单位 km"
         />
         km
     </label>
+    <button
+        type="button"
+        class="auto-h"
+        class:on={autoAerosolScale}
+        title={autoAerosolScale
+            ? 'H 由 0–3 km 平均稳定度自动估计；点击切换手动'
+            : '手动 H；点击恢复自动估计'}
+        on:click={() => dispatch('aerosolscaleautochange', !autoAerosolScale)}
+    >
+        自动
+    </button>
 </div>
 {#if error && status !== 'error'}
     <p class="note error">{error}</p>
@@ -224,6 +242,29 @@
 
         sub {
             font-size: 11.2px;
+        }
+
+        input:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .auto-h {
+            padding: 2px 6px;
+            color: inherit;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 3px;
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0.5;
+        }
+
+        .auto-h.on {
+            opacity: 1;
+            border-color: rgba(255, 207, 135, 0.6);
+            color: #ffcf87;
         }
     }
 
