@@ -523,9 +523,7 @@
                 weight: 2,
                 fillColor: '#ffcf87',
                 fillOpacity: 1,
-            })
-                .bindTooltip('cross-section origin')
-                .addTo(map);
+            }).addTo(map);
         }
 
         for (const point of points) {
