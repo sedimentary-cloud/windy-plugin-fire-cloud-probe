@@ -241,7 +241,7 @@
                                 class:selected={selectedGlowIndex === i}
                                 style="background:{ray.css}"
                                 aria-label={`GLOW ${formatFullTime(ray.time)}`}
-                                title={`${formatSunTime(new Date(ray.time ?? 0))} · 0 km 太阳高度角 ${ray.elevation.toFixed(1)}° · 顶点 ${rayVertexKm(ray.elevation).toFixed(0)} km · τa ${ray.tauAerosol.toFixed(2)}`}
+                                title={`${formatSunTime(new Date(ray.time ?? 0))} · 0 km 太阳高度角 ${ray.elevation.toFixed(1)}° · 顶点 ${rayVertexKm(ray.elevation, ray.points[0]?.z ?? 0).toFixed(0)} km · τa ${ray.tauAerosol.toFixed(2)}`}
                                 on:click={() => (selectedGlowIndex = i)}
                             ></button>
                         {/each}
@@ -272,7 +272,7 @@
                                 <b>{detailRay.time !== null ? formatFullTime(detailRay.time) : '手动光路'}</b>
                                 <span class="hex">#{selectedHex}</span>
                                 <span>0 km 太阳高度角 {detailRay.elevation.toFixed(1)}°</span>
-                                <span>顶点 {rayVertexKm(detailRay.elevation).toFixed(0)} km</span>
+                                <span>顶点 {rayVertexKm(detailRay.elevation, detailRay.points[0]?.z ?? 0).toFixed(0)} km</span>
                                 <span>τc {detailRay.tauCloud.toFixed(2)}</span>
                                 <span>τa {detailRay.tauAerosol.toFixed(2)}</span>
                                 {#if detailRay.blocked}

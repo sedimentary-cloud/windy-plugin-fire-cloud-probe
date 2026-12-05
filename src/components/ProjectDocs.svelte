@@ -475,13 +475,22 @@
                     <div class="doc-sub-body">
                         <div class="formula">z(x) = h + tan(e) · x + x² / (2 R_eff)</div>
                         <p>
-                            x 为沿截面水平距离（m），h 为云底 MSL，e 为太阳高度角。
-                            <code>R_eff = 1.15 × 6371 km</code>：1.15 是自定义的折射/有效地球半径修正，
-                            不是严格光学折射。顶点横坐标 <code>x_v = −R_eff · tan(e)</code>。
+                            x 为沿截面水平距离，h 为云底 <b>MSL</b>，e 为太阳高度角。
+                            等效地球半径不是常数，而是随云底高度变化的拟合：
+                        </p>
+                        <div class="formula">R_eff(h) = 6371 + 1270 · exp(−h / 14)  [km]</div>
+                        <p>
+                            其中 h 以 km MSL 计。实验使用干 ISA 标准大气和球对称射线积分，初始仰角从
+                            −0.1° 扫到该高度的地平线角，固定初始斜率后只拟合二次项
+                            <code>z − h − tan(e)x = x²/(2R_eff)</code>。典型云底 0.2–14 km 的拟合
+                            RMSE 约 8.8 km、最大误差约 20 km。实测平均：0.2 km → 7630 km，
+                            2 km → 7476 km，4 km → 7326 km，10 km → 6977 km，14 km → 6841 km。
+                            实验脚本是 <code>scripts/refraction-fit.mjs</code>。
                         </p>
                         <p>
-                            每条曲线独立采样到地形、模式顶或截面右边界；碰到地形时在最后一个地面以上点停止，
-                            不把地下段连进曲线。手动点击高度时，以点击高度覆盖云底，但仍从 x=0 出发。
+                            顶点横坐标 <code>x_v = −R_eff(h) · tan(e)</code>。每条曲线独立采样到地形、
+                            模式顶或截面右边界；碰到地形时在最后一个地面以上点停止，不把地下段连进曲线。
+                            手动点击高度时，以点击高度覆盖云底，但仍从 x=0 出发。
                         </p>
                     </div>
                 </details>
@@ -703,7 +712,7 @@
                                 <tr><td>云相态 κ(T)</td><td>温度键控有效消光，非实测相态</td><td>经验表</td></tr>
                                 <tr><td>云重叠 Lh/Lv</td><td>温度键控相关长度 + ER/Markov</td><td>自定义</td></tr>
                                 <tr><td>云消光 5° 截断</td><td>局部视角 &gt;5° 的云不参与</td><td>稳健性规则</td></tr>
-                                <tr><td>R_eff</td><td>1.15 × 地球半径</td><td>折射修正</td></tr>
+                                <tr><td>R_eff(h)</td><td>6371 + 1270 exp(−h/14) km，h 为云底 MSL</td><td>标准大气拟合</td></tr>
                                 <tr><td>AOD₅₅₀</td><td>Open-Meteo CAMS 默认，手动可覆盖</td><td>外部模型</td></tr>
                                 <tr><td>H 自动</td><td>0–3 km 干稳定度线性映射到 1–3 km</td><td>经验近似</td></tr>
                                 <tr><td>天空/调色盘</td><td>单次散射近似 + 校准蓝天色度 + 经验调参</td><td>显示模型</td></tr>

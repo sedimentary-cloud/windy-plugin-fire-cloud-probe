@@ -48,6 +48,7 @@ import {
     computeGlowSeries,
     localViewingAngleDeg,
     horizonDistanceKm,
+    effectiveEarthRadiusM,
     maxVertexElevationDeg,
     rayHeightM,
     rayVertexKm,
@@ -516,26 +517,41 @@ console.log('Fire-cloud 0 km table');
                     noAerosol.glows[0].primary.rgb.b,
         );
     }
-    near('ray height at 100 km is +x^2/2R', rayHeightM(10000, 0, 100), 10682.4, 1, 'm');
+    const rayBase = 10000;
+    const rayRadius = effectiveEarthRadiusM(rayBase);
+    near(
+        'ray height at 100 km is +x^2/2R_eff',
+        rayHeightM(rayBase, 0, 100),
+        rayBase + 100000 ** 2 / (2 * rayRadius),
+        1,
+        'm',
+    );
     check(
         'ray parabola opens upward',
-        rayHeightM(10000, 0, 200) > rayHeightM(10000, 0, 100),
+        rayHeightM(rayBase, 0, 200) > rayHeightM(rayBase, 0, 100),
     );
-    const maxElevation = maxVertexElevationDeg(10000);
+    const maxElevation = maxVertexElevationDeg(rayBase);
+    const maxVertex = rayVertexKm(maxElevation, rayBase);
     near(
         'highest vertex x is sqrt(2Rh)',
-        rayVertexKm(maxElevation),
-        Math.sqrt((2 * 1.15 * 6_371_000 * 10000) / 1e6),
+        maxVertex,
+        horizonDistanceKm(rayBase),
         0.5,
         'km',
     );
     near(
         'highest vertex is at ground',
-        rayHeightM(10000, maxElevation, rayVertexKm(maxElevation)),
+        rayHeightM(rayBase, maxElevation, maxVertex),
         0,
         1,
         'm',
     );
+    check(
+        'low cloud bases have a larger effective Earth radius',
+        effectiveEarthRadiusM(0) > effectiveEarthRadiusM(10000) &&
+            effectiveEarthRadiusM(10000) > 6_371_000,
+    );
+    near('refraction fit at 4 km cloud base', effectiveEarthRadiusM(4000) / 1000, 7325.4, 1, 'km');
     check('cloud extinction applies at 5 degrees local elevation', cloudExtinctionApplies(5));
     const overlapDefaults = resolveCloudOverlapPoints(DEFAULT_CLOUD_OVERLAP_POINTS);
     check(
@@ -723,17 +739,18 @@ console.log('Fire-cloud 0 km table');
     );
     const noon = solarElevation(0, 0, new Date(Date.UTC(2024, 2, 20, 12, 0)));
     check('equinox noon sun is high', noon > 80, `${noon.toFixed(1)}°`);
-    check('sunset ray vertex starts at x=0', Math.abs(rayVertexKm(0)) < 1e-9);
+    check('sunset ray vertex starts at x=0', Math.abs(rayVertexKm(0, 1000)) < 1e-9);
+    const testBase = 1000;
     check(
-        'below-horizon ray vertex reaches horizon at -2.3 degrees',
-        rayVertexKm(-2.3) > 250 && rayVertexKm(-2.3) < 300,
-        `${rayVertexKm(-2.3).toFixed(0)} km`,
+        'below-horizon ray vertex reaches the fitted horizon',
+        rayVertexKm(-2.3, testBase) > 250 && rayVertexKm(-2.3, testBase) < 350,
+        `${rayVertexKm(-2.3, testBase).toFixed(0)} km`,
     );
     const h = rows[0]?.baseZ ?? 1000;
     near(
-        'horizon distance is sqrt(2Rh)',
+        'horizon distance uses the fitted effective radius',
         horizonDistanceKm(h),
-        Math.sqrt((2 * 1.15 * 6_371_000 * h) / 1e6),
+        Math.sqrt((2 * effectiveEarthRadiusM(h) * h) / 1e6),
         1e-9,
         'km',
     );

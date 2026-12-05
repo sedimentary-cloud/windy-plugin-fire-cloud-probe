@@ -90,9 +90,16 @@ export interface FireCloudResult {
 }
 
 const EARTH_RADIUS_M = 6_371_000;
-// Slight increase of the Earth radius accounts for atmospheric refraction.
-const EFFECTIVE_RADIUS_FACTOR = 1.15;
-export const EFFECTIVE_RADIUS_M = EARTH_RADIUS_M * EFFECTIVE_RADIUS_FACTOR;
+// Fit from scripts/refraction-fit.mjs (dry ISA standard atmosphere):
+// R_eff(h) = R + 1270 km * exp(-h / 14 km), h = cloud-base MSL.
+const REFRACTION_RADIUS_AMPLITUDE_M = 1_270_000;
+const REFRACTION_RADIUS_SCALE_HEIGHT_M = 14_000;
+
+/** Effective Earth radius for a ray launched from `baseZ` (m MSL). */
+export const effectiveEarthRadiusM = (baseZ: number): number =>
+    EARTH_RADIUS_M +
+    REFRACTION_RADIUS_AMPLITUDE_M *
+        Math.exp(-Math.max(0, baseZ) / REFRACTION_RADIUS_SCALE_HEIGHT_M);
 const HEIGHT_SCALE = 8500; // m
 const RAYLEIGH_VERTICAL = 0.1; // optical depth at 550 nm, vertical
 const RAYLEIGH_EXP = 4.08;
@@ -209,18 +216,26 @@ export const localViewingAngleDeg = (
 export const rayHeightM = (baseZ: number, elevation: number, xKm: number): number => {
     const xM = xKm * 1000;
     const slope = Math.tan((elevation * Math.PI) / 180);
-    return baseZ + slope * xM + (xM * xM) / (2 * EFFECTIVE_RADIUS_M);
+    const effectiveRadius = effectiveEarthRadiusM(baseZ);
+    return baseZ + slope * xM + (xM * xM) / (2 * effectiveRadius);
 };
 
-/** Vertex x of this family, in km: -R_eff * tan(elevation). */
-export const rayVertexKm = (elevation: number): number =>
-    (-EFFECTIVE_RADIUS_M * Math.tan((elevation * Math.PI) / 180)) / 1000;
+/** Vertex x of this family, in km: -R_eff(baseZ) * tan(elevation). */
+export const rayVertexKm = (elevation: number, baseZ: number): number =>
+    (-effectiveEarthRadiusM(baseZ) * Math.tan((elevation * Math.PI) / 180)) / 1000;
 
-export const horizonDistanceKm = (baseZ: number): number =>
-    Math.sqrt((2 * EFFECTIVE_RADIUS_M * Math.max(0, baseZ)) / 1e6);
+export const horizonDistanceKm = (baseZ: number): number => {
+    const effectiveRadius = effectiveEarthRadiusM(baseZ);
+    return Math.sqrt((2 * effectiveRadius * Math.max(0, baseZ)) / 1e6);
+};
 
-export const maxVertexElevationDeg = (baseZ: number): number =>
-    (-Math.atan((horizonDistanceKm(baseZ) * 1000) / EFFECTIVE_RADIUS_M) * 180) / Math.PI;
+export const maxVertexElevationDeg = (baseZ: number): number => {
+    const effectiveRadius = effectiveEarthRadiusM(baseZ);
+    return (
+        (-Math.atan((horizonDistanceKm(baseZ) * 1000) / effectiveRadius) * 180) /
+        Math.PI
+    );
+};
 
 const traceRay = (
     section: CrossSection,
