@@ -197,11 +197,11 @@
                                                         <span class="mixed">（混合相）</span>
                                                     {/if}
                                                 </b>
-                                                <span>
+                                                <span class="habit-range">
                                                     {(habit.lowZ / 1000).toFixed(2)}–
                                                     {(habit.highZ / 1000).toFixed(2)} km
                                                 </span>
-                                                <span>
+                                                <span class="habit-percent">
                                                     {(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%
                                                 </span>
                                             </div>
@@ -641,14 +641,19 @@
             white-space: nowrap;
         }
 
-        span {
+        .habit-range,
+        .habit-percent {
             display: block;
             font-size: 12.6px;
-            line-height: 1.3;
+            line-height: 1.25;
             opacity: 0.45;
             white-space: normal;
             overflow-wrap: anywhere;
-            line-height: 1.2;
+        }
+
+        .habit-percent {
+            opacity: 0.6;
+            margin-top: 1px;
         }
     }
 
