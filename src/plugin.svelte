@@ -64,7 +64,7 @@
         type LinePoint,
     } from './lib/crossSection';
 
-    const { title, name } = config;
+    const { title, name, author } = config;
     let model = 'ecmwf';
     let variable: CrossVariable = 'cloud';
     let showClouds = false;
@@ -454,7 +454,7 @@
 <section class="plugin__content">
     <div class="plugin__title">
         {title}
-        <div class="plugin__title__subtitle">{CROSS_POINTS} 点截面</div>
+        <div class="plugin__title__subtitle">{author}</div>
     </div>
 
     <SectionControls
