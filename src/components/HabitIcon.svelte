@@ -1,14 +1,7 @@
 <script lang="ts">
-    export let broad: string = 'liquid';
+    import { habitLabel } from '../lib/habitLabel';
 
-    const HABIT_LABELS: Record<string, string> = {
-        plate: '片状',
-        column: '柱状',
-        prism: '棱柱',
-        equant: '等轴',
-        liquid: '液态',
-        uncertain: '不确定',
-    };
+    export let broad: string = 'liquid';
 
     const hexPoints = (cx: number, cy: number, rx: number, ry: number): string =>
         [
@@ -52,7 +45,7 @@
     class="habit-icon"
     viewBox="0 0 48 48"
     role="img"
-    aria-label={`${HABIT_LABELS[broad] ?? broad} 冰晶`}
+    aria-label={`${habitLabel(broad)} 冰晶`}
 >
     {#if broad === 'liquid'}
         <circle cx="24" cy="24" r="16" fill="#65bdf2" />

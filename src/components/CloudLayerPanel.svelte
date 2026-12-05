@@ -4,6 +4,7 @@
     import { rgbToHex } from '../lib/color';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
+    import { habitLabel } from '../lib/habitLabel';
     import { buildFirePalette } from '../lib/firePalette';
     import {
         rayVertexKm,
@@ -25,15 +26,6 @@
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
-    const HABIT_LABELS: Record<string, string> = {
-        plate: '片状',
-        column: '柱状',
-        prism: '棱柱',
-        equant: '等轴',
-        liquid: '液态',
-        uncertain: '不确定',
-    };
-    const habitLabel = (broad: string): string => HABIT_LABELS[broad] ?? broad;
     const sunEventLabel = (type: SunEventChoice['type']): string =>
         type === 'sunrise' ? '日出' : '日落';
 
@@ -566,9 +558,9 @@
             font-size: 14px;
             font-weight: 600;
             text-transform: capitalize;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.2;
         }
 
         .mixed {
@@ -586,9 +578,9 @@
             font-size: 10.5px;
             line-height: 1.3;
             opacity: 0.45;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.2;
         }
     }
 

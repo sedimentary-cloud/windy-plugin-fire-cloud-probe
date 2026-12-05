@@ -28,6 +28,7 @@ import { detectCloudBands } from '../src/lib/cloudBands';
 import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
 import { cloudGenusLabel } from '../src/lib/cloudGenus';
+import { habitLabel } from '../src/lib/habitLabel';
 import {
     cloudTableAtOrigin,
     iceHabitsAt,
@@ -378,6 +379,13 @@ console.log('Fire-cloud 0 km table');
             cloudGenusLabel('DD') === '钻石尘（DD）' &&
             cloudGenusLabel('Ns') === '雨层云（Ns）' &&
             cloudGenusLabel('??') === '未知（??）',
+    );
+    check(
+        'habit labels distinguish equant prisms from quasi-spherical crystals',
+        habitLabel('plate') === '片状' &&
+            habitLabel('prism') === '等轴' &&
+            habitLabel('equant') === '锥晶/球状/紧凑多晶' &&
+            habitLabel('liquid') === '液态',
     );
     if (rows.length > 0) {
         check('cloud type is classified', rows[0].genus.length > 0, rows[0].genus);
