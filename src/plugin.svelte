@@ -569,50 +569,52 @@
         </div>
     </SectionPanel>
 
-    <p class="note small valid-line">
-        {#if status === 'loading'}
-            正在原子更新 — 保留上一份截面…
-        {:else if status === 'error'}
-            {error}
-        {:else if status === 'ready'}
-            <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
-            {#if start}
-                <b>{formatLat(start.lat)} {formatLon(start.lon)}</b>
-                {#if placeName}<b>· {placeName}</b>{/if}
+    <SectionPanel title="大气截面" variant="content" prominent>
+        <p class="note small valid-line">
+            {#if status === 'loading'}
+                正在原子更新 — 保留上一份截面…
+            {:else if status === 'error'}
+                {error}
+            {:else if status === 'ready'}
+                <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
+                {#if start}
+                    <b>{formatLat(start.lat)} {formatLon(start.lon)}</b>
+                    {#if placeName}<b>· {placeName}</b>{/if}
+                {/if}
+                <span class="dim">
+                    · {section?.points.length ?? 0}/{CROSS_POINTS} 成功 · {fetchMs} ms · 缓存
+                    {cacheHits}/{CROSS_POINTS} · {failures} 失败
+                </span>
+            {:else}
+                点击地图设置起点
             {/if}
-            <span class="dim">
-                · {section?.points.length ?? 0}/{CROSS_POINTS} 成功 · {fetchMs} ms · 缓存
-                {cacheHits}/{CROSS_POINTS} · {failures} 失败
-            </span>
-        {:else}
-            点击地图设置起点
-        {/if}
-    </p>
+        </p>
 
-    <CrossSectionCanvas
-        {section}
-        {variable}
-        {showClouds}
-        {showBarbs}
-        {showFireRays}
-        {barbProjection}
-        {azimuth}
-        {selectedDistanceKm}
-        {fireCloud}
-        {glowSeries}
-        {selectedCloudLayer}
-        {status}
-        on:selectdistance={onSelectDistance}
-        on:setfirebase={onSetFireBase}
-        on:hoverposition={onCanvasHoverPosition}
-    />
+        <CrossSectionCanvas
+            {section}
+            {variable}
+            {showClouds}
+            {showBarbs}
+            {showFireRays}
+            {barbProjection}
+            {azimuth}
+            {selectedDistanceKm}
+            {fireCloud}
+            {glowSeries}
+            {selectedCloudLayer}
+            {status}
+            on:selectdistance={onSelectDistance}
+            on:setfirebase={onSetFireBase}
+            on:hoverposition={onCanvasHoverPosition}
+        />
 
-    <p class="note small">
-        {requestInfo}
-        {#if section && section.minTs !== section.maxTs}
-            · valid-time spread {toLocalLabel(section.minTs)} → {toLocalLabel(section.maxTs)}
-        {/if}
-    </p>
+        <p class="note small">
+            {requestInfo}
+            {#if section && section.minTs !== section.maxTs}
+                · valid-time spread {toLocalLabel(section.minTs)} → {toLocalLabel(section.maxTs)}
+            {/if}
+        </p>
+    </SectionPanel>
 
     <CloudLayerPanel
         {cloudTable}
