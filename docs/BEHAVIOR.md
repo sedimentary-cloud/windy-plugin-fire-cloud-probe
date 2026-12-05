@@ -92,7 +92,7 @@
 
   - 地形遮挡：z 低于地形即中止，标记 blocked；
   - 大气消光：Rayleigh，`τ = 0.1 · airmass · (λ/550)^-4.08`；
-  - 气溶胶：从 ASL=0 开始的指数分布，默认 `AOD₅₅₀=0.1`、`H=2 km`；
+  - 气溶胶：从局地地面高度开始的指数分布，默认 `AOD₅₅₀=0.1`、`H=2 km`；
     `τ_a(λ) = AOD₅₅₀ · ∫exp(-z/H)ds/H · (λ/550)^-1.2`；
   - 云消光：ER/Markov 几何遮挡 + 温度相态有效消光；`T = pClear + pCloud`，
     `τ_cloud = −ln T`；云量/`Lh/Lv` 决定进入云的概率，`κ(T)`（液 15、冰 1.0 km⁻¹）
@@ -104,6 +104,7 @@
     [CLOUD-EXTINCTION.md](CLOUD-EXTINCTION.md)；
   - 不考虑多次散射；
 - 气溶胶 AOD₅₅₀ 和标高 H 在时间行下方可实时调整；
+  AOD 目前仍是手动值：Windy point-forecast 不返回 `aod550`，overlay/tile 数据不用于单点预报；
 - `palette exposure` 固定为 **3.50**，前端滑杆已移除；
 - 其余渲染参数固定为：
   `sky gain=0.12`、`haze desat=0.78`、`haze dim=0.55`、

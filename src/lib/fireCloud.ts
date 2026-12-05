@@ -272,10 +272,12 @@ const traceRay = (
             const density = Math.exp(-Math.max(0, z) / HEIGHT_SCALE);
             // HEIGHT_SCALE is metres: convert the path length too.
             airmass += (density * dsM) / HEIGHT_SCALE;
-            // Aerosol starts at ASL=0, not at the cloud base.
+            // Aerosol follows local terrain: the exponential profile starts
+            // at the ground below this sample, not at mean sea level.
             const aerosolScale = Math.max(100, aerosol.scaleHeightM);
+            const heightAboveGroundM = Math.max(0, z - terrain);
             aerosolAirmass +=
-                (Math.exp(-Math.max(0, z) / aerosolScale) * dsM) / aerosolScale;
+                (Math.exp(-heightAboveGroundM / aerosolScale) * dsM) / aerosolScale;
 
             const localElevationDeg = localViewingAngleDeg(z, groundZ, x);
             if (
