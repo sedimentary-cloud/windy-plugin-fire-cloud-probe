@@ -53,13 +53,6 @@
         text-transform: uppercase;
     }
 
-    .section--content:not(.section--prominent) h3 {
-        color: rgba(230, 233, 239, 0.62);
-        font-size: 12.5px;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-    }
-
     .section--prominent h3 {
         color: rgba(230, 233, 239, 0.72);
         font-size: 15px;

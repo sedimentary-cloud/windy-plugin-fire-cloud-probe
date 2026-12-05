@@ -105,7 +105,7 @@
 </script>
 
     {#if selectedProfile && selectedProfile.levels.length > 1}
-        <SectionPanel title="探空与指标" variant="content">
+        <SectionPanel title="探空与指标" variant="content" prominent>
         <div class="skewt-panel">
             <p class="note small valid-line">
                 <b>{validDateLabel}</b> <b>{validTimeLabel}</b>

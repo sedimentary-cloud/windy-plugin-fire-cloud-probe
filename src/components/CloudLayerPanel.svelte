@@ -227,7 +227,7 @@
             </div>
 
             {#if glowSeries.length > 0 || (detailRay && selectedPalette)}
-                <SectionPanel title="光路详情" subtitle={detailLabel} variant="content">
+                <SectionPanel title="光路详情" subtitle={detailLabel} variant="content" prominent>
                 <div class="glow-series">
                     {#if glowSeries.length > 0}
                     <div class="glow-series-head">
