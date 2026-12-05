@@ -9,7 +9,9 @@ import type { CloudTableRow } from './cloudTable';
 import type { CrossSection } from './crossSection';
 import {
     DEFAULT_CLOUD_OVERLAP,
+    DEFAULT_CLOUD_PHASE_POINTS,
     type CloudOverlapOptions,
+    type CloudPhasePoint,
 } from './cloudOverlap';
 import {
     computeGlowSeries,
@@ -63,11 +65,13 @@ export interface GlowSeriesOptions {
     manualBaseZ: number | null;
     aerosol: AerosolOptions;
     overlap?: CloudOverlapOptions;
+    phase?: readonly CloudPhasePoint[];
 }
 
 export const buildGlowSeriesForLayer = (options: GlowSeriesOptions): FireRay[] => {
     const { section, row, event, manualBaseZ, aerosol } = options;
     const overlap = options.overlap ?? DEFAULT_CLOUD_OVERLAP;
+    const phase = options.phase ?? DEFAULT_CLOUD_PHASE_POINTS;
     const origin = section.points.find(point => point.distanceKm <= 1);
     if (!origin) return [];
 
@@ -116,5 +120,6 @@ export const buildGlowSeriesForLayer = (options: GlowSeriesOptions): FireRay[] =
         [...new Set(times)].sort((a, b) => a - b),
         aerosol,
         overlap,
+        phase,
     );
 };

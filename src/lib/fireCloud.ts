@@ -24,7 +24,9 @@ import {
     cloudClearTransition,
     cloudPhaseTransmission,
     DEFAULT_CLOUD_OVERLAP,
+    DEFAULT_CLOUD_PHASE_POINTS,
     type CloudOverlapOptions,
+    type CloudPhasePoint,
 } from './cloudOverlap';
 
 export { linearRgbToSrgb, luminanceOfLinearRgb, rgbCss, rgbToHex, type LinearRGB, type RGB } from './color';
@@ -225,6 +227,7 @@ const traceRay = (
     elevation: number,
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
     overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
+    phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
 ): FireRay => {
     const points: Array<{ x: number; z: number }> = [];
     const groundZ = elevationAtDistance(section.points, 0) ?? 0;
@@ -293,7 +296,7 @@ const traceRay = (
                 // by the temperature-dependent phase extinction; clear paths
                 // are not. The opaque limit is transmission=0.
                 const temperature = fieldValueAt(section, 't', x, z);
-                const transmission = cloudPhaseTransmission(temperature, dsKm);
+                const transmission = cloudPhaseTransmission(phase, temperature, dsKm);
                 const nextClear =
                     pClear * (1 - transition.a) + pCloudTransmitted * transition.b;
                 const nextCloud =
@@ -343,6 +346,7 @@ export const computeGlowSeries = (
     times: number[],
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
     overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
+    phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
     exposureGain = 3.5,
 ): FireRay[] => {
     const origin = section.points.find(p => p.distanceKm <= 1);
@@ -354,7 +358,7 @@ export const computeGlowSeries = (
                 origin.lon,
                 new Date(time),
             );
-            return { ...traceRay(section, baseZ, elevation, aerosol, overlap), time };
+            return { ...traceRay(section, baseZ, elevation, aerosol, overlap, phase), time };
         })
         .filter(ray => ray.elevation >= -8)
         .sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
@@ -381,6 +385,7 @@ export const computeFireCloud = (
     currentElevation: number,
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
     overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
+    phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
 ): FireCloudResult => {
     const origin = section.points.find(p => p.distanceKm <= 1);
     if (!origin) return { currentElevation, glows: [] };
@@ -389,7 +394,7 @@ export const computeFireCloud = (
     );
     const glows: CloudGlow[] = rows.map((row, rowIndex) => {
         const baseZ = row.baseZ + origin.elevation;
-        const rays = elevations.map(e => traceRay(section, baseZ, e, aerosol, overlap));
+        const rays = elevations.map(e => traceRay(section, baseZ, e, aerosol, overlap, phase));
         const primary = rays[2];
         return { rowIndex, baseZ, rays, primary, css: primary.css };
     });

@@ -9,6 +9,7 @@
     import { onDestroy, onMount } from 'svelte';
 
     import CloudLayerPanel from './components/CloudLayerPanel.svelte';
+    import CloudPhaseTable from './components/CloudPhaseTable.svelte';
     import CrossSectionCanvas from './components/CrossSectionCanvas.svelte';
     import SectionControls from './components/SectionControls.svelte';
     import TimeControls from './components/TimeControls.svelte';
@@ -17,7 +18,10 @@
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
     import {
         DEFAULT_CLOUD_OVERLAP,
+        DEFAULT_CLOUD_PHASE_POINTS,
         resolveCloudOverlapOptions,
+        resolveCloudPhasePoints,
+        type CloudPhasePoint,
     } from './lib/cloudOverlap';
     import {
         aerosolOptionsFromUi,
@@ -68,6 +72,9 @@
     let aerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
     let cloudLhKm = DEFAULT_CLOUD_OVERLAP.lhKm;
     let cloudLvKm = DEFAULT_CLOUD_OVERLAP.lvKm;
+    let cloudPhasePoints: CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS.map(point => ({
+        ...point,
+    }));
     let barbProjection: 'projected' | 'direction' = 'projected';
     let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
     let error = '';
@@ -369,6 +376,7 @@
             : NaN;
     $: aerosolOptions = aerosolOptionsFromUi(aerosolAod, aerosolScaleKm);
     $: cloudOverlap = resolveCloudOverlapOptions(cloudLhKm, cloudLvKm);
+    $: cloudPhase = resolveCloudPhasePoints(cloudPhasePoints);
     $: cloudTable = section ? cloudTableAtOrigin(section) : [];
     $: fireCloud =
         section && cloudTable.length > 0
@@ -378,6 +386,7 @@
                   Number.isFinite(currentSunElevation) ? currentSunElevation : 0,
                   aerosolOptions,
                   cloudOverlap,
+                  cloudPhase,
               )
             : null;
     $: if (fireCloud && fireCloud.glows.length > 0) {
@@ -400,6 +409,7 @@
                   manualBaseZ: manualFireBaseZ,
                   aerosol: aerosolOptions,
                   overlap: cloudOverlap,
+                  phase: cloudPhase,
               })
             : [];
 
@@ -492,6 +502,11 @@
             azimuth = event.detail;
             updateLine();
         }}
+    />
+
+    <CloudPhaseTable
+        points={cloudPhase}
+        on:phasechange={event => (cloudPhasePoints = event.detail)}
     />
 
     <p class="note small valid-line">

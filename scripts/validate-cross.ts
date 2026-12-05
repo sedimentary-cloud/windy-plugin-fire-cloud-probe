@@ -60,12 +60,14 @@ import {
     CLOUD_ICE_EXTINCTION_PER_KM,
     CLOUD_LIQUID_EXTINCTION_PER_KM,
     CLOUD_OVERLAP_LIMITS,
+    CLOUD_PHASE_LIMITS,
     DEFAULT_CLOUD_OVERLAP,
+    DEFAULT_CLOUD_PHASE_POINTS,
     cloudClearTransition,
     cloudExtinctionPerKm,
-    cloudLiquidFraction,
     cloudPhaseTransmission,
     resolveCloudOverlapOptions,
+    resolveCloudPhasePoints,
 } from '../src/lib/cloudOverlap';
 import { buildGlowSeriesForLayer, pickSunEvent } from '../src/lib/fireGlow';
 import { sampleHover } from '../src/lib/hover';
@@ -554,23 +556,59 @@ console.log('Fire-cloud 0 km table');
     near('horizontal overlap uses Lh', horizontal.alpha, Math.exp(-1), 1e-12);
     near('vertical overlap uses Lv', vertical.alpha, Math.exp(-5), 1e-12);
 
-    near('liquid phase at 0 C', cloudLiquidFraction(0), 1, 1e-12);
-    near('ice phase at -38 C', cloudLiquidFraction(-38), 0, 1e-12);
-    near('mixed phase is halfway at -19 C', cloudLiquidFraction(-19), 0.5, 1e-12);
+    const phase = resolveCloudPhasePoints(DEFAULT_CLOUD_PHASE_POINTS);
+    near('liquid phase at 0 C', cloudExtinctionPerKm(phase, 0), 15, 1e-12);
+    near('ice phase at -38 C', cloudExtinctionPerKm(phase, -38), 1.5, 1e-12);
+    near(
+        'mixed phase is halfway at -19 C',
+        cloudExtinctionPerKm(phase, -19),
+        8.25,
+        1e-12,
+    );
+    near('cold tail is 0.5 at -55 C', cloudExtinctionPerKm(phase, -55), 0.5, 1e-12);
+    near('cold tail is 0.1 at -60 C', cloudExtinctionPerKm(phase, -60), 0.1, 1e-12);
+    near('cold tail approaches 0.01 at -80 C', cloudExtinctionPerKm(phase, -80), 0.01, 1e-12);
+    near(
+        'phase points interpolate linearly',
+        cloudExtinctionPerKm(phase, -70),
+        0.055,
+        1e-12,
+    );
     check(
-        'missing temperature uses a neutral phase',
-        cloudLiquidFraction(null) === 0.5,
+        'missing temperature uses the neutral -19 C point',
+        cloudExtinctionPerKm(phase, null) === cloudExtinctionPerKm(phase, -19),
     );
     check(
         'liquid clouds are more opaque than ice clouds',
-        cloudExtinctionPerKm(0) === CLOUD_LIQUID_EXTINCTION_PER_KM &&
-            cloudExtinctionPerKm(-40) === CLOUD_ICE_EXTINCTION_PER_KM &&
-            cloudExtinctionPerKm(0) > cloudExtinctionPerKm(-30),
-        `${cloudExtinctionPerKm(0)} / ${cloudExtinctionPerKm(-30)} / ${cloudExtinctionPerKm(-40)}`,
+        cloudExtinctionPerKm(phase, 0) === CLOUD_LIQUID_EXTINCTION_PER_KM &&
+            cloudExtinctionPerKm(phase, -80) < CLOUD_ICE_EXTINCTION_PER_KM,
+        `${cloudExtinctionPerKm(phase, 0)} / ${cloudExtinctionPerKm(phase, -80)}`,
     );
     check(
         'cold cloud segments transmit more than warm ones',
-        cloudPhaseTransmission(-40, 1) > cloudPhaseTransmission(0, 1),
+        cloudPhaseTransmission(phase, -60, 1) > cloudPhaseTransmission(phase, 0, 1),
+    );
+    check(
+        '100% deep cirrus remains quite transparent',
+        cloudPhaseTransmission(phase, -60, 1) > 0.9,
+        `${cloudPhaseTransmission(phase, -60, 1)}`,
+    );
+    const editedPhase = resolveCloudPhasePoints([
+        { tempC: 0, extinctionPerKm: 20 },
+        { tempC: -60, extinctionPerKm: 5 },
+        { tempC: -60, extinctionPerKm: 7 },
+        { tempC: CLOUD_PHASE_LIMITS.tempC.max + 10, extinctionPerKm: -2 },
+    ]);
+    check(
+        'phase points are sorted, clamped and de-duplicated',
+        editedPhase.length === 3 &&
+            editedPhase[0].tempC === -60 &&
+            editedPhase[0].extinctionPerKm === 7 &&
+            editedPhase[1].tempC === 0 &&
+            editedPhase[1].extinctionPerKm === 20 &&
+            editedPhase[2].tempC === CLOUD_PHASE_LIMITS.tempC.max &&
+            editedPhase[2].extinctionPerKm === 0,
+        JSON.stringify(editedPhase),
     );
 
     const largeOverlap = computeFireCloud(fireSection, rows, 0, DEFAULT_AEROSOL, {

@@ -86,28 +86,100 @@ export const cloudClearTransition = (
     return { alpha, p11, a, b };
 };
 
-/**
- * Effective cloud extinction from temperature, per km of cloud path.
- *
- * This is deliberately a bulk approximation until LWP/IWP and effective
- * radius are available. Liquid clouds are much more opaque per unit path than
- * cold ice clouds; the mixed-phase range is a linear liquid fraction.
- */
+export interface CloudPhasePoint {
+    /** Temperature, °C. */
+    tempC: number;
+    /** Effective extinction per km of cloud path, km⁻¹. */
+    extinctionPerKm: number;
+}
+
 export const CLOUD_LIQUID_EXTINCTION_PER_KM = 15;
 export const CLOUD_ICE_EXTINCTION_PER_KM = 1.5;
-export const CLOUD_WARM_C = 0;
-export const CLOUD_COLD_C = -38;
 
-export const cloudLiquidFraction = (tC: number | null): number => {
-    if (tC === null || !Number.isFinite(tC)) return 0.5;
-    return clamp01((tC - CLOUD_COLD_C) / (CLOUD_WARM_C - CLOUD_COLD_C));
+/**
+ * Default bulk phase curve. The cold tail is deliberately very transparent:
+ * deep cirrus can remain visible even at 100 % cloud fraction.
+ */
+export const DEFAULT_CLOUD_PHASE_POINTS: readonly CloudPhasePoint[] = [
+    { tempC: -80, extinctionPerKm: 0.01 },
+    { tempC: -60, extinctionPerKm: 0.1 },
+    { tempC: -55, extinctionPerKm: 0.5 },
+    { tempC: -38, extinctionPerKm: CLOUD_ICE_EXTINCTION_PER_KM },
+    { tempC: 0, extinctionPerKm: CLOUD_LIQUID_EXTINCTION_PER_KM },
+    { tempC: 10, extinctionPerKm: CLOUD_LIQUID_EXTINCTION_PER_KM },
+];
+
+export const CLOUD_PHASE_LIMITS = {
+    tempC: { min: -100, max: 20 },
+    extinctionPerKm: { min: 0, max: 50 },
+} as const;
+
+/** Temperature used when a sampled point has no temperature. */
+export const CLOUD_MISSING_TEMP_C = -19;
+
+const clonePhasePoints = (
+    points: readonly CloudPhasePoint[],
+): CloudPhasePoint[] => points.map(point => ({ ...point }));
+
+/**
+ * Clamp, sort and de-duplicate user-editable phase points. Duplicate
+ * temperatures keep the last value.
+ */
+export const resolveCloudPhasePoints = (
+    points: readonly CloudPhasePoint[] | null | undefined,
+): CloudPhasePoint[] => {
+    const source = points && points.length > 0 ? points : DEFAULT_CLOUD_PHASE_POINTS;
+    const byTemp = new Map<number, number>();
+    for (const point of source) {
+        if (!Number.isFinite(point.tempC) || !Number.isFinite(point.extinctionPerKm)) {
+            continue;
+        }
+        const tempC = Math.min(
+            CLOUD_PHASE_LIMITS.tempC.max,
+            Math.max(CLOUD_PHASE_LIMITS.tempC.min, point.tempC),
+        );
+        const extinctionPerKm = Math.min(
+            CLOUD_PHASE_LIMITS.extinctionPerKm.max,
+            Math.max(CLOUD_PHASE_LIMITS.extinctionPerKm.min, point.extinctionPerKm),
+        );
+        byTemp.set(tempC, extinctionPerKm);
+    }
+    if (byTemp.size === 0) return clonePhasePoints(DEFAULT_CLOUD_PHASE_POINTS);
+    return [...byTemp.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([tempC, extinctionPerKm]) => ({ tempC, extinctionPerKm }));
 };
 
-export const cloudExtinctionPerKm = (tC: number | null): number =>
-    CLOUD_ICE_EXTINCTION_PER_KM +
-    (CLOUD_LIQUID_EXTINCTION_PER_KM - CLOUD_ICE_EXTINCTION_PER_KM) *
-        cloudLiquidFraction(tC);
+/**
+ * Piecewise-linear effective extinction. `points` must be resolved/sorted
+ * (use `resolveCloudPhasePoints`) to keep the per-segment ray loop cheap.
+ */
+export const cloudExtinctionPerKm = (
+    points: readonly CloudPhasePoint[],
+    tC: number | null,
+): number => {
+    if (points.length === 0) return 0;
+    const tempC =
+        tC === null || !Number.isFinite(tC) ? CLOUD_MISSING_TEMP_C : tC;
+    if (tempC <= points[0].tempC) return points[0].extinctionPerKm;
+    const last = points[points.length - 1];
+    if (tempC >= last.tempC) return last.extinctionPerKm;
+    for (let i = 0; i < points.length - 1; i++) {
+        const lo = points[i];
+        const hi = points[i + 1];
+        if (tempC <= hi.tempC) {
+            const span = hi.tempC - lo.tempC;
+            if (span <= 0) return hi.extinctionPerKm;
+            const f = (tempC - lo.tempC) / span;
+            return lo.extinctionPerKm + f * (hi.extinctionPerKm - lo.extinctionPerKm);
+        }
+    }
+    return last.extinctionPerKm;
+};
 
 /** Transmission through a cloud segment of length dsKm. */
-export const cloudPhaseTransmission = (tC: number | null, dsKm: number): number =>
-    Math.exp(-cloudExtinctionPerKm(tC) * Math.max(0, dsKm));
+export const cloudPhaseTransmission = (
+    points: readonly CloudPhasePoint[],
+    tC: number | null,
+    dsKm: number,
+): number => Math.exp(-cloudExtinctionPerKm(points, tC) * Math.max(0, dsKm));
