@@ -3,11 +3,12 @@
  * Pure string formatting; no DOM and no Windy imports.
  */
 
+import { locale } from './i18n';
 import { roundToLocalHour } from './sun';
 
 export const toLocalLabel = (ts: number): string =>
     Number.isFinite(ts)
-        ? new Date(ts).toLocaleString(undefined, {
+        ? new Date(ts).toLocaleString(locale, {
               month: 'short',
               day: '2-digit',
               hour: '2-digit',
@@ -35,7 +36,7 @@ export const formatWind = (speed: number | null, direction: number | null): stri
         : `${speed.toFixed(1)} m/s · ${Math.round(direction)}°`;
 
 export const formatSunTime = (date: Date | null | undefined): string =>
-    date ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+    date ? date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '—';
 
 export const formatSunJump = (date: Date | null | undefined): string => {
     if (!date) return '—';
@@ -46,7 +47,7 @@ export const formatSunJump = (date: Date | null | undefined): string => {
 };
 
 export const formatSunDate = (date: Date | null | undefined): string =>
-    date ? date.toLocaleDateString([], { month: 'short', day: '2-digit' }) : '—';
+    date ? date.toLocaleDateString(locale, { month: 'short', day: '2-digit' }) : '—';
 
 export const formatSunDateShort = (date: Date | null | undefined): string => {
     if (!date) return '—';
@@ -59,7 +60,7 @@ export const formatSunJumpTime = (date: Date | null | undefined): string =>
 
 export const formatFullTime = (time: number | null): string =>
     time
-        ? new Date(time).toLocaleString([], {
+        ? new Date(time).toLocaleString(locale, {
               year: 'numeric',
               month: '2-digit',
               day: '2-digit',

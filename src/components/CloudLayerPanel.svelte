@@ -6,6 +6,7 @@
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
     import { habitLabel, habitSubLabel } from '../lib/habitLabel';
+    import { t } from '../lib/i18n';
     import { buildFirePalette } from '../lib/firePalette';
     import {
         rayVertexKm,
@@ -39,7 +40,7 @@
     };
 
     const sunEventLabel = (type: SunEventChoice['type']): string =>
-        type === 'sunrise' ? '日出' : '日落';
+        type === 'sunrise' ? t('日出') : t('日落');
 
     let selectedGlowIndex: number | null = null;
     let selectedPaletteIndex: number | null = null;
@@ -65,7 +66,7 @@
         null;
     $: detailLabel =
         cloudTable.length === 0
-            ? '手动光路'
+            ? t('手动光路')
             : selectedCloudRow
               ? cloudGenusLabel(selectedCloudRow.genus)
               : '';
@@ -132,9 +133,11 @@
                         role="button"
                         tabindex="0"
                         aria-pressed={selectedCloudLayer === row.index}
-                        aria-label={`${cloudGenusLabel(row.genus)}，云量 ${row.maxCloud.toFixed(0)}%，${
-                            selectedCloudLayer === row.index ? '已选中' : '选择该层'
-                        }`}
+                        aria-label={t('{genus}，云量 {cloud}%，{state}', {
+                            genus: cloudGenusLabel(row.genus),
+                            cloud: row.maxCloud.toFixed(0),
+                            state: t(selectedCloudLayer === row.index ? '已选中' : '选择该层'),
+                        })}
                         on:click={() => selectLayer(row.index)}
                         on:keydown={event => onCardKeydown(event, row.index)}
                     >
@@ -144,30 +147,30 @@
                                 class:on={selectedCloudLayer === row.index}
                                 aria-hidden="true"
                             >
-                                {selectedCloudLayer === row.index ? '已选' : '追踪'}
+                                {t(selectedCloudLayer === row.index ? '已选' : '追踪')}
                             </span>
                             <div class="card-type">
                                 <b>{cloudGenusLabel(row.genus)}</b>
                             </div>
                             <div class="card-cloud">
-                                <span>云量</span>
+                                <span>{t('云量')}</span>
                                 <b>{row.maxCloud.toFixed(0)}%</b>
                             </div>
                             <div class="card-facts">
                                 <div class="card-fact">
-                                    <span>云底</span>
+                                    <span>{t('云底')}</span>
                                     <b>{(row.baseZ / 1000).toFixed(1)} km</b>
                                 </div>
                                 <div class="card-fact">
-                                    <span>云顶</span>
+                                    <span>{t('云顶')}</span>
                                     <b>{(row.topZ / 1000).toFixed(1)} km</b>
                                 </div>
                                 <div class="card-fact">
-                                    <span>厚度</span>
+                                    <span>{t('厚度')}</span>
                                     <b>{row.thickness.toFixed(0)} m</b>
                                 </div>
                                 <div class="card-fact">
-                                    <span>不稳定</span>
+                                    <span>{t('不稳定')}</span>
                                     <b>
                                         {row.unstableFraction === null
                                             ? '–'
@@ -178,18 +181,23 @@
                             <span
                                 class="glow-swatch"
                                 style="background:{glow?.css ?? '#222'}"
-                                title={glow?.primary.blocked ? '光路被地形遮挡' : '云底光'}
+                                title={glow?.primary.blocked ? t('光路被地形遮挡') : t('云底光')}
                             ></span>
                         </div>
 
                         {#if selectedCloudLayer === row.index && visibleHabits.length > 0}
                             <div class="habit-stack">
-                                <div class="habit-stack-title">检测到的主要冰晶形态</div>
+                                <div class="habit-stack-title">{t('检测到的主要冰晶形态')}</div>
                                 <div class="habit-list">
                                     {#each visibleHabits as habit}
                                         <div
                                             class="habit-row"
-                                            title={`${habitLabel(habit.broad)} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · 在该层中检测到 ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%`}
+                                            title={t('{genus} · {low}–{high} m AGL · 在该层中检测到 {p}%', {
+                                                genus: habitLabel(habit.broad),
+                                                low: habit.lowZ.toFixed(0),
+                                                high: habit.highZ.toFixed(0),
+                                                p: (habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0),
+                                            })}
                                         >
                                             <HabitIcon broad={habit.broad} />
                                             <div class="habit-name">
@@ -197,13 +205,15 @@
                                                     {habitLabel(habit.broad)}
                                                     {#if habit.subs.length > 0}
                                                         <span class="habit-detail">
-                                                            （{habit.subs
-                                                                .map(habitSubLabel)
-                                                                .join('、')}）
+                                                            {t('（{subs}）', {
+                                                                subs: habit.subs
+                                                                    .map(habitSubLabel)
+                                                                    .join(t('、')),
+                                                            })}
                                                         </span>
                                                     {/if}
                                                     {#if habit.mixedPhase}
-                                                        <span class="mixed">（混合相）</span>
+                                                        <span class="mixed">{t('（混合相）')}</span>
                                                     {/if}
                                                 </b>
                                             </div>
@@ -224,11 +234,11 @@
             </div>
 
             {#if showFireRays && (glowSeries.length > 0 || (detailRay && selectedPalette))}
-                <SectionPanel title="光路详情" subtitle={detailLabel} variant="content" prominent>
+                <SectionPanel title={t('光路详情')} subtitle={detailLabel} variant="content" prominent>
                 <div class="glow-series">
                     {#if glowSeries.length > 0}
                     <div class="glow-series-head">
-                        <span>霞光时间序列 · {selectedGlowEvent ? sunEventLabel(selectedGlowEvent.type) : '—'}</span>
+                        <span>{t('霞光时间序列')} · {selectedGlowEvent ? sunEventLabel(selectedGlowEvent.type) : '—'}</span>
                         <span>
                             {formatSunTime(new Date(glowSeries[0].time ?? 0))} →
                             {formatSunTime(new Date(glowSeries[glowSeries.length - 1].time ?? 0))}
@@ -242,7 +252,12 @@
                                 class:selected={selectedGlowIndex === i}
                                 style="background:{ray.css}"
                                 aria-label={`GLOW ${formatFullTime(ray.time)}`}
-                                title={`${formatSunTime(new Date(ray.time ?? 0))} · 0 km 太阳高度角 ${ray.elevation.toFixed(1)}° · 顶点 ${rayVertexKm(ray.elevation, ray.points[0]?.z ?? 0).toFixed(0)} km · τa ${ray.tauAerosol.toFixed(2)}`}
+                                title={t('{time} · 0 km 太阳高度角 {elev}° · 顶点 {vertex} km · τa {tau}', {
+                                    time: formatSunTime(new Date(ray.time ?? 0)),
+                                    elev: ray.elevation.toFixed(1),
+                                    vertex: rayVertexKm(ray.elevation, ray.points[0]?.z ?? 0).toFixed(0),
+                                    tau: ray.tauAerosol.toFixed(2),
+                                })}
                                 on:click={() => (selectedGlowIndex = i)}
                             ></button>
                         {/each}
@@ -270,20 +285,20 @@
                                     class="detail-swatch"
                                     style="background:{detailRay.css}"
                                 ></span>
-                                <b>{detailRay.time !== null ? formatFullTime(detailRay.time) : '手动光路'}</b>
+                                <b>{detailRay.time !== null ? formatFullTime(detailRay.time) : t('手动光路')}</b>
                                 <span class="hex">#{selectedHex}</span>
-                                <span>0 km 太阳高度角 {detailRay.elevation.toFixed(1)}°</span>
-                                <span>顶点 {rayVertexKm(detailRay.elevation, detailRay.points[0]?.z ?? 0).toFixed(0)} km</span>
+                                <span>{t('0 km 太阳高度角 {elev}°', { elev: detailRay.elevation.toFixed(1) })}</span>
+                                <span>{t('顶点 {vertex} km', { vertex: rayVertexKm(detailRay.elevation, detailRay.points[0]?.z ?? 0).toFixed(0) })}</span>
                                 <span>τc {detailRay.tauCloud.toFixed(2)}</span>
                                 <span>τa {detailRay.tauAerosol.toFixed(2)}</span>
                                 {#if detailRay.blocked}
-                                    <span class="blocked">被遮挡</span>
+                                    <span class="blocked">{t('被遮挡')}</span>
                                 {/if}
                             </div>
 
                             <div class="glow-detail-grid">
                                 <div class="spectrum-box">
-                                    <div class="detail-title">云底光谱</div>
+                                    <div class="detail-title">{t('云底光谱')}</div>
                                     <svg viewBox="0 0 280 64" preserveAspectRatio="none">
                                         <defs>
                                             <linearGradient
@@ -343,8 +358,8 @@
 
                                 <div class="palette-box">
                                     <div class="detail-title">
-                                        火烧云调色盘 · 太阳 ↔ 天空
-                                        · 天空 {(selectedPalette.skyLevel * 100).toFixed(0)}%
+                                        {t('火烧云调色盘 · 太阳 ↔ 天空')}
+                                        · {t('天空 {level}%', { level: (selectedPalette.skyLevel * 100).toFixed(0) })}
                                     </div>
                                     <div
                                         class="palette-grid"
@@ -356,8 +371,13 @@
                                                 class="palette-cell"
                                                 class:selected={selectedPaletteIndex === index}
                                                 style="background:{cell.css}"
-                                                aria-label={`调色盘格 ${cell.hex}`}
-                                                title={`太阳 ${((1 - cell.skyMix) * 100).toFixed(0)}% / 天空 ${(cell.skyMix * 100).toFixed(0)}% · 霾 ${(cell.haze * 100).toFixed(0)}% · ${cell.hex} · 点击复制`}
+                                                aria-label={t('调色盘格 {hex}', { hex: cell.hex })}
+                                                title={t('太阳 {sun}% · 天空 {sky}% · 霾 {haze}% · {hex} · 点击复制', {
+                                                    sun: ((1 - cell.skyMix) * 100).toFixed(0),
+                                                    sky: (cell.skyMix * 100).toFixed(0),
+                                                    haze: (cell.haze * 100).toFixed(0),
+                                                    hex: cell.hex,
+                                                })}
                                                 on:click={() => copyPaletteColor(cell.hex, index)}
                                                 on:mouseenter={() => (hoveredPaletteIndex = index)}
                                                 on:mouseleave={() => (hoveredPaletteIndex = null)}
@@ -365,17 +385,19 @@
                                         {/each}
                                     </div>
                                     <div class="palette-axis">
-                                        <span>纯太阳</span><span>天空</span>
-                                        <span>霾 ↓</span>
+                                        <span>{t('纯太阳')}</span><span>{t('天空')}</span>
+                                        <span>{t('霾 ↓')}</span>
                                     </div>
 
                                     {#if hoveredPaletteCell}
                                         <div class="palette-hover-preview" style="background:{hoveredPaletteCell.css}">
                                             <span class="preview-label">
-                                                {hoveredPaletteCell.hex} · 太阳
-                                                {((1 - hoveredPaletteCell.skyMix) * 100).toFixed(0)}%
-                                                · 天空 {(hoveredPaletteCell.skyMix * 100).toFixed(0)}%
-                                                · 霾 {(hoveredPaletteCell.haze * 100).toFixed(0)}%
+                                                {t('太阳 {sun}% · 天空 {sky}% · 霾 {haze}% · {hex} · 点击复制', {
+                                                    sun: ((1 - hoveredPaletteCell.skyMix) * 100).toFixed(0),
+                                                    sky: (hoveredPaletteCell.skyMix * 100).toFixed(0),
+                                                    haze: (hoveredPaletteCell.haze * 100).toFixed(0),
+                                                    hex: hoveredPaletteCell.hex,
+                                                })}
                                             </span>
                                         </div>
                                     {/if}
@@ -389,13 +411,12 @@
                                                 ></span>
                                                 <b>{selectedPaletteCell.hex}</b>
                                                 <span>
-                                                    太阳 {((1 - selectedPaletteCell.skyMix) * 100).toFixed(0)}%
-                                                    · 天空
-                                                    {(selectedPaletteCell.skyMix * 100).toFixed(0)}%
+                                                    {t('太阳 {sun}%', { sun: ((1 - selectedPaletteCell.skyMix) * 100).toFixed(0) })}
+                                                    · {t('天空 {sky}%', { sky: (selectedPaletteCell.skyMix * 100).toFixed(0) })}
                                                 </span>
-                                                <span>霾 {(selectedPaletteCell.haze * 100).toFixed(0)}%</span>
+                                                <span>{t('霾 {haze}%', { haze: (selectedPaletteCell.haze * 100).toFixed(0) })}</span>
                                                 {#if copiedPaletteHex === selectedPaletteCell.hex}
-                                                    <span class="copy-ok">已复制</span>
+                                                    <span class="copy-ok">{t('已复制')}</span>
                                                 {/if}
                                             </div>
                                             <svg viewBox="0 0 280 52" preserveAspectRatio="none">
@@ -455,7 +476,7 @@
                                             </div>
                                             {#if selectedPaletteCell.haze > 0}
                                                 <div class="palette-note">
-                                                    光谱包含平坦灰霾近似
+                                                    {t('光谱包含平坦灰霾近似')}
                                                 </div>
                                             {/if}
                                         </div>

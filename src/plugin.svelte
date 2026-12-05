@@ -19,6 +19,7 @@
     import SoundingPanel from './components/SoundingPanel.svelte';
     import ProjectDocs from './components/ProjectDocs.svelte';
     import config from './pluginConfig';
+    import { locale, t } from './lib/i18n';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
     import {
         DEFAULT_CLOUD_OVERLAP_POINTS,
@@ -215,12 +216,12 @@
             return;
         }
         if (ts < timeMin || ts > timeMax) {
-            error = '所选时间超出 Windy 日历范围';
+            error = t('所选时间超出 Windy 日历范围');
             syncTimeInput();
             return;
         }
         if (!setStoreTimestamp(ts)) {
-            error = 'Windy 拒绝了该时间戳';
+            error = t('Windy 拒绝了该时间戳');
             syncTimeInput();
             return;
         }
@@ -243,13 +244,13 @@
         if (rounded < timeMin || rounded > timeMax) {
             // Keep the jump inside the Windy calendar, even when rounding
             // pushes an event across the calendar boundary.
-            error = '日出/日落时间被限制到 Windy 日历边界';
+            error = t('日出/日落时间被限制到 Windy 日历边界');
         }
         azimuth = Math.round(((event.azimuth % 360) + 360) % 360);
         rebuildLine();
         hoverMarker?.remove();
         if (!setStoreTimestamp(ts)) {
-            error = 'Windy 拒绝了日出/日落时间戳';
+            error = t('Windy 拒绝了日出/日落时间戳');
             return;
         }
         if (rounded >= timeMin && rounded <= timeMax) error = '';
@@ -319,7 +320,7 @@
 
         if (!result.section) {
             status = 'error';
-            error = `${CROSS_POINTS} 个采样点全部失败或没有返回探空。`;
+            error = t('{n} 个采样点全部失败或没有返回探空。', { n: CROSS_POINTS });
             return;
         }
 
@@ -359,7 +360,7 @@
         const center = asLatLon(map.getCenter() as { lat?: number; lon?: number; lng?: number });
         if (!center) {
             status = 'error';
-            error = '地图中心不可用';
+            error = t('地图中心不可用');
             return;
         }
         start = center;
@@ -514,29 +515,29 @@
     });
 
     $: validDateLabel = Number.isFinite(section?.validTs)
-        ? new Date(section!.validTs).toLocaleDateString([], {
+        ? new Date(section!.validTs).toLocaleDateString(locale, {
               year: 'numeric',
               month: 'short',
               day: '2-digit',
           })
         : '';
     $: validTimeLabel = Number.isFinite(section?.validTs)
-        ? new Date(section!.validTs).toLocaleTimeString([], {
+        ? new Date(section!.validTs).toLocaleTimeString(locale, {
               hour: '2-digit',
               minute: '2-digit',
           })
         : '';
 </script>
 
-<div class="plugin__mobile-header">{title}</div>
+<div class="plugin__mobile-header">{t(title)}</div>
 
 <section class="plugin__content">
     <div class="plugin__title">
-        {title}
+        {t(title)}
         <div class="plugin__title__subtitle">{author}</div>
     </div>
 
-    <SectionPanel title="数据与显示" prominent>
+    <SectionPanel title={t('数据与显示')} prominent>
         <SectionControls
             {model}
             {variable}
@@ -598,7 +599,7 @@
         }}
     />
 
-    <SectionPanel title="云光学参数" prominent>
+    <SectionPanel title={t('云光学参数')} prominent>
         <div class="optics-stack">
             <CloudPhaseTable
                 points={cloudPhase}
@@ -611,10 +612,10 @@
         </div>
     </SectionPanel>
 
-    <SectionPanel title="大气截面" variant="content" prominent>
+    <SectionPanel title={t('大气截面')} variant="content" prominent>
         <p class="note small valid-line">
             {#if status === 'loading'}
-                正在原子更新 — 保留上一份截面…
+                {t('正在原子更新 — 保留上一份截面…')}
             {:else if status === 'error'}
                 {error}
             {:else if status === 'ready'}
@@ -624,11 +625,16 @@
                     {#if placeName}<b>· {placeName}</b>{/if}
                 {/if}
                 <span class="dim">
-                    · {section?.points.length ?? 0}/{CROSS_POINTS} 成功 · {fetchMs} ms · 缓存
-                    {cacheHits}/{CROSS_POINTS} · {failures} 失败
+                    {t('· {ok}/{total} 成功 · {ms} ms · 缓存 {hits}/{total} · {failed} 失败', {
+                        ok: section?.points.length ?? 0,
+                        total: CROSS_POINTS,
+                        ms: fetchMs,
+                        hits: cacheHits,
+                        failed: failures,
+                    })}
                 </span>
             {:else}
-                点击地图设置起点
+                {t('点击地图设置起点')}
             {/if}
         </p>
 

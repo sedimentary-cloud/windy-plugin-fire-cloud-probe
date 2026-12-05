@@ -1,5 +1,6 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
+    import { t } from '../lib/i18n';
     import type { CrossVariable } from '../lib/crossSection';
     import type { BarbProjection } from '../render/crossSection';
 
@@ -29,14 +30,14 @@
 
 <div class="controls">
     <div class="group data-group">
-        <span class="group-label">数据</span>
+        <span class="group-label">{t('数据')}</span>
         <div class="select-group">
             <label class="select-field">
-                <span class="select-label">模式</span>
+                <span class="select-label">{t('模式')}</span>
                 <select
                     bind:value={model}
                     on:change={() => dispatch('modelchange', model)}
-                    aria-label="模式"
+                    aria-label={t('模式')}
                 >
                     {#each MODELS as m}
                         <option value={m}>{m}</option>
@@ -44,36 +45,36 @@
                 </select>
             </label>
             <label class="select-field">
-                <span class="select-label">变量</span>
+                <span class="select-label">{t('变量')}</span>
                 <select
                     bind:value={variable}
                     on:change={() => dispatch('variablechange', variable)}
-                    aria-label="变量"
+                    aria-label={t('变量')}
                 >
                     {#each VARIABLES as v}
-                        <option value={v.id}>{v.label}</option>
+                        <option value={v.id}>{t(v.label)}</option>
                     {/each}
                 </select>
             </label>
             <label class="select-field">
-                <span class="select-label">风羽</span>
+                <span class="select-label">{t('风羽')}</span>
                 <select
                     bind:value={barbProjection}
                     on:change={() => dispatch('barbprojectionchange', barbProjection)}
                     disabled={!showBarbs}
-                    title="风羽投影"
-                    aria-label="风羽投影"
+                    title={t('风羽投影')}
+                    aria-label={t('风羽投影')}
                 >
-                    <option value="projected">截面内</option>
-                    <option value="direction">真实方向</option>
+                    <option value="projected">{t('截面内')}</option>
+                    <option value="direction">{t('真实方向')}</option>
                 </select>
             </label>
         </div>
     </div>
 
     <div class="group display-group">
-        <span class="group-label">显示</span>
-        <div class="chips" role="group" aria-label="显示图层">
+        <span class="group-label">{t('显示')}</span>
+        <div class="chips" role="group" aria-label={t('显示图层')}>
             <label class="chip" class:on={showClouds}>
                 <input
                     type="checkbox"
@@ -84,7 +85,7 @@
                     }}
                 />
                 <span class="chip-box" aria-hidden="true"></span>
-                <span>云</span>
+                <span>{t('云')}</span>
             </label>
             <label class="chip" class:on={showBarbs}>
                 <input
@@ -96,7 +97,7 @@
                     }}
                 />
                 <span class="chip-box" aria-hidden="true"></span>
-                <span>风羽</span>
+                <span>{t('风羽')}</span>
             </label>
             <label class="chip" class:on={showFireRays}>
                 <input
@@ -108,7 +109,7 @@
                     }}
                 />
                 <span class="chip-box" aria-hidden="true"></span>
-                <span>火烧云光路</span>
+                <span>{t('火烧云光路')}</span>
             </label>
         </div>
     </div>

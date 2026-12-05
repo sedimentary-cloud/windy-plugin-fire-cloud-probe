@@ -1,5 +1,6 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
+    import { t } from '../lib/i18n';
     import {
         CLOUD_OVERLAP_LIMITS,
         CLOUD_PHASE_LIMITS,
@@ -70,17 +71,17 @@
 
 <details class="overlap-editor">
     <summary>
-        <span>云重叠 L(T)</span>
-        <span class="summary-hint">{points.length} 个控制点 · Lh / Lv</span>
+        <span>{t('云重叠 L(T)')}</span>
+        <span class="summary-hint">{points.length} {t('个控制点')} · Lh / Lv</span>
     </summary>
     <p class="hint">
-        相关长度（km），按局地温度线性插值。
-        默认 Lh 从冷端 80 km 变到暖端 10 km，Lv = 2 km；编辑行即可改变温度依赖。
+        {t('相关长度（km），按局地温度线性插值。')}
+        {t('默认 Lh 从冷端 80 km 变到暖端 10 km，Lv = 2 km；编辑行即可改变温度依赖。')}
     </p>
     <table>
         <thead>
             <tr>
-                <th>温度 °C</th>
+                <th>{t('温度 °C')}</th>
                 <th>Lh km</th>
                 <th>Lv km</th>
                 <th></th>
@@ -98,7 +99,7 @@
                             value={point.tempC}
                             on:change={event =>
                                 update(index, 'tempC', valueOf(event))}
-                            aria-label={`云重叠温度控制点 ${index + 1}`}
+                            aria-label={t('云重叠温度控制点 {n}', { n: index + 1 })}
                         />
                     </td>
                     <td>
@@ -110,7 +111,7 @@
                             value={point.lhKm}
                             on:change={event =>
                                 update(index, 'lhKm', valueOf(event))}
-                            aria-label={`水平相关长度控制点 ${index + 1}`}
+                            aria-label={t('水平相关长度控制点 {n}', { n: index + 1 })}
                         />
                     </td>
                     <td>
@@ -122,7 +123,7 @@
                             value={point.lvKm}
                             on:change={event =>
                                 update(index, 'lvKm', valueOf(event))}
-                            aria-label={`垂直相关长度控制点 ${index + 1}`}
+                            aria-label={t('垂直相关长度控制点 {n}', { n: index + 1 })}
                         />
                     </td>
                     <td>
@@ -130,7 +131,7 @@
                             type="button"
                             class="remove"
                             on:click={() => remove(index)}
-                            aria-label={`删除云重叠控制点 ${index + 1}`}
+                            aria-label={t('删除云重叠控制点 {n}', { n: index + 1 })}
                         >×</button>
                     </td>
                 </tr>
@@ -138,8 +139,8 @@
         </tbody>
     </table>
     <div class="actions">
-        <button type="button" on:click={add}>+ 控制点</button>
-        <button type="button" on:click={reset}>重置</button>
+        <button type="button" on:click={add}>{t('+ 控制点')}</button>
+        <button type="button" on:click={reset}>{t('重置')}</button>
     </div>
 </details>
 

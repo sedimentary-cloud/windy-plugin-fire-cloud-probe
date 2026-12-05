@@ -1,5 +1,6 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
+    import { t } from '../lib/i18n';
     import {
         CLOUD_PHASE_LIMITS,
         DEFAULT_CLOUD_PHASE_POINTS,
@@ -71,17 +72,17 @@
 
 <details class="phase-editor">
     <summary>
-        <span>相态 κ(T)</span>
-        <span class="summary-hint">{points.length} 个控制点 · 冷卷云尾部</span>
+        <span>{t('相态 κ(T)')}</span>
+        <span class="summary-hint">{points.length} {t('个控制点')} · {t('冷卷云尾部')}</span>
     </summary>
     <p class="hint">
-        云内路径的有效消光系数，温度控制点之间线性插值。
-        低温低 κ 让深卷云在 100% 云量下仍然可见。
+        {t('云内路径的有效消光系数，温度控制点之间线性插值。')}
+        {t('低温低 κ 让深卷云在 100% 云量下仍然可见。')}
     </p>
     <table>
         <thead>
             <tr>
-                <th>温度 °C</th>
+                <th>{t('温度 °C')}</th>
                 <th>κ km⁻¹</th>
                 <th></th>
             </tr>
@@ -98,7 +99,7 @@
                             value={point.tempC}
                             on:change={event =>
                                 update(index, 'tempC', valueOf(event))}
-                            aria-label={`相态温度控制点 ${index + 1}`}
+                            aria-label={t('相态温度控制点 {n}', { n: index + 1 })}
                         />
                     </td>
                     <td>
@@ -110,7 +111,7 @@
                             value={point.extinctionPerKm}
                             on:change={event =>
                                 update(index, 'extinctionPerKm', valueOf(event))}
-                            aria-label={`相态消光控制点 ${index + 1}`}
+                            aria-label={t('相态消光控制点 {n}', { n: index + 1 })}
                         />
                     </td>
                     <td>
@@ -118,7 +119,7 @@
                             type="button"
                             class="remove"
                             on:click={() => remove(index)}
-                            aria-label={`删除相态控制点 ${index + 1}`}
+                            aria-label={t('删除相态控制点 {n}', { n: index + 1 })}
                         >×</button>
                     </td>
                 </tr>
@@ -126,8 +127,8 @@
         </tbody>
     </table>
     <div class="actions">
-        <button type="button" on:click={add}>+ 控制点</button>
-        <button type="button" on:click={reset}>重置</button>
+        <button type="button" on:click={add}>{t('+ 控制点')}</button>
+        <button type="button" on:click={reset}>{t('重置')}</button>
     </div>
 </details>
 

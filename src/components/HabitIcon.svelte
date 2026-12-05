@@ -1,5 +1,6 @@
 <script lang="ts">
     import { habitLabel } from '../lib/habitLabel';
+    import { t } from '../lib/i18n';
 
     export let broad: string = 'liquid';
 
@@ -45,7 +46,7 @@
     class="habit-icon"
     viewBox="0 0 48 48"
     role="img"
-    aria-label={`${habitLabel(broad)} 冰晶`}
+    aria-label={t('{label} 冰晶', { label: habitLabel(broad) })}
 >
     {#if broad === 'liquid'}
         <circle cx="24" cy="24" r="16" fill="#65bdf2" />

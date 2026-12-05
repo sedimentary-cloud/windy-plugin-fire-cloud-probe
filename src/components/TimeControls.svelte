@@ -8,6 +8,7 @@
     } from '../lib/format';
     import type { SunEvent, SunEvents } from '../lib/sun';
     import SectionPanel from './SectionPanel.svelte';
+    import { t } from '../lib/i18n';
 
     export let timeInput = '';
     export let timeMinInput = '';
@@ -30,10 +31,10 @@
     }>();
 </script>
 
-<SectionPanel title="时间与太阳" prominent>
+<SectionPanel title={t('时间与太阳')} prominent>
 <div class="time-row">
     <div class="group time-group">
-        <span class="group-label">时间</span>
+        <span class="group-label">{t('时间')}</span>
         <label class="time-field">
             <input
                 type="datetime-local"
@@ -47,19 +48,21 @@
     </div>
 
     <div class="group sun-group">
-        <span class="group-label">太阳</span>
+        <span class="group-label">{t('太阳')}</span>
         <div class="sun-buttons">
         <button
             class="sun-btn"
             disabled={!sunEvents?.sunrise}
             title={sunEvents?.sunrise
-                ? `日出 ${formatSunDate(sunEvents.sunrise.time)} ${formatSunJump(
-                      sunEvents.sunrise.time,
-                  )} · 太阳方位角 ${sunEvents.sunrise.azimuth.toFixed(0)}°`
-                : '无日出'}
+                ? t('日出 {date} {jump} · 太阳方位角 {azimuth}°', {
+                      date: formatSunDate(sunEvents.sunrise.time),
+                      jump: formatSunJump(sunEvents.sunrise.time),
+                      azimuth: sunEvents.sunrise.azimuth.toFixed(0),
+                  })
+                : t('无日出')}
             on:click={() => dispatch('sunpick', sunEvents?.sunrise ?? null)}
         >
-            <b>日出</b>
+            <b>{t('日出')}</b>
             <span>
                 {formatSunDateShort(sunEvents?.sunrise?.time)}
                 {formatSunJumpTime(sunEvents?.sunrise?.time)}
@@ -70,13 +73,15 @@
             class="sun-btn"
             disabled={!sunEvents?.sunset}
             title={sunEvents?.sunset
-                ? `日落 ${formatSunDate(sunEvents.sunset.time)} ${formatSunJump(
-                      sunEvents.sunset.time,
-                  )} · 太阳方位角 ${sunEvents.sunset.azimuth.toFixed(0)}°`
-                : '无日落'}
+                ? t('日落 {date} {jump} · 太阳方位角 {azimuth}°', {
+                      date: formatSunDate(sunEvents.sunset.time),
+                      jump: formatSunJump(sunEvents.sunset.time),
+                      azimuth: sunEvents.sunset.azimuth.toFixed(0),
+                  })
+                : t('无日落')}
             on:click={() => dispatch('sunpick', sunEvents?.sunset ?? null)}
         >
-            <b>日落</b>
+            <b>{t('日落')}</b>
             <span>
                 {formatSunDateShort(sunEvents?.sunset?.time)}
                 {formatSunJumpTime(sunEvents?.sunset?.time)}
@@ -85,21 +90,21 @@
         </button>
         </div>
         {#if sunEvents?.polar}
-            <span class="tier-pill">{sunEvents.polar === 'day' ? '极昼' : '极夜'}</span>
+            <span class="tier-pill">{sunEvents.polar === 'day' ? t('极昼') : t('极夜')}</span>
         {/if}
     </div>
 </div>
 </SectionPanel>
 
 <div class="parameter-sections">
-<SectionPanel title="气溶胶" prominent>
+<SectionPanel title={t('气溶胶')} prominent>
 <div class="aerosol-row">
     <div class="aerosol-group">
         <label
             class="aerosol-part"
             title={aerosolAodAuto
-                ? 'AOD550 默认来自 Open-Meteo（截面起点、最近小时）；手动修改后固定'
-                : '手动 AOD550'}
+                ? t('AOD550 默认来自 Open-Meteo（截面起点、最近小时）；手动修改后固定')
+                : t('手动 AOD550')}
         >
             <span class="mini-label">AOD<sub>550</sub></span>
             <input
@@ -108,12 +113,12 @@
                 step="0.05"
                 bind:value={aerosolAod}
                 on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
-                aria-label="550 nm 气溶胶光学厚度"
+                aria-label={t('550 nm 气溶胶光学厚度')}
             />
         </label>
         <span class="part-divider" aria-hidden="true"></span>
         <label class="aerosol-part">
-            <span class="mini-label">标高 H</span>
+            <span class="mini-label">{t('标高 H')}</span>
             <input
                 type="number"
                 min="0.2"
@@ -125,7 +130,7 @@
                         aod: aerosolAod,
                         scaleKm: event.currentTarget.valueAsNumber,
                     })}
-                aria-label="气溶胶标高，单位 km"
+                aria-label={t('气溶胶标高，单位 km')}
             />
             <span class="mini-unit">km</span>
         </label>
@@ -135,21 +140,21 @@
             class="auto-h"
             class:on={autoAerosolScale}
             title={autoAerosolScale
-                ? 'H 由 0–3 km 平均干稳定度自动估计；点击切换手动'
-                : '手动 H；点击恢复自动估计'}
+                ? t('H 由 0–3 km 平均干稳定度自动估计；点击切换手动')
+                : t('手动 H；点击恢复自动估计')}
             on:click={() => dispatch('aerosolscaleautochange', !autoAerosolScale)}
         >
-            自动
+            {t('自动')}
         </button>
     </div>
 </div>
 </SectionPanel>
 
-<SectionPanel title="方位角" prominent>
+<SectionPanel title={t('方位角')} prominent>
 <div class="azimuth">
     <div class="azimuth-label">
         <b>{azimuth}°</b>
-        <span>0 = 北 · 90 = 东</span>
+        <span>{t('0 = 北 · 90 = 东')}</span>
     </div>
     <input
         type="range"
@@ -158,7 +163,7 @@
         step="1"
         bind:value={azimuth}
         on:change={() => dispatch('azimuthchange', azimuth)}
-        aria-label="方位角"
+        aria-label={t('方位角')}
     />
 </div>
 </SectionPanel>

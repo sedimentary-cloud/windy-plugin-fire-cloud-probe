@@ -15,6 +15,7 @@
     import { heightAtPressure, standardHeight } from '../lib/thermo';
     import { cloudColor } from '../render/colors';
     import { stabilityOverlayColor } from '../lib/stability';
+    import { t } from '../lib/i18n';
 
     import type { Profile } from '../lib/profile';
     import { onDestroy } from 'svelte';
@@ -362,7 +363,7 @@
     viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
     class="chart"
     role="img"
-    aria-label="Skew-T 图"
+    aria-label={t('Skew-T 图')}
     on:pointerdown={onPointerDown}
     on:pointermove={onPointerMove}
     on:pointerup={onPointerUp}

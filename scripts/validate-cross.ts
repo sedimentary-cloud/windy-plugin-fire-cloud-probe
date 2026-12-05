@@ -29,6 +29,7 @@ import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
 import { spectrumAreaPath } from '../src/lib/format';
 import { cloudGenusLabel } from '../src/lib/cloudGenus';
+import { language, translate } from '../src/lib/i18n';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
@@ -426,7 +427,16 @@ console.log('Fire-cloud 0 km table');
     check('column major habit in deep cold', majorIceHabit(-45) === 'column');
     check('major habit is never uncertain at ice saturation', majorIceHabit(-60) !== 'uncertain');
 
-    console.log('Cloud genus instability overrides');
+    console.log('UI localisation');
+check('non-browser language defaults to Chinese', language === 'zh');
+check('English dictionary translates labels', translate('模式', 'en') === 'Model');
+check(
+    'English placeholders are interpolated',
+    translate('自定义气块 @ {p} hPa · {t}°C', 'en', { p: '700', t: '-10' }) ===
+        'Custom parcel @ 700 hPa · -10°C',
+);
+
+console.log('Cloud genus instability overrides');
     check('St with 31% unstable becomes Sc', applyCloudGenusOverrides('St', 0.31) === 'Sc');
     check('St with 61% unstable becomes Cu', applyCloudGenusOverrides('St', 0.61) === 'Cu');
     check('St at 30% is not reclassified', applyCloudGenusOverrides('St', 0.3) === 'St');

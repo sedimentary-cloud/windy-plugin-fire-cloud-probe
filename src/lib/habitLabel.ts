@@ -1,4 +1,5 @@
 import type { HabitBroad } from './habit';
+import { currentLanguage } from './i18n';
 
 /** Chinese display names for the broad habit classes. */
 const HABIT_LABELS: Record<HabitBroad, string> = {
@@ -12,8 +13,19 @@ const HABIT_LABELS: Record<HabitBroad, string> = {
     uncertain: '不确定',
 };
 
+const HABIT_LABELS_EN: Record<HabitBroad, string> = {
+    plate: 'Plate',
+    column: 'Column',
+    prism: 'Prism',
+    equant: 'Equant / compact polycrystal',
+    liquid: 'Liquid',
+    uncertain: 'Uncertain',
+};
+
 export const habitLabel = (broad: HabitBroad | string): string =>
-    HABIT_LABELS[broad as HabitBroad] ?? broad;
+    currentLanguage() === 'en'
+        ? (HABIT_LABELS_EN[broad as HabitBroad] ?? String(broad))
+        : (HABIT_LABELS[broad as HabitBroad] ?? String(broad));
 
 /** Chinese display names for scheme-level habit sub-types. */
 const HABIT_SUB_LABELS: Record<string, string> = {
@@ -44,4 +56,33 @@ const HABIT_SUB_LABELS: Record<string, string> = {
     'sublimating / no growth': '升华/不增长',
 };
 
-export const habitSubLabel = (sub: string): string => HABIT_SUB_LABELS[sub] ?? sub;
+const HABIT_SUB_LABELS_EN: Record<string, string> = {
+    liquid: 'liquid',
+    plate: 'plate',
+    column: 'column',
+    'thin / dendritic plate': 'thin / dendritic plate',
+    'thick plate': 'thick plate',
+    needle: 'needle',
+    'hollow column': 'hollow column',
+    'solid column': 'solid column',
+    'sectored plate': 'sectored plate',
+    dendrite: 'dendrite',
+    'hollow prism': 'hollow prism',
+    'solid prism': 'solid prism',
+    'polycrystalline plate / side planes': 'polycrystalline plate / side planes',
+    'compact polycrystal': 'compact polycrystal',
+    'compact polycrystal / short column': 'compact polycrystal / short column',
+    'short solid column': 'short solid column',
+    'bullet rosette': 'bullet rosette',
+    'single bullet': 'single bullet',
+    'column / bullet rosette': 'column / bullet rosette',
+    'column (ubiquitous)': 'column (ubiquitous)',
+    'column (non-anvil; plates minor)': 'column (non-anvil; plates minor)',
+    'quasi-spheroid': 'quasi-spheroid',
+    'quasi-spheroid (mixed)': 'quasi-spheroid (mixed)',
+    'beyond classic diagram (< -40 °C)': 'beyond classic diagram (< -40 °C)',
+    'sublimating / no growth': 'sublimating / no growth',
+};
+
+export const habitSubLabel = (sub: string): string =>
+    currentLanguage() === 'en' ? (HABIT_SUB_LABELS_EN[sub] ?? sub) : (HABIT_SUB_LABELS[sub] ?? sub);

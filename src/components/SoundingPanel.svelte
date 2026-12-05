@@ -4,6 +4,7 @@
     import SectionPanel from './SectionPanel.svelte';
     import { fmt, formatLat, formatLon } from '../lib/format';
     import { profileFromCrossPoint } from '../lib/profileFromPoint';
+    import { t } from '../lib/i18n';
     import { stabilityMarginKPerKm } from '../lib/stability';
     import {
         buildCustomParcel,
@@ -119,12 +120,12 @@
 </script>
 
     {#if selectedProfile && selectedProfile.levels.length > 1}
-        <SectionPanel title="探空与指标" variant="content" prominent>
+        <SectionPanel title={t('探空与指标')} variant="content" prominent>
         <div class="skewt-panel">
             <p class="note small valid-line">
                 <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
                 {#if selectedIndex !== null && section}
-                    · 已选 {formatLat(section.points[selectedIndex].lat)}
+                    · {t('已选')} {formatLat(section.points[selectedIndex].lat)}
                     {formatLon(section.points[selectedIndex].lon)} ·
                     {section.points[selectedIndex].distanceKm.toFixed(0)} km
                 {/if}
@@ -146,13 +147,13 @@
 
                     {#if selectedParcels.length === 3}
                         <div class="parcel-toggles">
-                            <span class="toggle-label">气块</span>
+                            <span class="toggle-label">{t('气块')}</span>
                             <button
                                 type="button"
                                 class="parcel-toggle sb"
                                 class:on={showSb}
                                 aria-pressed={showSb}
-                                title="显示或隐藏 SB 气块曲线"
+                                title={t('显示或隐藏 {kind} 气块曲线', { kind: 'SB' })}
                                 on:click={() => (showSb = !showSb)}
                             >
                                 SB
@@ -162,7 +163,7 @@
                                 class="parcel-toggle mu"
                                 class:on={showMu}
                                 aria-pressed={showMu}
-                                title="显示或隐藏 MU 气块曲线"
+                                title={t('显示或隐藏 {kind} 气块曲线', { kind: 'MU' })}
                                 on:click={() => (showMu = !showMu)}
                             >
                                 MU
@@ -172,7 +173,7 @@
                                 class="parcel-toggle ml"
                                 class:on={showMl}
                                 aria-pressed={showMl}
-                                title="显示或隐藏 ML 气块曲线"
+                                title={t('显示或隐藏 {kind} 气块曲线', { kind: 'ML' })}
                                 on:click={() => (showMl = !showMl)}
                             >
                                 ML
@@ -184,27 +185,32 @@
                         <div class="custom-parcel">
                             <div class="cp-head">
                                 <b>
-                                    自定义气块 @ {customParcel.p.toFixed(0)} hPa ·
-                                    {customParcel.t.toFixed(1)}°C
+                                    {t('自定义气块 @ {p} hPa · {t}°C', {
+                                        p: customParcel.p.toFixed(0),
+                                        t: customParcel.t.toFixed(1),
+                                    })}
                                 </b>
                                 <button class="reset" on:click={() => (customPick = null)}>
-                                    清除
+                                    {t('清除')}
                                 </button>
                             </div>
                             <div class="cp-body">
-                                地面 T {customParcel.surfaceT.toFixed(1)}°C · Td
-                                {customParcel.surfaceTd.toFixed(1)}°C · RH
-                                {customParcel.surfaceRh.toFixed(0)}%
+                                {t('地面 T {t}°C · Td {td}°C · RH {rh}%', {
+                                    t: customParcel.surfaceT.toFixed(1),
+                                    td: customParcel.surfaceTd.toFixed(1),
+                                    rh: customParcel.surfaceRh.toFixed(0),
+                                })}
                             </div>
                             <div class="cp-note">
-                                T 取自点击位置；湿度取环境 Td。混合比线终止于
-                                LCL（{customParcel.lcl.toFixed(0)} hPa）。
+                                {t('T 取自点击位置；湿度取环境 Td。混合比线终止于 LCL（{p} hPa）。', {
+                                    p: customParcel.lcl.toFixed(0),
+                                })}
                             </div>
                         </div>
                     {/if}
 
                     <p class="note small">
-                        <span class="tw-key">Tw（灰虚线）</span> · 风羽 4/2/20 m/s（CMA）
+                        {t('Tw（灰虚线） · 风羽 4/2/20 m/s（CMA）')}
                     </p>
                 </div>
 
@@ -221,12 +227,12 @@
 
                     {#if manualMotion}
                         <button class="reset wide" on:click={() => (manualMotion = null)}>
-                            重置风暴移动（Bunkers）
+                            {t('重置风暴移动（Bunkers）')}
                         </button>
                     {/if}
 
                     <div class="right-metrics">
-                        <div class="metrics-header"><span>指数与参数</span></div>
+                        <div class="metrics-header"><span>{t('指数与参数')}</span></div>
 
                         {#if selectedParcels.length === 3 && (showSb || showMu || showMl)}
                             <div class="metric-group">
@@ -249,10 +255,10 @@
                         {/if}
 
                         <div class="metric-group">
-                            <div class="group-title">层结与湿度</div>
+                            <div class="group-title">{t('层结与湿度')}</div>
                             <div class="metrics">
                                 <div>
-                                    <span>地面气压</span>
+                                    <span>{t('地面气压')}</span>
                                     <b>{fmt(selectedProfile.surfacePressure)} hPa</b>
                                 </div>
                                 {#if selectedParcels.length === 3}
@@ -266,15 +272,15 @@
 
                         {#if selectedDerived}
                             <div class="metric-group">
-                                <div class="group-title">风与切变</div>
+                                <div class="group-title">{t('风与切变')}</div>
                                 <div class="metrics">
                                     <div>
-                                        <span>0–6 km 切变</span>
-                                        <b>{fmt(selectedDerived.shear06Mag, 1)} m/s</b>
+                                        <span>{t('0–1 km 切变')}</span>
+                                        <b>{fmt(selectedDerived.shear01Mag, 1)} m/s</b>
                                     </div>
                                     <div>
-                                        <span>0–1 km 切变</span>
-                                        <b>{fmt(selectedDerived.shear01Mag, 1)} m/s</b>
+                                        <span>{t('0–6 km 切变')}</span>
+                                        <b>{fmt(selectedDerived.shear06Mag, 1)} m/s</b>
                                     </div>
                                     <div>
                                         <span>SRH 0–1 km</span>
@@ -285,14 +291,14 @@
                                         <b>{fmt(selectedDerived.srh03)} m²/s²</b>
                                     </div>
                                     <div>
-                                        <span>风暴移动</span>
+                                        <span>{t('风暴移动')}</span>
                                         <b>
                                             {fmt(selectedMotionDir.speed, 1)} m/s @
                                             {fmt(selectedMotionDir.dir)}°
                                         </b>
                                     </div>
                                     <div>
-                                        <span>临界角</span>
+                                        <span>{t('临界角')}</span>
                                         <b>{fmt(selectedDerived.criticalAngle)}°</b>
                                     </div>
                                 </div>
@@ -423,9 +429,6 @@
         }
     }
 
-    .tw-key {
-        color: #9aa0a6;
-    }
 
     .metrics-header {
         display: flex;

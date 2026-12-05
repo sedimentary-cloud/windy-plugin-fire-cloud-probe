@@ -1,5 +1,6 @@
 <script lang="ts">
     import { chooseRingStep, fitHodographView, ringMaximum } from '../lib/hodograph';
+    import { t } from '../lib/i18n';
     import { nearestPointIndex } from '../lib/interaction';
     import { toSpeedDir, windAtHeight, type ProfileLevel, type Wind } from '../lib/thermo';
 
@@ -276,7 +277,7 @@
 
     <!-- height legend, top-left corner (outside the plot circle) -->
     <g class="height-legend">
-        <text x="10" y="14" class="legend-title">高度</text>
+        <text x="10" y="14" class="legend-title">{t('高度')}</text>
         <rect x="10" y="19" width="86" height="6" rx="2" fill={`url(#${GRADIENT_ID})`} />
         <text x="10" y="37" class="legend-tick">0</text>
         <text x="51" y="37" class="legend-tick">6</text>
@@ -359,13 +360,13 @@
     </g>
 
     <g class="compass">
-        <text x={CX} y={CY - R - 8} class="dir">北</text>
-        <text x={CX + R + 12} y={CY + 4} class="dir">东</text>
-        <text x={CX} y={CY + R + 18} class="dir">南</text>
-        <text x={CX - R - 14} y={CY + 4} class="dir">西</text>
+        <text x={CX} y={CY - R - 8} class="dir">{t('北')}</text>
+        <text x={CX + R + 12} y={CY + 4} class="dir">{t('东')}</text>
+        <text x={CX} y={CY + R + 18} class="dir">{t('南')}</text>
+        <text x={CX - R - 14} y={CY + 4} class="dir">{t('西')}</text>
     </g>
 
-    <text x="8" y={VIEW_H - 8} class="hint">点击轨迹查看 · 拖动 C 移动风暴移动</text>
+    <text x="8" y={VIEW_H - 8} class="hint">{t('点击轨迹查看 · 拖动 C 移动风暴移动')}</text>
 
     {#if activeHover}
         {@const s = activeHover.sample}
@@ -381,7 +382,7 @@
                 {`${(s.z / 1000).toFixed(2)} km · ${formatSpeed(speed)}`}
             </text>
             <text x={bx + 8} y={by + 44} class="tip-sub">
-                {`风来自 ${dir.toFixed(1)}°`}
+                {t('风来自 {dir}°', { dir: dir.toFixed(1) })}
             </text>
         </g>
     {/if}

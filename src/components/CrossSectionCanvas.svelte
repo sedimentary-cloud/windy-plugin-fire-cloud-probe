@@ -9,6 +9,7 @@
     import type { FireCloudResult, FireRay } from '../lib/fireCloud';
     import { formatLat, formatLon, formatValue, formatWind } from '../lib/format';
     import { EMPTY_HOVER_VALUES, sampleHover, type HoverValues } from '../lib/hover';
+    import { t } from '../lib/i18n';
     import {
         PLOT_MARGIN,
         renderCrossSection,
@@ -212,27 +213,27 @@
                 bind:this={hoverInfoEl}
                 style="left:{hoverLeft}px; top:{hoverTop}px"
             >
-                <div><span>纬度</span><b>{formatLat(hover.lat)}</b></div>
-                <div><span>经度</span><b>{formatLon(hover.lon)}</b></div>
-                <div><span>距离</span><b>{hover.distanceKm.toFixed(0)} km</b></div>
-                <div><span>高度</span><b>{hover.z.toFixed(0)} m MSL</b></div>
-                <div><span>地面</span><b>{hover.ground.toFixed(0)} m</b></div>
+                <div><span>{t('纬度')}</span><b>{formatLat(hover.lat)}</b></div>
+                <div><span>{t('经度')}</span><b>{formatLon(hover.lon)}</b></div>
+                <div><span>{t('距离')}</span><b>{hover.distanceKm.toFixed(0)} km</b></div>
+                <div><span>{t('高度')}</span><b>{hover.z.toFixed(0)} m MSL</b></div>
+                <div><span>{t('地面')}</span><b>{hover.ground.toFixed(0)} m</b></div>
                 <div class="hover-values">
                     <div><span>T</span><b>{formatValue(hoverValues.t, 1, '°C')}</b></div>
                     <div><span>RH</span><b>{formatValue(hoverValues.rh, 0, '%')}</b></div>
-                    <div><span>云量</span><b>{formatValue(hoverValues.cloud, 0, '%')}</b></div>
+                    <div><span>{t('云量')}</span><b>{formatValue(hoverValues.cloud, 0, '%')}</b></div>
                     <div>
-                        <span>风（原始）</span>
+                        <span>{t('风（原始）')}</span>
                         <b>{formatWind(hoverValues.wind, hoverValues.windDir)}</b>
                     </div>
                 </div>
                 {#if hover.z < hover.ground}
-                    <div class="below">地下</div>
+                    <div class="below">{t('地下')}</div>
                 {/if}
             </div>
         {/if}
         {#if status === 'loading'}
-            <div class="overlay">加载中…</div>
+            <div class="overlay">{t('加载中…')}</div>
         {/if}
     </div>
 
