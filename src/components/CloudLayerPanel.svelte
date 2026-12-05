@@ -100,7 +100,7 @@
     {#if cloudTable.length > 0}
         <div class="fire-table">
             <div class="fire-table-head">
-                <b>0 km 云层 · 火烧云云底光</b>
+                <b>火烧云云底光</b>
             </div>
             <div class="cloud-cards">
                 {#each cloudTable as row}
