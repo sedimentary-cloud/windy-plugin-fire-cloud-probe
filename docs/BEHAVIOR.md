@@ -54,7 +54,7 @@
 - 下方采用 Sounding Lab 风格的双栏布局：**Skew-T 左 55%**，**Hodograph 右 45% 并保持正方形**，
   CAPE/LCL/shear 等指标放在右下方的剩余空间；
 - Skew-T 下方保留 SB/MU/ML parcel 开关、custom parcel 信息和图例；
-- Skew-T 背景显示选中探空点的气压层云量场：按 10 hPa 插值，
+- Skew-T 背景显示选中探空点的气压层云量场：每个气压层按相邻层中点形成条带，
   云量颜色复用截面的 `cloudColor()`，不稳定度橙色复用 `stabilityOverlayColor()`；
   图层位于等值线之上、网格和曲线之下，组不透明度固定上限 30%；
 - 显示 SBCAPE/SBCIN、MUCAPE/MUCIN、MLCAPE/MLCIN 和 LCL；

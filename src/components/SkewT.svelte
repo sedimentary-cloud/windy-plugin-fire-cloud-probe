@@ -282,42 +282,16 @@
             : '';
     $: lclY = lclP && Number.isFinite(lclP) ? py(lclP) : null;
 
-    // Pressure-level cloud field: linearly interpolate the selected point's
-    // cloud amount and stability onto a 10 hPa grid. Colors are the same
-    // presentation functions used by the cross-section raster.
-    const CLOUD_PRESSURE_STEP_HPA = 10;
-
+    // Pressure-level cloud field. Each level owns the pressure band between
+    // the midpoints to its neighbours, so a level with cloud > 0 is always
+    // visible even when the native pressure spacing is irregular.
     const buildCloudFieldStrips = (
         profile: Array<{ p: number; cloud: number; stability: number | null }>,
     ) => {
         const samples = profile
             .filter(sample => Number.isFinite(sample.p) && Number.isFinite(sample.cloud))
             .sort((a, b) => a.p - b.p);
-        if (samples.length < 2) return [];
-
-        const sampleAt = (p: number) => {
-            let a = samples[0];
-            let b = samples[samples.length - 1];
-            if (p <= a.p) return a;
-            if (p >= b.p) return b;
-            for (let i = 0; i < samples.length - 1; i++) {
-                if (p >= samples[i].p && p <= samples[i + 1].p) {
-                    a = samples[i];
-                    b = samples[i + 1];
-                    break;
-                }
-            }
-            const span = b.p - a.p;
-            const f = span > 0 ? (p - a.p) / span : 0;
-            return {
-                p,
-                cloud: a.cloud + (b.cloud - a.cloud) * f,
-                stability:
-                    a.stability !== null && b.stability !== null
-                        ? a.stability + (b.stability - a.stability) * f
-                        : (a.stability ?? b.stability),
-            };
-        };
+        if (samples.length === 0) return [];
 
         const strips: Array<{
             y: number;
@@ -325,12 +299,27 @@
             cloud: number;
             stability: number | null;
         }> = [];
-        for (let p = P_BOTTOM; p > P_TOP; p -= CLOUD_PRESSURE_STEP_HPA) {
-            const pTop = Math.max(P_TOP, p - CLOUD_PRESSURE_STEP_HPA);
-            const sample = sampleAt((p + pTop) / 2);
+        for (let i = 0; i < samples.length; i++) {
+            const sample = samples[i];
             if (sample.cloud < 1) continue;
-            const yTop = py(p);
-            const yBottom = py(pTop);
+            const pTop = Math.max(
+                P_TOP,
+                Math.min(
+                    P_BOTTOM,
+                    i === 0 ? sample.p : (samples[i - 1].p + sample.p) / 2,
+                ),
+            );
+            const pBottom = Math.max(
+                pTop,
+                Math.min(
+                    P_BOTTOM,
+                    i === samples.length - 1
+                        ? sample.p
+                        : (sample.p + samples[i + 1].p) / 2,
+                ),
+            );
+            const yTop = py(pTop);
+            const yBottom = py(pBottom);
             const height = Math.max(0, yBottom - yTop);
             if (height <= 0.5) continue;
             strips.push({
