@@ -2,9 +2,10 @@
     export let title = '';
     export let subtitle = '';
     export let variant: 'panel' | 'content' = 'panel';
+    export let prominent = false;
 </script>
 
-<section class="section section--{variant}" aria-label={title}>
+<section class="section section--{variant}" class:section--prominent={prominent} aria-label={title}>
     {#if title || subtitle}
         <header class="section-head">
             {#if title}<h3>{title}</h3>{/if}
@@ -50,6 +51,13 @@
         font-weight: 600;
         letter-spacing: 0.09em;
         text-transform: uppercase;
+    }
+
+    .section--prominent h3 {
+        color: rgba(230, 233, 239, 0.72);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
     }
 
     .section-subtitle {

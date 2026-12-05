@@ -502,7 +502,7 @@
         <div class="plugin__title__subtitle">{author}</div>
     </div>
 
-    <SectionPanel title="数据与显示">
+    <SectionPanel title="数据与显示" prominent>
         <SectionControls
             {model}
             {variable}

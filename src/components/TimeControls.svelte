@@ -29,7 +29,7 @@
     }>();
 </script>
 
-<SectionPanel title="时间与太阳">
+<SectionPanel title="时间与太阳" prominent>
 <div class="time-row">
     <div class="group time-group">
         <span class="group-label">时间</span>
@@ -90,7 +90,7 @@
 </div>
 </SectionPanel>
 
-<SectionPanel title="气溶胶与方位角">
+<SectionPanel title="气溶胶与方位角" prominent>
 <div class="aerosol-row">
     <span class="group-label">气溶胶</span>
     <div class="aerosol-group">
@@ -178,7 +178,7 @@
     .group-label {
         flex: 0 0 auto;
         color: rgba(230, 233, 239, 0.38);
-        font-size: 9.5px;
+        font-size: 12.35px;
         font-weight: 500;
         letter-spacing: 0.09em;
         text-transform: uppercase;

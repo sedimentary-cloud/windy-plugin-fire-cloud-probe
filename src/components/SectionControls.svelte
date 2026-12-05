@@ -133,7 +133,7 @@
     .group-label {
         flex: 0 0 auto;
         color: rgba(230, 233, 239, 0.38);
-        font-size: 9.5px;
+        font-size: 12.35px;
         font-weight: 500;
         letter-spacing: 0.09em;
         text-transform: uppercase;
