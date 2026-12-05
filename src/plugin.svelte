@@ -616,9 +616,7 @@
         {fireCloud}
         {glowSeries}
         {selectedCloudLayer}
-        {manualFireBaseZ}
         {selectedGlowEvent}
-        {currentSunElevation}
         aerosol={aerosolOptions}
         on:selectlayer={onSelectCloudLayer}
     />

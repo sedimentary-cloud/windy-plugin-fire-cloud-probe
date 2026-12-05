@@ -24,9 +24,7 @@
     export let fireCloud: FireCloudResult | null = null;
     export let glowSeries: FireRay[] = [];
     export let selectedCloudLayer: number | null = null;
-    export let manualFireBaseZ: number | null = null;
     export let selectedGlowEvent: SunEventChoice | null = null;
-    export let currentSunElevation = NaN;
     export let aerosol: AerosolOptions;
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
@@ -103,22 +101,6 @@
         <div class="fire-table">
             <div class="fire-table-head">
                 <b>0 km 云层 · 火烧云云底光</b>
-                <span>
-                    {manualFireBaseZ !== null
-                        ? `自定义云底 ${(manualFireBaseZ / 1000).toFixed(2)} km`
-                        : '选择一层追踪'}
-                </span>
-                <span>
-                    {selectedGlowEvent
-                        ? `${sunEventLabel(selectedGlowEvent.type)} ${formatSunTime(selectedGlowEvent.event.time)}`
-                        : '无日出/日落'}
-                </span>
-                <span>
-                    太阳高度角
-                    {Number.isFinite(currentSunElevation)
-                        ? `${currentSunElevation.toFixed(1)}°`
-                        : '—'}
-                </span>
             </div>
             <div class="cloud-cards">
                 {#each cloudTable as row}
@@ -478,11 +460,6 @@
         b {
             font-size: 18.75px;
             opacity: 1;
-        }
-
-        span {
-            font-size: 13.75px;
-            opacity: 0.55;
         }
     }
 
