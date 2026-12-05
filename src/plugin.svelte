@@ -29,6 +29,7 @@
     import {
         aerosolOptionsFromUi,
         computeFireCloud,
+        computeFireCloudAtBase,
         DEFAULT_AEROSOL,
         type FireCloudResult,
         type FireRay,
@@ -427,7 +428,16 @@
                   cloudOverlap,
                   cloudPhase,
               )
-            : null;
+            : section && manualFireBaseZ !== null
+              ? computeFireCloudAtBase(
+                    section,
+                    manualFireBaseZ,
+                    Number.isFinite(currentSunElevation) ? currentSunElevation : 0,
+                    aerosolOptions,
+                    cloudOverlap,
+                    cloudPhase,
+                )
+              : null;
     $: if (fireCloud && fireCloud.glows.length > 0) {
         if (
             selectedCloudLayer === null ||
@@ -589,7 +599,6 @@
         {glowSeries}
         {selectedCloudLayer}
         {status}
-        hasCloudLayers={cloudTable.length > 0}
         on:selectdistance={onSelectDistance}
         on:setfirebase={onSetFireBase}
         on:hoverposition={onCanvasHoverPosition}

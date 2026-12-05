@@ -27,7 +27,6 @@
     export let glowSeries: FireRay[] = [];
     export let selectedCloudLayer: number | null = null;
     export let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
-    export let hasCloudLayers = false;
 
     const dispatch = createEventDispatcher<{
         selectdistance: number;
@@ -132,8 +131,9 @@
                 (1 - (y - PLOT_MARGIN.top) / plotH) * section.maxHeightM,
             ),
         );
-        if (showFireRays && hasCloudLayers) {
+        if (showFireRays) {
             // Fire-ray picking: keep x=0 and use only the clicked height.
+            // This also lets a cloud-free section explore an arbitrary base.
             const ground = section.points[0]?.elevation ?? 0;
             dispatch('setfirebase', Math.max(ground, z));
             return;

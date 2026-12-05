@@ -382,6 +382,53 @@ export const computeGlowSeries = (
     });
 };
 
+const fireGlowAtBase = (
+    section: CrossSection,
+    baseZ: number,
+    currentElevation: number,
+    aerosol: AerosolOptions,
+    overlap: readonly CloudOverlapPoint[],
+    phase: readonly CloudPhasePoint[],
+    rowIndex: number,
+): CloudGlow => {
+    const elevations = [-4, -2, 0, 2, 4].map(d =>
+        Math.max(-10, Math.min(80, currentElevation + d)),
+    );
+    const rays = elevations.map(e => traceRay(section, baseZ, e, aerosol, overlap, phase));
+    const primary = rays[2];
+    return { rowIndex, baseZ, rays, primary, css: primary.css };
+};
+
+/**
+ * Fire rays from an arbitrary MSL height. This is used when the section has
+ * no cloud layers, so clicking the canvas can still explore the ray geometry.
+ */
+export const computeFireCloudAtBase = (
+    section: CrossSection,
+    baseZ: number,
+    currentElevation: number,
+    aerosol: AerosolOptions = DEFAULT_AEROSOL,
+    overlap: readonly CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS,
+    phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
+): FireCloudResult => {
+    const origin = section.points.find(p => p.distanceKm <= 1);
+    if (!origin) return { currentElevation, glows: [] };
+    return {
+        currentElevation,
+        glows: [
+            fireGlowAtBase(
+                section,
+                baseZ,
+                currentElevation,
+                aerosol,
+                overlap,
+                phase,
+                -1,
+            ),
+        ],
+    };
+};
+
 export const computeFireCloud = (
     section: CrossSection,
     rows: CloudTableRow[],
@@ -392,14 +439,16 @@ export const computeFireCloud = (
 ): FireCloudResult => {
     const origin = section.points.find(p => p.distanceKm <= 1);
     if (!origin) return { currentElevation, glows: [] };
-    const elevations = [-4, -2, 0, 2, 4].map(d =>
-        Math.max(-10, Math.min(80, currentElevation + d)),
+    const glows: CloudGlow[] = rows.map((row, rowIndex) =>
+        fireGlowAtBase(
+            section,
+            row.baseZ + origin.elevation,
+            currentElevation,
+            aerosol,
+            overlap,
+            phase,
+            rowIndex,
+        ),
     );
-    const glows: CloudGlow[] = rows.map((row, rowIndex) => {
-        const baseZ = row.baseZ + origin.elevation;
-        const rays = elevations.map(e => traceRay(section, baseZ, e, aerosol, overlap, phase));
-        const primary = rays[2];
-        return { rowIndex, baseZ, rays, primary, css: primary.css };
-    });
     return { currentElevation, glows };
 };

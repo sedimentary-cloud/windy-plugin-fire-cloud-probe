@@ -42,6 +42,7 @@ import {
     DEFAULT_AEROSOL,
     aerosolOptionsFromUi,
     computeFireCloud,
+    computeFireCloudAtBase,
     cloudExtinctionApplies,
     computeGlowSeries,
     localViewingAngleDeg,
@@ -464,6 +465,7 @@ console.log('Fire-cloud 0 km table');
     );
     const fire = computeFireCloud(fireSection, rows, 0);
     const clearFire = computeFireCloud(clearSection, rows, 0);
+    const manualFire = computeFireCloudAtBase(clearSection, 1500, 0);
     const noAerosol = computeFireCloud(clearSection, rows, 0, {
         aod550: 0,
         scaleHeightM: 2000,
@@ -473,6 +475,14 @@ console.log('Fire-cloud 0 km table');
         scaleHeightM: 2000,
     });
     check('one glow per cloud layer', fire.glows.length === rows.length);
+    check(
+        'cloud-free section can trace rays from an arbitrary base',
+        manualFire.glows.length === 1 &&
+            manualFire.glows[0].baseZ === 1500 &&
+            manualFire.glows[0].rays.length === 5 &&
+            manualFire.glows[0].rowIndex === -1,
+        `${manualFire.glows.length} glows`,
+    );
     if (fire.glows.length > 0) {
         check('five elevation rays per base', fire.glows[0].rays.length === 5);
         check('primary glow has css color', fire.glows[0].primary.css.startsWith('rgb'));
