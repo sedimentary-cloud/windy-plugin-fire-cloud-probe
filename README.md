@@ -24,10 +24,16 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
 
 ### 依赖说明
 
-当前开发快照通过 `node_modules -> ../cloud-probe/node_modules` 复用工作区依赖。
-`package.json` 里的 `@sedimentary-cloud/cloud-genus` 是 `workspace:*` 依赖：
-npm 不支持这个协议，干净安装需要先确定 monorepo 的包管理器（例如 pnpm）或把共享包
-改成可发布来源。GitHub Actions 发布也因此暂缓。
+`@sedimentary-cloud/cloud-genus` 已发布到 GitHub Packages，版本 `^1.0.0`。
+干净安装需要 GitHub token（`read:packages`）：
+
+```bash
+export NODE_AUTH_TOKEN=<github-token>
+npm install
+```
+
+仓库里的 `.npmrc` 已把 `@sedimentary-cloud` 指向 GitHub Packages。当前开发环境的
+`node_modules -> ../cloud-probe/node_modules` 符号链接仍然可用，但不再是唯一来源。
 
 ## 测试
 
