@@ -155,17 +155,17 @@
                             </div>
                         </div>
 
-                        {#if visibleHabits.length > 0}
+                        {#if selectedCloudLayer === row.index && visibleHabits.length > 0}
                             <div class="habit-stack">
                                 <div class="habit-stack-title">检测到的主要冰晶形态</div>
-                                <div class="habit-grid">
+                                <div class="habit-list">
                                     {#each visibleHabits as habit}
                                         <div
-                                            class="habit-tile"
+                                            class="habit-row"
                                             title={`${habitLabel(habit.broad)} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · 在该层中检测到 ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%`}
                                         >
                                             <HabitIcon broad={habit.broad} />
-                                            <div class="habit-copy">
+                                            <div class="habit-name">
                                                 <b>
                                                     {habitLabel(habit.broad)}
                                                     {#if habit.subs.length > 0}
@@ -179,14 +179,14 @@
                                                         <span class="mixed">（混合相）</span>
                                                     {/if}
                                                 </b>
-                                                <span class="habit-range">
-                                                    {(habit.lowZ / 1000).toFixed(2)}–
-                                                    {(habit.highZ / 1000).toFixed(2)} km
-                                                </span>
-                                                <span class="habit-percent">
-                                                    {(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%
-                                                </span>
                                             </div>
+                                            <span class="habit-range">
+                                                {(habit.lowZ / 1000).toFixed(2)}–
+                                                {(habit.highZ / 1000).toFixed(2)} km
+                                            </span>
+                                            <span class="habit-percent">
+                                                {(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%
+                                            </span>
                                         </div>
                                     {/each}
                                 </div>
@@ -466,6 +466,7 @@
     .cloud-cards {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        align-items: start;
         gap: 8px;
     }
 
@@ -565,37 +566,36 @@
         margin-bottom: 4px;
     }
 
-    .habit-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
+    .habit-list {
+        display: flex;
+        flex-direction: column;
     }
 
-    .habit-tile {
-        display: flex;
+    .habit-row {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) auto 44px;
         align-items: center;
         gap: 8px;
         min-width: 0;
-        padding: 5px 7px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 4px;
-        background: rgba(255, 255, 255, 0.025);
+        padding: 6px 0;
 
         :global(svg) {
-            width: 32px;
-            height: 32px;
-            flex: 0 0 32px;
+            width: 30px;
+            height: 30px;
         }
     }
 
-    .habit-copy {
+    .habit-row + .habit-row {
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .habit-name {
         min-width: 0;
 
         b {
             display: block;
             font-size: 16.8px;
             font-weight: 600;
-            text-transform: capitalize;
             white-space: normal;
             overflow-wrap: anywhere;
             line-height: 1.2;
@@ -605,7 +605,6 @@
             color: rgba(255, 255, 255, 0.5);
             font-size: 13.2px;
             font-weight: 400;
-            white-space: normal;
         }
 
         .mixed {
@@ -614,24 +613,22 @@
             font-weight: 400;
             color: #ffcf87;
             opacity: 0.7;
-            text-transform: none;
             white-space: nowrap;
         }
+    }
 
-        .habit-range,
-        .habit-percent {
-            display: block;
-            font-size: 12.6px;
-            line-height: 1.25;
-            opacity: 0.45;
-            white-space: normal;
-            overflow-wrap: anywhere;
-        }
+    .habit-range {
+        color: rgba(255, 255, 255, 0.45);
+        font-size: 12.6px;
+        white-space: nowrap;
+    }
 
-        .habit-percent {
-            opacity: 0.6;
-            margin-top: 1px;
-        }
+    .habit-percent {
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 12.6px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 
     .layer-pick {
