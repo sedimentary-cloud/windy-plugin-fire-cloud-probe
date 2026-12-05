@@ -624,9 +624,11 @@
 
     .glow-series-head {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         gap: 8px;
-        font-size: 10.8px;
+        font-size: 14px;
+        line-height: 1.3;
         text-transform: uppercase;
         letter-spacing: 0.03em;
         opacity: 0.5;
@@ -848,8 +850,9 @@
         display: flex;
         justify-content: space-between;
         gap: 8px;
-        margin-top: 2px;
-        font-size: 9.6px;
+        margin-top: 3px;
+        font-size: 12.5px;
+        line-height: 1.3;
         opacity: 0.45;
     }
 
