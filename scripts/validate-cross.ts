@@ -1,0 +1,848 @@
+declare const process: { exit(code?: number): never };
+
+import {
+    buildCrossSection,
+    CROSS_POINTS,
+    destinationPoint,
+    elevationAtDistance,
+    fieldValueAt,
+    geopotentialToGeometric,
+    humidityColor,
+    HEIGHTS,
+    levelsFromSounding,
+    localEarthRadiusKm,
+    MAX_HEIGHT_M,
+    nearestIndex,
+    positionAtDistance,
+    sampleGreatCircle,
+    temperatureColor,
+    windAt,
+    type CrossPoint,
+} from '../src/lib/crossSection';
+import { buildBarb } from '../src/lib/barbs';
+import { detectCloudBands } from '../src/lib/cloudBands';
+import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
+import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
+import { cloudTableAtOrigin } from '../src/lib/cloudTable';
+import {
+    SOLAR_SPECTRUM,
+    WAVELENGTHS,
+    computeFireCloud,
+    cloudExtinctionApplies,
+    computeGlowSeries,
+    localViewingAngleDeg,
+    horizonDistanceKm,
+    maxVertexElevationDeg,
+    rayHeightM,
+    rayVertexKm,
+    rgbToHex,
+    spectrumToLinearRgb,
+    spectrumToRgb,
+} from '../src/lib/fireCloud';
+import { adaptiveToneMap, buildFirePalette, luminanceOfLinear } from '../src/lib/firePalette';
+import { buildSkySpectrum, transmittedSolarSpectrum } from '../src/lib/skyScattering';
+import { stabilityMarginKPerKm, stabilityOverlayColor } from '../src/lib/stability';
+import { solarElevation } from '../src/lib/sun';
+import { viewHeightM } from '../src/lib/viewGeometry';
+import { bunkersMotion, computeParcels } from '../src/lib/thermo';
+import { fitHodographView } from '../src/lib/hodograph';
+
+let passed = 0;
+let failed = 0;
+
+const check = (name: string, ok: boolean, detail = '') => {
+    if (ok) {
+        passed++;
+        console.log(`  ok   ${name}${detail ? `  (${detail})` : ''}`);
+    } else {
+        failed++;
+        console.error(`  FAIL ${name}${detail ? `  (${detail})` : ''}`);
+    }
+};
+
+const near = (name: string, actual: number, expected: number, tol: number, unit = '') => {
+    check(
+        name,
+        Number.isFinite(actual) && Math.abs(actual - expected) <= tol,
+        `actual=${actual.toFixed(3)} expected=${expected}${unit ? ` ${unit}` : ''}`,
+    );
+};
+
+console.log('Great-circle sampling');
+{
+    const start = { lat: 50, lon: 0 };
+    const points = sampleGreatCircle(start, 90, 1000, CROSS_POINTS);
+    check('21 sample points', points.length === CROSS_POINTS, `${points.length}`);
+    near('first point at start', points[0].distanceKm, 0, 1e-9, 'km');
+    near('total ray length', points[points.length - 1].distanceKm, 1000, 1e-9, 'km');
+    check(
+        'distances are monotonic',
+        points.every((p, i) => i === 0 || p.distanceKm >= points[i - 1].distanceKm),
+    );
+    check('great circle is not a latitude line', Math.abs(points[10].lat - 50) > 0.01, `${points[10].lat}`);
+
+    const north = destinationPoint({ lat: 0, lon: 0 }, 0, 1000);
+    near('northward destination latitude', north.lat, 8.99, 0.05, '°');
+    near('northward destination longitude', north.lon, 0, 1e-9, '°');
+    const east = destinationPoint({ lat: 0, lon: 0 }, 90, 1000);
+    near('eastward destination latitude', east.lat, 0, 1e-9, '°');
+    near('eastward destination longitude', east.lon, 8.99, 0.05, '°');
+
+    const req = localEarthRadiusKm(0);
+    const pole = localEarthRadiusKm(90);
+    check('WGS84 equatorial radius', Math.abs(req - 6378.137) < 0.01, `${req}`);
+    check('WGS84 polar radius', Math.abs(pole - 6356.752) < 0.01, `${pole}`);
+}
+
+console.log('Sounding parsing');
+{
+    const sounding: Record<string, number[]> = {
+        'temp-850h': [283.15],
+        'dewPoint-850h': [278.15],
+        'rh-850h': [70],
+        'cloud-850h': [25],
+        'gh-850h': [1500],
+        'wind-850h': [12],
+        'windDir-850h': [270],
+        'temp-700h': [273.15],
+        'dewPoint-700h': [263.15],
+        'rh-700h': [40],
+        'cloud-700h': [5],
+        'gh-700h': [3000],
+        'wind-700h': [20],
+        'windDir-700h': [280],
+    };
+    const levels = levelsFromSounding(sounding, 0);
+    check('two pressure levels parsed', levels.length === 2, `${levels.length}`);
+    near('850 temperature °C', levels[0].t, 10, 1e-9, '°C');
+    near('850 geometric height MSL', levels[0].z, geopotentialToGeometric(1500), 1e-9, 'm');
+    near('700 pressure', levels[1].p, 700, 1e-9, 'hPa');
+    check(
+        'levels sorted surface-first',
+        levels[0].p > levels[1].p,
+    );
+}
+
+console.log('Cross-section grid');
+{
+    const mk = (distanceKm: number, t: number): CrossPoint => ({
+        lat: 50,
+        lon: distanceKm / 100,
+        distanceKm,
+        elevation: 0,
+        validTs: 1_700_000_000_000,
+        levels: [
+            {
+                p: 1000,
+                z: 100,
+                t,
+                td: t - 5,
+                rh: 60,
+                cloud: 30,
+                wind: 10,
+                windDir: 270,
+            },
+            {
+                p: 700,
+                z: 3000,
+                t: t - 20,
+                td: t - 25,
+                rh: 40,
+                cloud: 5,
+                wind: 20,
+                windDir: 280,
+            },
+        ],
+    });
+    const section = buildCrossSection(
+        { lat: 50, lon: 0 },
+        { lat: 50, lon: 5 },
+        [mk(0, 10), mk(500, 0)],
+        0,
+    );
+    near('total length', section.totalKm, 500, 1e-9, 'km');
+    const h750 = section.heights.indexOf(750);
+    check('750 m row exists', h750 >= 0);
+    check(
+        '750 m values interpolated at both points',
+        section.t[h750][0] !== null && section.t[h750][1] !== null,
+    );
+    check('cloud row has values', section.cloud[h750][0] !== null);
+    check('wind grid has values', section.wind[h750][0] !== null);
+    check('wind direction grid has values', section.windDir[h750][0] !== null);
+    check('stability grid has values', section.stability[h750][0] !== null);
+    const wind = windAt(section, 0, 250);
+    check('hover wind speed is finite', wind.speed !== null && wind.speed > 5, String(wind.speed));
+    check(
+        'hover wind direction is finite',
+        wind.direction !== null && Math.abs(wind.direction - 270) < 1,
+        String(wind.direction),
+    );
+    check('timestamps retained', section.validTs === 1_700_000_000_000);
+    check('uniform height axis', HEIGHTS.length === 65 && HEIGHTS[1] - HEIGHTS[0] === 250);
+    near('max height', section.maxHeightM, MAX_HEIGHT_M, 1e-9, 'm');
+
+    const terrain: CrossPoint = {
+        lat: 50,
+        lon: 0,
+        distanceKm: 0,
+        elevation: 1000,
+        validTs: 1,
+        levels: [
+            { p: 900, z: 1000, t: 10, td: 5, rh: 60, cloud: 20, wind: 5, windDir: 270 },
+            { p: 700, z: 3000, t: -5, td: -10, rh: 40, cloud: 5, wind: 15, windDir: 280 },
+        ],
+    };
+    const masked = buildCrossSection({ lat: 50, lon: 0 }, { lat: 50, lon: 1 }, [terrain], 0);
+    check('below terrain is masked', masked.t[500 / 250][0] === null);
+    check('above terrain has data', masked.t[1500 / 250][0] !== null);
+    check('zero hold above the top', masked.t[HEIGHTS.length - 1][0] !== null);
+
+    near(
+        'hover field at the origin column',
+        fieldValueAt(section, 't', 0, 250) ?? NaN,
+        8.966,
+        0.01,
+        '°C',
+    );
+    near(
+        'hover field interpolates horizontally',
+        fieldValueAt(section, 't', 250, 250) ?? NaN,
+        3.966,
+        0.01,
+        '°C',
+    );
+    check('hover field below terrain is null', fieldValueAt(masked, 't', 0, 500) === null);
+    check('hover wind below terrain is null', windAt(masked, 0, 500).speed === null);
+}
+
+console.log('Skew-T profile');
+{
+    const point: CrossPoint = {
+        lat: 50,
+        lon: 0,
+        distanceKm: 0,
+        elevation: 1000,
+        validTs: 1,
+        levels: [
+            { p: 900, z: 1000, t: 20, td: 15, rh: 70, cloud: 20, wind: 10, windDir: 270 },
+            { p: 850, z: 1600, t: 15, td: 10, rh: 70, cloud: 20, wind: 12, windDir: 280 },
+            { p: 700, z: 2500, t: 5, td: 0, rh: 70, cloud: 20, wind: 15, windDir: 290 },
+            { p: 600, z: 4000, t: -5, td: -10, rh: 70, cloud: 20, wind: 20, windDir: 300 },
+            { p: 500, z: 6000, t: -20, td: -30, rh: 70, cloud: 20, wind: 25, windDir: 310 },
+        ],
+    };
+    const profile = profileFromCrossPoint(point);
+    check('profile has five levels', profile.levels.length === 5, `${profile.levels.length}`);
+    near('profile uses AGL heights', profile.levels[0].z, 0, 1e-9, 'm');
+    near('profile surface pressure', profile.surfacePressure, 900, 1e-9, 'hPa');
+    check('profile wind components exist', Number.isFinite(profile.levels[0].u) && Number.isFinite(profile.levels[0].v));
+    const parcels = computeParcels(profile.levels);
+    check('three parcels computed', parcels.length === 3, `${parcels.length}`);
+    check(
+        'CAPE values are finite',
+        parcels.every(p => Number.isFinite(p.cape) && p.cape >= 0),
+    );
+    const motion = bunkersMotion(profile.levels);
+    check(
+        'Bunkers motion is finite',
+        !!motion && Number.isFinite(motion.rm.u) && Number.isFinite(motion.rm.v),
+    );
+    const view = fitHodographView(
+        [
+            { u: 0, v: 0 },
+            { u: 10, v: 5 },
+            { u: -5, v: 15 },
+        ],
+        170,
+    );
+    check('hodograph view scale is finite', Number.isFinite(view.scale) && view.scale > 0);
+}
+
+console.log('Skew-T ground filtering');
+{
+    const groundFiltered: CrossPoint = {
+        lat: 50,
+        lon: 0,
+        distanceKm: 0,
+        elevation: 1000,
+        validTs: 1,
+        levels: [
+            { p: 950, z: 800, t: 22, td: 17, rh: 70, cloud: 0, wind: 5, windDir: 270 },
+            { p: 900, z: 1000, t: 20, td: 15, rh: 70, cloud: 0, wind: 10, windDir: 270 },
+            { p: 800, z: 2000, t: 12, td: 7, rh: 70, cloud: 0, wind: 15, windDir: 280 },
+            { p: 700, z: 3500, t: 2, td: -3, rh: 70, cloud: 0, wind: 20, windDir: 290 },
+        ],
+    };
+    const filtered = profileFromCrossPoint(groundFiltered);
+    check('below-ground level is rejected', filtered.levels.length === 3, `${filtered.levels.length}`);
+    near('ground point is AGL 0', filtered.levels[0].z, 0, 1e-9, 'm');
+    check('ground point keeps the 900 hPa level', filtered.levels[0].p === 900, `${filtered.levels[0].p}`);
+
+    const allBelow: CrossPoint = {
+        ...groundFiltered,
+        levels: groundFiltered.levels.filter(l => l.z < 1000),
+    };
+    const empty = profileFromCrossPoint(allBelow);
+    check('all-below-ground profile is empty', empty.levels.length === 0);
+    check('no parcels from an empty profile', computeParcels(empty.levels).length === 0);
+}
+
+console.log('Fire-cloud 0 km table');
+{
+    const firePoint: CrossPoint = {
+        lat: 50,
+        lon: 0,
+        distanceKm: 0,
+        elevation: 0,
+        validTs: 1,
+        levels: [
+            { p: 1000, z: 100, t: 20, td: 15, rh: 70, cloud: 10, wind: 5, windDir: 270 },
+            { p: 900, z: 1000, t: 12, td: 8, rh: 70, cloud: 60, wind: 10, windDir: 270 },
+            { p: 800, z: 2000, t: 5, td: 0, rh: 70, cloud: 20, wind: 15, windDir: 280 },
+            { p: 700, z: 3500, t: -5, td: -10, rh: 70, cloud: 0, wind: 20, windDir: 290 },
+        ],
+    };
+    const fireSection = buildCrossSection(
+        { lat: 50, lon: 0 },
+        { lat: 50, lon: 10 },
+        [firePoint],
+        0,
+    );
+    const rows = cloudTableAtOrigin(fireSection);
+    check('0 km cloud table has rows', rows.length > 0, `${rows.length}`);
+    if (rows.length > 0) {
+        check('cloud type is classified', rows[0].genus.length > 0, rows[0].genus);
+        check('cloud uncertain fraction is valid', rows[0].unstableFraction !== null);
+    }
+    const clearPoint: CrossPoint = {
+        ...firePoint,
+        levels: firePoint.levels.map(level => ({ ...level, cloud: 0 })),
+    };
+    const clearSection = buildCrossSection(
+        { lat: 50, lon: 0 },
+        { lat: 50, lon: 10 },
+        [clearPoint],
+        0,
+    );
+    const fire = computeFireCloud(fireSection, rows, 0);
+    const clearFire = computeFireCloud(clearSection, rows, 0);
+    const noAerosol = computeFireCloud(clearSection, rows, 0, {
+        aod550: 0,
+        scaleHeightM: 2000,
+    });
+    const hazy = computeFireCloud(clearSection, rows, 0, {
+        aod550: 0.5,
+        scaleHeightM: 2000,
+    });
+    check('one glow per cloud layer', fire.glows.length === rows.length);
+    if (fire.glows.length > 0) {
+        check('five elevation rays per base', fire.glows[0].rays.length === 5);
+        check('primary glow has css color', fire.glows[0].primary.css.startsWith('rgb'));
+        check(
+            'cloudy ray accumulates cloud optical depth',
+            fire.glows[0].primary.tauCloud > 0,
+            `${fire.glows[0].primary.tauCloud.toFixed(2)}`,
+        );
+        check(
+            'clear-sky primary glow is not black',
+            clearFire.glows[0].primary.rgb.r +
+                clearFire.glows[0].primary.rgb.g +
+                clearFire.glows[0].primary.rgb.b >
+                0,
+            clearFire.glows[0].primary.css,
+        );
+        check('AOD 0 gives no aerosol optical depth', noAerosol.glows[0].primary.tauAerosol === 0);
+        check(
+            'AOD 0.5 gives positive aerosol optical depth',
+            hazy.glows[0].primary.tauAerosol > 0,
+            `${hazy.glows[0].primary.tauAerosol.toFixed(3)}`,
+        );
+        check(
+            'aerosol darkens the clear-sky glow',
+            hazy.glows[0].primary.rgb.r +
+                hazy.glows[0].primary.rgb.g +
+                hazy.glows[0].primary.rgb.b <
+                noAerosol.glows[0].primary.rgb.r +
+                    noAerosol.glows[0].primary.rgb.g +
+                    noAerosol.glows[0].primary.rgb.b,
+        );
+    }
+    near('ray height at 100 km is +x^2/2R', rayHeightM(10000, 0, 100), 10682.4, 1, 'm');
+    check(
+        'ray parabola opens upward',
+        rayHeightM(10000, 0, 200) > rayHeightM(10000, 0, 100),
+    );
+    const maxElevation = maxVertexElevationDeg(10000);
+    near(
+        'highest vertex x is sqrt(2Rh)',
+        rayVertexKm(maxElevation),
+        Math.sqrt((2 * 1.15 * 6_371_000 * 10000) / 1e6),
+        0.5,
+        'km',
+    );
+    near(
+        'highest vertex is at ground',
+        rayHeightM(10000, maxElevation, rayVertexKm(maxElevation)),
+        0,
+        1,
+        'm',
+    );
+    check('cloud extinction applies at 5 degrees local elevation', cloudExtinctionApplies(5));
+    near(
+        'local viewing angle uses 0 km ASL ground height',
+        localViewingAngleDeg(3000, 2000, 100),
+        0.573,
+        1e-3,
+        '°',
+    );
+    check(
+        'cloud extinction is skipped above 5 degrees local elevation',
+        !cloudExtinctionApplies(5.1),
+    );
+    near(
+        'zero-angle guide rises with Earth curvature',
+        viewHeightM(0, 0, 100),
+        784.9,
+        1,
+        'm',
+    );
+    near(
+        'guide starts from ASL ground height',
+        viewHeightM(2000, 0, 100),
+        viewHeightM(0, 0, 100) + 2000,
+        1,
+        'm',
+    );
+    check(
+        'positive viewing angle is above the curvature-only guide',
+        viewHeightM(0, 5, 100) > viewHeightM(0, 0, 100),
+    );
+    const noon = solarElevation(0, 0, new Date(Date.UTC(2024, 2, 20, 12, 0)));
+    check('equinox noon sun is high', noon > 80, `${noon.toFixed(1)}°`);
+    check('sunset ray vertex starts at x=0', Math.abs(rayVertexKm(0)) < 1e-9);
+    check(
+        'below-horizon ray vertex reaches horizon at -2.3 degrees',
+        rayVertexKm(-2.3) > 250 && rayVertexKm(-2.3) < 300,
+        `${rayVertexKm(-2.3).toFixed(0)} km`,
+    );
+    const h = rows[0]?.baseZ ?? 1000;
+    near(
+        'horizon distance is sqrt(2Rh)',
+        horizonDistanceKm(h),
+        Math.sqrt((2 * 1.15 * 6_371_000 * h) / 1e6),
+        1e-9,
+        'km',
+    );
+    const eMax = maxVertexElevationDeg(h);
+    check('max vertex elevation is small and negative', eMax < 0 && eMax > -10, `${eMax.toFixed(2)}°`);
+    const sunset = computeSunEvents(50, 0, new Date(2024, 5, 21)).sunset;
+    const seriesTimes = sunset
+        ? [sunset.time.getTime() - 10 * 60_000, sunset.time.getTime() - 5 * 60_000]
+        : [];
+    const series = computeGlowSeries(clearSection, h, seriesTimes);
+    check('glow series has sunset samples', series.length >= 1, `${series.length}`);
+    const afterSunsetTimes = sunset
+        ? [sunset.time.getTime() + 5 * 60_000, sunset.time.getTime() + 10 * 60_000]
+        : [];
+    const belowHorizon = computeGlowSeries(clearSection, h, afterSunsetTimes);
+    check(
+        'fire-cloud glow uses below-horizon sun',
+        belowHorizon.length > 0 && belowHorizon.every(ray => ray.elevation < 0),
+        belowHorizon.map(ray => ray.elevation.toFixed(1)).join(', '),
+    );
+    check(
+        'blocked rays stop at the terrain edge',
+        belowHorizon.every(ray => ray.points.every(point => point.z >= -1e-6)),
+    );
+    check(
+        'glow series colors are not black',
+        series.every(ray => ray.css !== 'rgb(0,0,0)'),
+    );
+    check(
+        'glow series uses adaptive brightness',
+        series.length > 1 &&
+            new Set(series.map(ray => ray.css)).size > 1,
+    );
+    check(
+        'glow ray carries a 31-band spectrum',
+        series.length > 0 && series[0].spectrum.length === 31,
+    );
+    check(
+        'all series rays start at the selected cloud base',
+        series.every(
+            ray =>
+                ray.points.length > 0 &&
+                Math.abs(ray.points[0].x) < 1e-9 &&
+                Math.abs(ray.points[0].z - h) < 1e-6,
+        ),
+    );
+    const palette = buildFirePalette(SOLAR_SPECTRUM);
+    check('fire palette has 100 cells', palette.cells.length === 100, `${palette.cells.length}`);
+    check(
+        'palette has valid hex colors',
+        palette.cells.every(cell => /^#[0-9A-F]{6}$/.test(cell.hex)),
+    );
+    check(
+        'palette cells carry spectra for inspection',
+        palette.cells.every(cell => cell.spectrum.length === 31),
+    );
+    check(
+        'palette sun and sky fractions are oriented correctly',
+        palette.cells[0].skyMix === 0 && palette.cells[19].skyMix === 1,
+        `${palette.cells[0].skyMix} / ${palette.cells[19].skyMix}`,
+    );
+    check(
+        'palette mix is sigmoid rather than linear',
+        palette.cells[5].skyMix < 5 / 19 &&
+            palette.cells[15].skyMix > 15 / 19,
+        `${palette.cells[5].skyMix.toFixed(3)} / ${palette.cells[15].skyMix.toFixed(3)}`,
+    );
+    const redSun = WAVELENGTHS.map((_, i) => (i < 8 ? 1 : 0));
+    const blueSun = WAVELENGTHS.map((_, i) => (i > 22 ? 1 : 0));
+    const redPalette = buildFirePalette(redSun, -0.3, { aod550: 0.1, scaleHeightM: 2000 });
+    const bluePalette = buildFirePalette(blueSun, -0.3, { aod550: 0.1, scaleHeightM: 2000 });
+    check(
+        'palette left corner uses the supplied spectrum',
+        redPalette.cells[0].hex !== bluePalette.cells[0].hex,
+        `${redPalette.cells[0].hex} / ${bluePalette.cells[0].hex}`,
+    );
+    check(
+        'palette sun and sky corners differ',
+        palette.cells[0].hex !== palette.cells[19].hex,
+        `${palette.cells[0].hex} vs ${palette.cells[19].hex}`,
+    );
+    const lowSunForBottom = buildFirePalette(
+        transmittedSolarSpectrum(-0.3, { aod550: 0.1, scaleHeightM: 2000 }),
+        -0.3,
+        { aod550: 0.1, scaleHeightM: 2000 },
+    );
+    const luma = (rgb: { r: number; g: number; b: number }) =>
+        0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
+    check(
+        'palette bottom row is dimmer at sunset',
+        luma(lowSunForBottom.cells[80].rgb) <
+            luma(lowSunForBottom.cells[0].rgb),
+        `${luma(lowSunForBottom.cells[0].rgb).toFixed(1)} → ${luma(
+            lowSunForBottom.cells[80].rgb,
+        ).toFixed(1)}`,
+    );
+    const skyAerosol = { aod550: 0.1, scaleHeightM: 2000 };
+    const lowSkyModel = buildSkySpectrum(5, skyAerosol);
+    const highSkyModel = buildSkySpectrum(60, skyAerosol);
+    const skyEnergy = (model: typeof lowSkyModel) =>
+        model.spectrum.reduce((sum, value) => sum + value, 0);
+    check(
+        'sky model has 31 wavelengths',
+        lowSkyModel.spectrum.length === 31,
+        `${lowSkyModel.spectrum.length}`,
+    );
+    check(
+        'sky radiance falls with lower sun',
+        skyEnergy(lowSkyModel) < skyEnergy(highSkyModel),
+        `${skyEnergy(lowSkyModel).toFixed(4)} vs ${skyEnergy(highSkyModel).toFixed(4)}`,
+    );
+    check(
+        'sub-horizon sky is darker than the horizon',
+        skyEnergy(buildSkySpectrum(-3, skyAerosol)) <
+            skyEnergy(buildSkySpectrum(1, skyAerosol)),
+    );
+    const sunLinear = spectrumToLinearRgb(SOLAR_SPECTRUM);
+    const sunY = luminanceOfLinear(sunLinear);
+    const adaptiveFull = adaptiveToneMap(sunLinear, sunY);
+    const adaptiveQuarter = adaptiveToneMap(
+        { r: sunLinear.r * 0.25, g: sunLinear.g * 0.25, b: sunLinear.b * 0.25 },
+        sunY,
+    );
+    check(
+        'adaptive exposure preserves a dim spectrum',
+        adaptiveQuarter.r + adaptiveQuarter.g + adaptiveQuarter.b > 0,
+    );
+    check(
+        'adaptive exposure is not fixed brightness',
+        adaptiveQuarter.r + adaptiveQuarter.g + adaptiveQuarter.b <
+            adaptiveFull.r + adaptiveFull.g + adaptiveFull.b,
+    );
+    check(
+        'multiple-scattering boost is active',
+        highSkyModel.multipleFactor > 1,
+        `${highSkyModel.multipleFactor.toFixed(3)}`,
+    );
+    const lowSky = buildFirePalette(SOLAR_SPECTRUM, 5, skyAerosol);
+    const highSky = buildFirePalette(SOLAR_SPECTRUM, 60, skyAerosol);
+    check(
+        'palette sky share is bounded',
+        lowSky.skyLevel >= 0 &&
+            lowSky.skyLevel <= 1 &&
+            highSky.skyLevel >= 0 &&
+            highSky.skyLevel <= 1,
+        `${(lowSky.skyLevel * 100).toFixed(1)}% / ${(highSky.skyLevel * 100).toFixed(1)}%`,
+    );
+    const skySum = (paletteLike: typeof lowSky) => {
+        const rgb = paletteLike.cells[19].rgb;
+        return rgb.r + rgb.g + rgb.b;
+    };
+    const lowSunPalette = buildFirePalette(
+        transmittedSolarSpectrum(-0.3, skyAerosol),
+        -0.3,
+        skyAerosol,
+    );
+    const blockPalette = buildFirePalette(
+        series[0].spectrum,
+        series[0].elevation,
+        skyAerosol,
+    );
+    check(
+        'GLOW block color matches palette sun corner',
+        blockPalette.cells[0].css === series[0].css,
+        `${blockPalette.cells[0].css} vs ${series[0].css}`,
+    );
+    const tuneBase = buildFirePalette(transmittedSolarSpectrum(-3, skyAerosol), -3, skyAerosol);
+    const tuneLowExposure = buildFirePalette(transmittedSolarSpectrum(-3, skyAerosol), -3, skyAerosol, {
+        exposureGain: 0.02,
+        skyGain: 0.12,
+        hazeDesaturation: 0.78,
+        hazeDim: 0.55,
+        cityWeight: 0.004,
+        saturation: 1,
+    });
+    check(
+        'lower render exposure is darker',
+        tuneLowExposure.cells[0].rgb.r +
+            tuneLowExposure.cells[0].rgb.g +
+            tuneLowExposure.cells[0].rgb.b <
+            tuneBase.cells[0].rgb.r + tuneBase.cells[0].rgb.g + tuneBase.cells[0].rgb.b,
+    );
+    const tuneLowSky = buildFirePalette(transmittedSolarSpectrum(-3, skyAerosol), -3, skyAerosol, {
+        exposureGain: 0.1,
+        skyGain: 0,
+        hazeDesaturation: 0.78,
+        hazeDim: 0.55,
+        cityWeight: 0.004,
+        saturation: 1,
+    });
+    check(
+        'lower sky gain darkens the sky corner',
+        tuneLowSky.cells[19].rgb.r +
+            tuneLowSky.cells[19].rgb.g +
+            tuneLowSky.cells[19].rgb.b <
+            tuneBase.cells[19].rgb.r + tuneBase.cells[19].rgb.g + tuneBase.cells[19].rgb.b,
+    );
+    const lowSunRgb = lowSunPalette.cells[0].rgb;
+    const lowSkyRgb = lowSunPalette.cells[19].rgb;
+    check(
+        'low-sun palette sun is orange',
+        lowSunRgb.r > lowSunRgb.g && lowSunRgb.g > lowSunRgb.b,
+        lowSunPalette.cells[0].hex,
+    );
+    check(
+        'low-sun palette sky is blue',
+        lowSkyRgb.b > lowSkyRgb.r,
+        lowSunPalette.cells[19].hex,
+    );
+    const highRgb = highSky.cells[19].rgb;
+    check('high-sun sky corner is blue', highRgb.b > highRgb.r, highSky.cells[19].hex);
+    check(
+        'palette sun corner is warm at low sun',
+        lowSunPalette.cells[0].rgb.r > lowSunPalette.cells[0].rgb.b,
+        lowSunPalette.cells[0].hex,
+    );
+    check(
+        '50/50 spectral mix is not pure white',
+        highSky.cells[10].rgb.b > highSky.cells[10].rgb.r &&
+            highSky.cells[10].hex !== highSky.cells[0].hex &&
+            highSky.cells[10].hex !== highSky.cells[19].hex,
+        highSky.cells[10].hex,
+    );
+    check(
+        'low-sun palette sky corner is darker',
+        skySum(lowSky) < skySum(highSky),
+        `${skySum(lowSky)} vs ${skySum(highSky)}`,
+    );
+    const night = spectrumToRgb(new Array(31).fill(0));
+    check('no-light sun spectrum is black', night.r + night.g + night.b === 0, rgbToHex(night));
+    const cityPalette = buildFirePalette(new Array(31).fill(0), 5, skyAerosol);
+    check(
+        'palette left is black when the supplied spectrum is black',
+        cityPalette.cells[0].hex === '#000000',
+        cityPalette.cells[0].hex,
+    );
+    const blackSunEarly = buildFirePalette(new Array(31).fill(0), -0.1, skyAerosol);
+    const blackSunLate = buildFirePalette(new Array(31).fill(0), -0.65, skyAerosol);
+    check(
+        'sky corner does not self-normalize to a constant',
+        blackSunEarly.cells[19].hex !== blackSunLate.cells[19].hex,
+        `${blackSunEarly.cells[19].hex} vs ${blackSunLate.cells[19].hex}`,
+    );
+    check(
+        'palette haze row still has its own city-light floor',
+        cityPalette.cells[80].hex !== '#000000',
+        cityPalette.cells[80].hex,
+    );
+}
+
+console.log('Cloud stability margin');
+{
+    const lvl = (z: number, p: number, t: number) => ({
+        z,
+        p,
+        t,
+        td: t - 5,
+        rh: 60,
+        cloud: 40,
+        wind: 10,
+        windDir: 270,
+    });
+    const stableLevels = [lvl(0, 1000, 20), lvl(1000, 900, 17), lvl(2000, 800, 9)];
+    const stable = stabilityMarginKPerKm(stableLevels, 500);
+    const unstable = stabilityMarginKPerKm(stableLevels, 1500);
+    check('stable lapse has positive margin', stable !== null && stable > 0, String(stable));
+    check('steep lapse has negative margin', unstable !== null && unstable < 0, String(unstable));
+    check(
+        'stable cell overlay is transparent',
+        stabilityOverlayColor(1.5) === 'rgba(255,140,40,0.000)',
+        stabilityOverlayColor(1.5),
+    );
+    check(
+        'neutral cell overlay is orange',
+        stabilityOverlayColor(0) === 'rgba(255,140,40,0.550)',
+        stabilityOverlayColor(0),
+    );
+    check(
+        'overlay alpha is scaled by cloud cover',
+        stabilityOverlayColor(0, 50) === 'rgba(255,140,40,0.275)',
+        stabilityOverlayColor(0, 50),
+    );
+    check(
+        'zero cloud has no stability overlay',
+        stabilityOverlayColor(0, 0) === 'rgba(255,140,40,0.000)',
+        stabilityOverlayColor(0, 0),
+    );
+}
+
+console.log('Sun events');
+{
+    const equinox = computeSunEvents(0, 0, new Date(2024, 2, 20));
+    check('equinox sunrise exists', !!equinox.sunrise);
+    check('equinox sunset exists', !!equinox.sunset);
+    if (equinox.sunrise) {
+        near('equinox sunrise hour UTC', equinox.sunrise.time.getUTCHours(), 6, 1);
+        near('equinox sunrise azimuth', equinox.sunrise.azimuth, 90, 5, '°');
+    }
+    if (equinox.sunset) {
+        near('equinox sunset hour UTC', equinox.sunset.time.getUTCHours(), 18, 1);
+        near('equinox sunset azimuth', equinox.sunset.azimuth, 270, 5, '°');
+    }
+
+    const northSummer = computeSunEvents(50, 0, new Date(2024, 5, 21));
+    check('midlatitude summer has events', !!northSummer.sunrise && !!northSummer.sunset);
+    if (northSummer.sunrise && northSummer.sunset) {
+        check(
+            'summer sunrise is northeast',
+            northSummer.sunrise.azimuth > 20 && northSummer.sunrise.azimuth < 90,
+            `${northSummer.sunrise.azimuth.toFixed(0)}°`,
+        );
+        check(
+            'summer sunset is northwest',
+            northSummer.sunset.azimuth > 270 && northSummer.sunset.azimuth < 340,
+            `${northSummer.sunset.azimuth.toFixed(0)}°`,
+        );
+    }
+
+    check(
+        '16:31 rounds to 17:00',
+        (() => {
+            const d = roundToLocalHour(new Date(2024, 0, 1, 16, 31));
+            return d.getHours() === 17 && d.getMinutes() === 0;
+        })(),
+    );
+    check(
+        '16:29 rounds to 16:00',
+        (() => {
+            const d = roundToLocalHour(new Date(2024, 0, 1, 16, 29));
+            return d.getHours() === 16 && d.getMinutes() === 0;
+        })(),
+    );
+    check(
+        '16:30 rounds up',
+        roundToLocalHour(new Date(2024, 0, 1, 16, 30)).getHours() === 17,
+    );
+
+    const polarDay = computeSunEvents(80, 0, new Date(2024, 5, 21));
+    const polarNight = computeSunEvents(80, 0, new Date(2024, 11, 21));
+    check('polar day has no sunrise/sunset', polarDay.polar === 'day');
+    check('polar night has no sunrise/sunset', polarNight.polar === 'night');
+}
+
+console.log('Cloud bands');
+{
+    const mk = (z: number, cloud: number) => ({
+        p: 1000 - z / 10,
+        z,
+        t: 10,
+        td: 5,
+        rh: 60,
+        cloud,
+        wind: 5,
+        windDir: 270,
+    });
+    const bands = detectCloudBands([
+        mk(0, 0),
+        mk(1000, 60),
+        mk(2000, 10),
+        mk(3000, 80),
+        mk(4000, 0),
+    ]);
+    check('two cloud bands detected', bands.length === 2, `${bands.length}`);
+    if (bands.length === 2) {
+        near('first band base', bands[0].lowZ, 500, 30, 'm');
+        near('first band top', bands[0].highZ, 1600, 30, 'm');
+        near('second band peak', bands[1].peakZ, 3000, 30, 'm');
+        check('bands are ordered', bands[0].lowZ < bands[1].lowZ);
+    }
+    check(
+        'clear profile has no bands',
+        detectCloudBands([mk(0, 0), mk(1000, 0), mk(2000, 0)]).length === 0,
+    );
+    const topBoundary = detectCloudBands([mk(0, 10), mk(1000, 30), mk(2000, 60)]);
+    check('boundary maximum at the top is detected', topBoundary.length === 1, `${topBoundary.length}`);
+    check('top boundary band reaches the top', topBoundary[0]?.highZ === 2000);
+    const bottomBoundary = detectCloudBands([mk(0, 60), mk(1000, 30), mk(2000, 10)]);
+    check(
+        'boundary maximum at the bottom is detected',
+        bottomBoundary.length === 1,
+        `${bottomBoundary.length}`,
+    );
+    check('bottom boundary band reaches the bottom', bottomBoundary[0]?.lowZ === 0);
+    const flat = detectCloudBands([mk(0, 50), mk(1000, 50), mk(2000, 50)]);
+    check('flat boundary-to-boundary cloud is one band', flat.length === 1, `${flat.length}`);
+}
+
+console.log('Hover helpers');
+{
+    const points = [
+        { lat: 50, lon: 0, distanceKm: 0, elevation: 0 },
+        { lat: 51, lon: 2, distanceKm: 100, elevation: 1000 },
+    ];
+    const mid = positionAtDistance(points, 50);
+    check('hover position midpoint', !!mid && Math.abs(mid.lat - 50.5) < 1e-9 && Math.abs(mid.lon - 1) < 1e-9);
+    near('hover elevation midpoint', elevationAtDistance(points, 50) ?? NaN, 500, 1e-9, 'm');
+    const clamped = positionAtDistance(points, -10);
+    check('hover position below start clamps', !!clamped && clamped.lat === 50 && clamped.lon === 0);
+}
+
+console.log('Misc');
+{
+    check('nearest index', nearestIndex([100, 200, 300], 190) === 1);
+    check('temperature colors differ', temperatureColor(20) !== temperatureColor(-40));
+    check('calm barb is a calm marker', buildBarb(0, 0, 270, 0).calm);
+    check('10 m/s barb has geometry', buildBarb(0, 0, 270, 10).d.length > 0);
+    check('RH 0 stop', humidityColor(0) === '#c8a24a', humidityColor(0));
+    check('RH 40 stop', humidityColor(40) === '#fdfdfb', humidityColor(40));
+    check('RH 80 stop', humidityColor(80) === '#79c8e0', humidityColor(80));
+    check('RH 105 stop', humidityColor(105) === '#c0504d', humidityColor(105));
+    check('RH above 105 clamps', humidityColor(120) === '#c0504d', humidityColor(120));
+}
+
+console.log(`\n${failed === 0 ? 'All' : failed} ${passed + failed} checks; ${passed} passed, ${failed} failed.`);
+process.exit(failed === 0 ? 0 : 1);

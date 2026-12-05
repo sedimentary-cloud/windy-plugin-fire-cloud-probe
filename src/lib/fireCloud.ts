@@ -1,0 +1,380 @@
+/**
+ * Simplified fire-cloud ("火烧云") spectral ray tracer.
+ *
+ * Independent of the general cross-section/UI code. It traces a family of
+ * parabolic rays from each 0 km cloud base through the cross-section field,
+ * accumulates wavelength-dependent Rayleigh + cloud optical depth, applies
+ * terrain occlusion, and converts the surviving spectrum with CIE XYZ -> sRGB.
+ *
+ * This is deliberately a qualitative model, not radiative transfer.
+ */
+
+import { elevationAtDistance, fieldValueAt, type CrossSection } from './crossSection';
+import type { CloudTableRow } from './cloudTable';
+import { solarElevation } from './sun';
+
+export const WAVELENGTHS = Array.from({ length: 31 }, (_, i) => 400 + i * 10);
+
+export interface RGB {
+    r: number;
+    g: number;
+    b: number;
+}
+
+export interface FireRay {
+    /** Selected solar-elevation sweep time, ms; null for an ad-hoc ray. */
+    time: number | null;
+    elevation: number;
+    blocked: boolean;
+    /** Polyline in section coordinates: x km from origin, z m MSL. */
+    points: Array<{ x: number; z: number }>;
+    rgb: RGB;
+    css: string;
+    spectrum: number[];
+    tauCloud: number;
+    tauAtm: number;
+    tauAerosol: number; // 550 nm
+}
+
+export interface AerosolOptions {
+    /** Total vertical aerosol optical depth at 550 nm. */
+    aod550: number;
+    /** Exponential scale height of the aerosol layer, m. */
+    scaleHeightM: number;
+}
+
+export const DEFAULT_AEROSOL: AerosolOptions = {
+    aod550: 0.1,
+    scaleHeightM: 2000,
+};
+
+export interface CloudGlow {
+    rowIndex: number;
+    baseZ: number; // m MSL
+    rays: FireRay[];
+    primary: FireRay;
+    css: string;
+}
+
+export interface FireCloudResult {
+    currentElevation: number;
+    glows: CloudGlow[];
+}
+
+const CLOUD_GAIN = 1.0; // optical depth per km at 100 % cloud
+const EARTH_RADIUS_M = 6_371_000;
+// Slight increase of the Earth radius accounts for atmospheric refraction.
+const EFFECTIVE_RADIUS_FACTOR = 1.15;
+export const EFFECTIVE_RADIUS_M = EARTH_RADIUS_M * EFFECTIVE_RADIUS_FACTOR;
+const HEIGHT_SCALE = 8500; // m
+const RAYLEIGH_VERTICAL = 0.1; // optical depth at 550 nm, vertical
+const RAYLEIGH_EXP = 4.08;
+const AEROSOL_EXP = 1.2;
+export const CLOUD_EXTINCTION_MAX_ELEVATION_DEG = 5;
+const STEP_KM = 10; // extinction-path sampling
+
+const blackbody = (lambdaNm: number): number => {
+    const lambda = lambdaNm * 1e-9;
+    const c2 = 1.4388e-2; // m K
+    return 1 / (Math.pow(lambda, 5) * (Math.exp(c2 / (lambda * 5778)) - 1));
+};
+
+export const SOLAR_SPECTRUM = (() => {
+    const raw = WAVELENGTHS.map(blackbody);
+    const max = Math.max(...raw);
+    return raw.map(v => v / max);
+})();
+
+/** Very dim sodium/street-light fallback used only when a ray has no light. */
+export const CITY_LIGHT_SPECTRUM = (() => {
+    const raw = WAVELENGTHS.map(
+        lambda =>
+            Math.exp(-0.5 * Math.pow((lambda - 589) / 5, 2)) +
+            0.25 * Math.exp(-0.5 * Math.pow((lambda - 610) / 9, 2)),
+    );
+    const max = Math.max(...raw);
+    return raw.map(v => (v / max) * 0.15);
+})();
+
+const gaussian = (x: number, mu: number, s1: number, s2: number): number => {
+    const s = x < mu ? s1 : s2;
+    const t = (x - mu) / s;
+    return Math.exp(-0.5 * t * t);
+};
+
+/** Wyman et al. multi-lobe approximation of CIE 1931 2-degree CMFs. */
+const cmf = (lambda: number): [number, number, number] => {
+    const x =
+        1.056 * gaussian(lambda, 599.8, 37.9, 31.0) +
+        0.362 * gaussian(lambda, 442.0, 16.0, 26.7) -
+        0.065 * gaussian(lambda, 501.1, 20.4, 26.2);
+    const y =
+        0.821 * gaussian(lambda, 568.8, 46.9, 40.5) +
+        0.286 * gaussian(lambda, 530.9, 16.3, 31.1);
+    const z =
+        1.217 * gaussian(lambda, 437.0, 11.8, 36.0) +
+        0.681 * gaussian(lambda, 459.0, 26.0, 13.8);
+    return [x, y, z];
+};
+
+export interface LinearRGB {
+    r: number;
+    g: number;
+    b: number;
+}
+
+/** CIE XYZ -> linear sRGB, without normalizing or gamma. */
+export const spectrumToLinearRgb = (spectrum: number[]): LinearRGB => {
+    let X = 0;
+    let Y = 0;
+    let Z = 0;
+    for (let i = 0; i < WAVELENGTHS.length; i++) {
+        const [x, y, z] = cmf(WAVELENGTHS[i]);
+        X += spectrum[i] * x;
+        Y += spectrum[i] * y;
+        Z += spectrum[i] * z;
+    }
+    return {
+        r: 3.2406 * X - 1.5372 * Y - 0.4986 * Z,
+        g: -0.9689 * X + 1.8758 * Y + 0.0415 * Z,
+        b: 0.0557 * X - 0.204 * Y + 1.057 * Z,
+    };
+};
+
+/** Gamma/clamp a linear RGB value with a shared exposure. */
+export const linearRgbToSrgb = (linear: LinearRGB, exposure = 1): RGB => {
+    const gamma = (v: number) => {
+        const c = Math.max(0, Math.min(1, v * exposure));
+        return Math.round(255 * Math.pow(c, 1 / 2.2));
+    };
+    return {
+        r: gamma(linear.r),
+        g: gamma(linear.g),
+        b: gamma(linear.b),
+    };
+};
+
+export const spectrumToRgb = (spectrum: number[]): RGB => {
+    const total = spectrum.reduce((sum, v) => sum + Math.max(0, v), 0);
+    // Direct sunlight must be allowed to go truly black. City lights are a
+    // palette-only addition, not a floor for the physical sun spectrum.
+    if (total <= 1e-9) return { r: 0, g: 0, b: 0 };
+    const linear = spectrumToLinearRgb(spectrum);
+    const max = Math.max(linear.r, linear.g, linear.b, 1e-9);
+    return linearRgbToSrgb(linear, 1 / max);
+};
+
+export const luminanceOfLinearRgb = (rgb: RGB): number =>
+    0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
+
+/** Adaptive absolute exposure for one spectrum within a shared reference. */
+export const adaptiveSpectrumToRgb = (
+    spectrum: number[],
+    referenceLuminance: number,
+    exposureGain: number,
+): RGB => {
+    const linear = spectrumToLinearRgb(spectrum);
+    const luminance = Math.max(0, luminanceOfLinearRgb(linear));
+    if (!(luminance > 1e-12) || !(referenceLuminance > 1e-12)) {
+        return { r: 0, g: 0, b: 0 };
+    }
+    const gained = {
+        r: linear.r * (exposureGain / referenceLuminance),
+        g: linear.g * (exposureGain / referenceLuminance),
+        b: linear.b * (exposureGain / referenceLuminance),
+    };
+    const gainedLuminance = Math.max(0, luminanceOfLinearRgb(gained));
+    if (!(gainedLuminance > 1e-12)) return { r: 0, g: 0, b: 0 };
+    const ratio = Math.sqrt(gainedLuminance) / gainedLuminance;
+    return linearRgbToSrgb(
+        {
+            r: gained.r * ratio,
+            g: gained.g * ratio,
+            b: gained.b * ratio,
+        },
+        1,
+    );
+};
+
+export const rgbToHex = (rgb: RGB): string =>
+    `#${[rgb.r, rgb.g, rgb.b]
+        .map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase()}`;
+
+export const rgbCss = (rgb: RGB): string => `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+
+/**
+ * Clouds seen above 5° local elevation are excluded from the fire-ray
+ * cloud-extinction integral for robustness.
+ */
+export const cloudExtinctionApplies = (localElevationDeg: number): boolean =>
+    localElevationDeg <= CLOUD_EXTINCTION_MAX_ELEVATION_DEG;
+
+/** Local viewing angle from the 0 km ground point, accounting for ASL. */
+export const localViewingAngleDeg = (
+    heightM: number,
+    groundM: number,
+    xKm: number,
+): number => {
+    const dxM = Math.max(1e-6, xKm * 1000);
+    return (Math.atan2(heightM - groundM, dxM) * 180) / Math.PI;
+};
+
+/**
+ * Upward-opening parabola through the cloud base:
+ * z = h + tan(elev)*x + x^2/(2R_eff).
+ *
+ * For the below-horizon elevations used by fire clouds (elev < 0), the vertex
+ * is at positive x: x_v = -R_eff*tan(elev). At elev=0 it is x=0.
+ */
+export const rayHeightM = (baseZ: number, elevation: number, xKm: number): number => {
+    const xM = xKm * 1000;
+    const slope = Math.tan((elevation * Math.PI) / 180);
+    return baseZ + slope * xM + (xM * xM) / (2 * EFFECTIVE_RADIUS_M);
+};
+
+/** Vertex x of this family, in km: -R_eff * tan(elevation). */
+export const rayVertexKm = (elevation: number): number =>
+    (-EFFECTIVE_RADIUS_M * Math.tan((elevation * Math.PI) / 180)) / 1000;
+
+export const horizonDistanceKm = (baseZ: number): number =>
+    Math.sqrt((2 * EFFECTIVE_RADIUS_M * Math.max(0, baseZ)) / 1e6);
+
+export const maxVertexElevationDeg = (baseZ: number): number =>
+    (-Math.atan((horizonDistanceKm(baseZ) * 1000) / EFFECTIVE_RADIUS_M) * 180) / Math.PI;
+
+const traceRay = (
+    section: CrossSection,
+    baseZ: number,
+    elevation: number,
+    aerosol: AerosolOptions = DEFAULT_AEROSOL,
+): FireRay => {
+    const points: Array<{ x: number; z: number }> = [];
+    const groundZ = elevationAtDistance(section.points, 0) ?? 0;
+    let airmass = 0;
+    let aerosolAirmass = 0;
+    let tauCloud = 0;
+    let blocked = false;
+    let prev: { x: number; z: number } | null = null;
+    let exit = false;
+
+    // Do not clamp every ray to the shortest horizon. Each parabola is
+    // sampled until its own terrain hit, top exit, or the section edge.
+    for (let x = 0; x <= section.totalKm + 1e-6; x += STEP_KM) {
+        const z = rayHeightM(baseZ, elevation, x);
+        if (z > section.maxHeightM) {
+            exit = true;
+            break;
+        }
+        const terrain = elevationAtDistance(section.points, x) ?? 0;
+        if (z < terrain) {
+            // Do not append the underground point: the ray should stop at
+            // the terrain edge, not draw a segment through the ground.
+            blocked = true;
+            break;
+        }
+        points.push({ x, z });
+        if (prev) {
+            const dx = x - prev.x;
+            const dxM = dx * 1000;
+            const dzM = z - prev.z;
+            const dsM = Math.hypot(dxM, dzM);
+            const dsKm = dsM / 1000;
+            const density = Math.exp(-Math.max(0, z) / HEIGHT_SCALE);
+            // HEIGHT_SCALE is metres: convert the path length too.
+            airmass += (density * dsM) / HEIGHT_SCALE;
+            // Aerosol starts at ASL=0, not at the cloud base.
+            const aerosolScale = Math.max(100, aerosol.scaleHeightM);
+            aerosolAirmass +=
+                (Math.exp(-Math.max(0, z) / aerosolScale) * dsM) / aerosolScale;
+            const localElevationDeg = localViewingAngleDeg(z, groundZ, x);
+            const cloud = fieldValueAt(section, 'cloud', x, z);
+            if (cloud !== null && cloudExtinctionApplies(localElevationDeg)) {
+                tauCloud += (cloud / 100) * dsKm * CLOUD_GAIN;
+            }
+        }
+        prev = { x, z };
+    }
+
+    const tauAtm = RAYLEIGH_VERTICAL * airmass;
+    const tauAerosol = Math.max(0, aerosol.aod550) * aerosolAirmass;
+    const spectrum = WAVELENGTHS.map((lambda, i) => {
+        if (blocked) return 0;
+        const tau =
+            tauAtm * Math.pow(lambda / 550, -RAYLEIGH_EXP) +
+            tauAerosol * Math.pow(lambda / 550, -AEROSOL_EXP) +
+            tauCloud;
+        return SOLAR_SPECTRUM[i] * Math.exp(-tau);
+    });
+    const rgb = spectrumToRgb(spectrum);
+    return {
+        time: null,
+        elevation,
+        blocked: blocked && !exit,
+        points,
+        rgb,
+        css: rgbCss(rgb),
+        spectrum,
+        tauCloud,
+        tauAtm,
+        tauAerosol,
+    };
+};
+
+export const computeGlowSeries = (
+    section: CrossSection,
+    baseZ: number,
+    times: number[],
+    aerosol: AerosolOptions = DEFAULT_AEROSOL,
+    exposureGain = 3.5,
+): FireRay[] => {
+    const origin = section.points.find(p => p.distanceKm <= 1);
+    if (!origin) return [];
+    const rays = times
+        .map(time => {
+            const elevation = solarElevation(
+                origin.lat,
+                origin.lon,
+                new Date(time),
+            );
+            return { ...traceRay(section, baseZ, elevation, aerosol), time };
+        })
+        .filter(ray => ray.elevation >= -8)
+        .sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
+    // Match the palette's stable solar reference and per-spectrum reference,
+    // so a GLOW block has the same left-edge color as its palette.
+    const solarReference = Math.max(
+        1e-9,
+        luminanceOfLinearRgb(spectrumToLinearRgb(SOLAR_SPECTRUM)),
+    );
+    return rays.map(ray => {
+        const rayLuminance = Math.max(
+            0,
+            luminanceOfLinearRgb(spectrumToLinearRgb(ray.spectrum)),
+        );
+        const reference = Math.max(solarReference, rayLuminance);
+        const rgb = adaptiveSpectrumToRgb(ray.spectrum, reference, exposureGain);
+        return { ...ray, rgb, css: rgbCss(rgb) };
+    });
+};
+
+export const computeFireCloud = (
+    section: CrossSection,
+    rows: CloudTableRow[],
+    currentElevation: number,
+    aerosol: AerosolOptions = DEFAULT_AEROSOL,
+): FireCloudResult => {
+    const origin = section.points.find(p => p.distanceKm <= 1);
+    if (!origin) return { currentElevation, glows: [] };
+    const elevations = [-4, -2, 0, 2, 4].map(d =>
+        Math.max(-10, Math.min(80, currentElevation + d)),
+    );
+    const glows: CloudGlow[] = rows.map((row, rowIndex) => {
+        const baseZ = row.baseZ + origin.elevation;
+        const rays = elevations.map(e => traceRay(section, baseZ, e, aerosol));
+        const primary = rays[2];
+        return { rowIndex, baseZ, rays, primary, css: primary.css };
+    });
+    return { currentElevation, glows };
+};

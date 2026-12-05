@@ -1,0 +1,8 @@
+node_modules
+dist/
+build-test/
+*.log
+.DS_Store
+plugin.tar
+
+.ssh/
