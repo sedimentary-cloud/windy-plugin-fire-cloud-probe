@@ -68,6 +68,21 @@ import {
 } from '../src/lib/thermo';
 import { fitHodographView } from '../src/lib/hodograph';
 import { valueAtZ } from '../src/lib/vertical';
+import { buildCrossPoint } from '../src/lib/crossPoint';
+import {
+    pickSoundingPayload,
+    type SoundingPayloadLike,
+} from '../src/lib/soundingPayload';
+import { SectionCache } from '../src/windy/sectionCache';
+import { SectionLoader } from '../src/windy/sectionLoader';
+import { resolveCalendar, selectCalendar } from '../src/windy/calendar';
+import {
+    captureLogger,
+    deferred,
+    makeLinePoints,
+    makeSectionRequest,
+    makeSoundingPayload,
+} from './test/windyFixture';
 import { buildRenderGolden, buildRenderSnapshot } from './test/renderFixture';
 
 let passed = 0;
@@ -1001,6 +1016,132 @@ console.log('Misc');
     check('RH above 105 clamps', humidityColor(120) === '#c0504d', humidityColor(120));
 }
 
+console.log('Payload unwrapping');
+{
+    const ts = 1_700_000_000_000;
+    const payload = makeSoundingPayload(ts);
+    check(
+        'payload unwraps a data wrapper',
+        pickSoundingPayload({ data: payload }) === payload,
+    );
+    check(
+        'payload unwraps a nested data wrapper',
+        pickSoundingPayload({ data: { data: payload } }) === payload,
+    );
+    check(
+        'payload falls back to a header-only object',
+        pickSoundingPayload({ data: { header: { elevation: 12 } } })?.header?.elevation === 12,
+    );
+}
+console.log('Cross-point builder and section cache');
+{
+    const ts = 1_700_000_000_000;
+    const point = makeLinePoints(1)[0];
+    const payload = makeSoundingPayload(ts, 120);
+    const crossPoint = buildCrossPoint(point, payload, ts);
+    check(
+        'cross point uses the nearest time and model elevation',
+        crossPoint !== null &&
+            crossPoint.elevation === 120 &&
+            crossPoint.validTs === ts &&
+            crossPoint.levels.length === 2,
+        `${crossPoint?.levels.length ?? 0} levels`,
+    );
+    check(
+        'cross point rejects an empty time grid',
+        buildCrossPoint(point, { ...payload, data: { ...payload.data, ts: [] } }, ts) === null,
+    );
+    check(
+        'cross point rejects a payload without a sounding',
+        buildCrossPoint(point, { ...payload, sounding: undefined }, ts) === null,
+    );
+
+    const cache = new SectionCache(2);
+    const a = makeLinePoints(3)[0];
+    const b = makeLinePoints(3)[1];
+    const c = makeLinePoints(3)[2];
+    const payloadA = makeSoundingPayload(ts);
+    const payloadB = makeSoundingPayload(ts + 3_600_000);
+    const payloadC = makeSoundingPayload(ts + 7_200_000);
+
+    cache.set('ecmwf', a, payloadA);
+    check('cache returns a covered payload', cache.get('ecmwf', a, ts) === payloadA);
+    check(
+        'cache rejects a time outside the payload grid',
+        cache.get('ecmwf', a, ts + 10 * 3_600_000) === null,
+    );
+    check(
+        'cache key rounds coordinates to five decimals',
+        cache.get('ecmwf', { lat: a.lat + 1e-7, lon: a.lon + 1e-7 }, ts) === payloadA,
+    );
+
+    cache.clear();
+    cache.set('ecmwf', a, payloadA);
+    cache.set('ecmwf', b, payloadB);
+    cache.get('ecmwf', a, ts); // touch a
+    cache.set('ecmwf', c, payloadC); // evict b
+    check('cache evicts the least recently used entry', cache.get('ecmwf', b, ts) === null);
+    check('cache keeps the recently used entry', cache.get('ecmwf', a, ts) === payloadA);
+
+    cache.clear();
+    cache.set('ecmwf', a, { ...payloadA, data: { ...payloadA.data, ts: [] } });
+    check('cache ignores payloads without a time grid', cache.get('ecmwf', a, ts) === null);
+}
+
+console.log('Calendar resolution');
+{
+    const now = 1_700_000_000_000;
+    const day = 86_400_000;
+
+    const fallback = resolveCalendar({
+        calendar: undefined,
+        premium: false,
+        loggedIn: false,
+        now,
+    });
+    check(
+        'calendar falls back to now + 10 days',
+        fallback.min === now && fallback.max === now + 10 * day,
+        `${fallback.max - fallback.min}`,
+    );
+    check('calendar fallback tier', fallback.tierLabel === 'guest · calendar fallback');
+    check('calendar fallback flag', fallback.hasCalendar === false);
+
+    const calendar = {
+        start: now - day,
+        end: now + 2 * day,
+        premiumStart: now + day,
+    };
+    const free = resolveCalendar({ calendar, premium: false, loggedIn: false, now });
+    check('free users are clamped at premiumStart', free.max === now + day);
+    check('free calendar tier', free.tierLabel === 'guest');
+    check('calendar present flag', free.hasCalendar === true);
+
+    const premium = resolveCalendar({ calendar, premium: true, loggedIn: true, now });
+    check('premium users keep the full range', premium.max === now + 2 * day);
+    check('premium calendar tier', premium.tierLabel === 'premium');
+
+    const loggedIn = resolveCalendar({ calendar, premium: false, loggedIn: true, now });
+    check('logged-in calendar tier', loggedIn.tierLabel === 'free account');
+
+    const inverted = resolveCalendar({
+        calendar: { start: now + day, end: now },
+        premium: false,
+        loggedIn: false,
+        now,
+    });
+    check('inverted range collapses to its start', inverted.max === inverted.min);
+
+    check(
+        'calendar selection prefers the active model',
+        selectCalendar({ ecmwf: { calendar }, gfs: { calendar: undefined } }, 'ecmwf', 'gfs') ===
+            calendar,
+    );
+    check(
+        'calendar selection falls back to the active product',
+        selectCalendar({ ecmwf: {}, gfs: { calendar } }, 'ecmwf', 'gfs') === calendar,
+    );
+}
 console.log('Canvas renderer');
 {
     const { readFileSync, writeFileSync } = require('node:fs');
@@ -1039,5 +1180,167 @@ console.log('Canvas renderer');
     }
 }
 
-console.log(`\n${failed === 0 ? 'All' : failed} ${passed + failed} checks; ${passed} passed, ${failed} failed.`);
-process.exit(failed === 0 ? 0 : 1);
+const runAsyncTests = async (): Promise<void> => {
+    const ts = 1_700_000_000_000;
+
+    console.log('Section loader');
+    {
+        const cache = new SectionCache();
+        const logger = captureLogger();
+        let fetchCalls = 0;
+        const loader = new SectionLoader({
+            fetchForecast: async () => {
+                fetchCalls++;
+                return makeSoundingPayload(ts);
+            },
+            cache,
+            now: () => 0,
+            dateNow: () => ts,
+            logger,
+            concurrency: 2,
+        });
+
+        const request = makeSectionRequest(3, ts);
+        const first = await loader.load(request);
+        check(
+            'loader builds a section from all points',
+            first?.section?.points.length === 3,
+            `${first?.section?.points.length ?? 0}`,
+        );
+        check(
+            'loader reports zero failures and zero cache hits',
+            first?.stats.failures === 0 && first?.stats.cacheHits === 0,
+            JSON.stringify(first?.stats),
+        );
+        check('loader fetches every point', fetchCalls === 3, `${fetchCalls}`);
+        check(
+            'loader logs one line per point',
+            logger.logs.length === 3 && logger.warnings.length === 0,
+            `${logger.logs.length} logs / ${logger.warnings.length} warnings`,
+        );
+
+        const second = await loader.load(request);
+        check(
+            'second load is served entirely from cache',
+            second?.stats.cacheHits === 3 && fetchCalls === 3,
+            `${second?.stats.cacheHits} hits / ${fetchCalls} fetches`,
+        );
+        check(
+            'cached load keeps every point',
+            second?.section?.points.length === 3,
+            `${second?.section?.points.length ?? 0}`,
+        );
+    }
+
+    {
+        const loader = new SectionLoader({
+            fetchForecast: async (_model, point) =>
+                point.distanceKm === 50 ? null : makeSoundingPayload(ts),
+            cache: new SectionCache(),
+            now: () => 0,
+            dateNow: () => ts,
+            logger: captureLogger(),
+            concurrency: 2,
+        });
+        const partial = await loader.load(makeSectionRequest(3, ts));
+        check(
+            'loader keeps successful points when one fails',
+            partial?.section?.points.length === 2,
+            `${partial?.section?.points.length ?? 0}`,
+        );
+        check(
+            'loader counts failed points',
+            partial?.stats.failures === 1,
+            `${partial?.stats.failures}`,
+        );
+    }
+
+    {
+        const loader = new SectionLoader({
+            fetchForecast: async () => null,
+            cache: new SectionCache(),
+            now: () => 0,
+            dateNow: () => ts,
+            logger: captureLogger(),
+            concurrency: 2,
+        });
+        const failed = await loader.load(makeSectionRequest(3, ts));
+        check('all-failed load returns no section', failed?.section === null);
+        check(
+            'all-failed load counts every point',
+            failed?.stats.failures === 3,
+            `${failed?.stats.failures}`,
+        );
+    }
+
+    {
+        let active = 0;
+        let maxActive = 0;
+        let fetchCalls = 0;
+        const loader = new SectionLoader({
+            fetchForecast: async () => {
+                fetchCalls++;
+                active++;
+                maxActive = Math.max(maxActive, active);
+                await new Promise(resolve => setTimeout(resolve, 5));
+                active--;
+                return makeSoundingPayload(ts);
+            },
+            cache: new SectionCache(),
+            now: () => 0,
+            dateNow: () => ts,
+            logger: captureLogger(),
+            concurrency: 3,
+        });
+        const result = await loader.load(makeSectionRequest(10, ts));
+        check('concurrent load fetches every point', fetchCalls === 10, `${fetchCalls}`);
+        check(
+            'concurrent load respects the cap',
+            maxActive === 3,
+            `max active ${maxActive}`,
+        );
+        check(
+            'concurrent load keeps every point',
+            result?.section?.points.length === 10,
+            `${result?.section?.points.length ?? 0}`,
+        );
+    }
+
+    {
+        const gate = deferred<SoundingPayloadLike | null>();
+        let fetchCalls = 0;
+        const loader = new SectionLoader({
+            fetchForecast: async () => {
+                fetchCalls++;
+                return fetchCalls === 1 ? gate.promise : makeSoundingPayload(ts);
+            },
+            cache: new SectionCache(),
+            now: () => 0,
+            dateNow: () => ts,
+            logger: captureLogger(),
+            concurrency: 1,
+        });
+        const request = makeSectionRequest(1, ts);
+        const supersededPromise = loader.load(request);
+        const latest = await loader.load(request);
+        gate.resolve(makeSoundingPayload(ts));
+        const superseded = await supersededPromise;
+        check('superseded load resolves to null', superseded === null);
+        check(
+            'latest load wins after a rapid reload',
+            latest?.section?.points.length === 1,
+            `${latest?.section?.points.length ?? 0}`,
+        );
+    }
+};
+
+const finish = (): void => {
+    console.log(`\n${failed === 0 ? 'All' : failed} ${passed + failed} checks; ${passed} passed, ${failed} failed.`);
+    process.exit(failed === 0 ? 0 : 1);
+};
+
+runAsyncTests().then(finish, error => {
+    failed++;
+    console.error('Async test runner failed:', error);
+    finish();
+});

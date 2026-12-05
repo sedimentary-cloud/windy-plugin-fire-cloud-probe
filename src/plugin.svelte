@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { getPointForecastData } from '@windy/fetch';
     import { map } from '@windy/map';
     import * as windyProducts from '@windy/products';
     import { singleclick } from '@windy/singleclick';
@@ -13,7 +12,6 @@
     import Hodograph from './components/Hodograph.svelte';
     import SkewT from './components/SkewT.svelte';
     import config from './pluginConfig';
-    import { detectCloudBands } from './lib/cloudBands';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
     import {
         computeFireCloud,
@@ -26,9 +24,13 @@
     } from './lib/fireCloud';
     import { rgbToHex } from './lib/color';
     import { buildFirePalette } from './lib/firePalette';
-    import { pickSoundingPayload } from './lib/profile';
     import { profileFromCrossPoint } from './lib/profileFromPoint';
     import { PLOT_MARGIN, renderCrossSection } from './render/crossSection';
+    import { resolveCalendar, selectCalendar, type CalendarLike } from './windy/calendar';
+    import { drawMapLine, removeMapLine } from './windy/mapOverlay';
+    import { fetchPointForecast } from './windy/pointForecast';
+    import { SectionCache } from './windy/sectionCache';
+    import { SectionLoader } from './windy/sectionLoader';
     import {
         buildCustomParcel,
         bunkersMotion,
@@ -46,13 +48,10 @@
         type SunEvents,
     } from './lib/sun';
     import {
-        buildCrossSection,
         CROSS_POINTS,
         destinationPoint,
         elevationAtDistance,
         fieldValueAt,
-        levelsFromSounding,
-        nearestIndex,
         positionAtDistance,
         sampleGreatCircle,
         windAt,
@@ -103,45 +102,11 @@
     let lastTargetTs = 0;
     let timelineTimer: ReturnType<typeof setTimeout> | null = null;
 
-    interface CacheEntry {
-        payload: any;
-    }
-
-    const forecastCache = new Map<string, CacheEntry>();
-    const CACHE_LIMIT = 60;
-
-    const cacheKey = (point: LinePoint): string =>
-        `${model}|${point.lat.toFixed(5)}|${point.lon.toFixed(5)}`;
-
-    const cachedPayload = (point: LinePoint, targetTs: number): any | null => {
-        const key = cacheKey(point);
-        const entry = forecastCache.get(key);
-        if (!entry) return null;
-        const times: number[] = entry.payload?.data?.ts ?? [];
-        if (times.length === 0) return null;
-        const step = times.length > 1 ? Math.abs(times[1] - times[0]) : 3_600_000;
-        if (targetTs < times[0] - step / 2 || targetTs > times[times.length - 1] + step / 2) {
-            return null;
-        }
-        // LRU touch.
-        forecastCache.delete(key);
-        forecastCache.set(key, entry);
-        cacheHits++;
-        return entry.payload;
-    };
-
-    const storeCachedPayload = (point: LinePoint, payload: any) => {
-        const times: number[] = payload?.data?.ts ?? [];
-        if (times.length === 0) return;
-        const key = cacheKey(point);
-        forecastCache.delete(key);
-        forecastCache.set(key, { payload });
-        while (forecastCache.size > CACHE_LIMIT) {
-            const oldest = forecastCache.keys().next().value;
-            if (oldest === undefined) break;
-            forecastCache.delete(oldest);
-        }
-    };
+    const sectionCache = new SectionCache();
+    const sectionLoader = new SectionLoader({
+        fetchForecast: fetchPointForecast,
+        cache: sectionCache,
+    });
 
     interface HoverInfo {
         x: number;
@@ -154,9 +119,6 @@
     }
 
     let canvas: HTMLCanvasElement | undefined;
-    let lineLayer: L.Polyline | null = null;
-    let originMarker: L.CircleMarker | null = null;
-    let pointLayers: L.Layer[] = [];
     let hoverMarker: L.CircleMarker | null = null;
     let hover: HoverInfo | null = null;
     let hoverValues: {
@@ -193,8 +155,6 @@
     let showMl = true;
     let customPick: { p: number; t: number } | null = null;
     let manualMotion: Wind | null = null;
-    let abortController: AbortController | null = null;
-    let seq = 0;
 
     const toLocalLabel = (ts: number): string =>
         Number.isFinite(ts)
@@ -385,24 +345,13 @@
         if (Number.isFinite(ts)) timeInput = toInputValue(ts);
     };
 
-    interface CalendarLike {
-        start?: number;
-        end?: number;
-        premiumStart?: number | null;
-    }
-
     const refreshCalendar = () => {
         const table = (windyProducts ?? {}) as unknown as Record<
             string,
             { calendar?: CalendarLike }
         >;
         const currentProduct = store.get('product') as string;
-        const calendar = table[model]?.calendar ?? table[currentProduct]?.calendar;
-        const now = Date.now();
-        const day = 86_400_000;
-        const start = Number(calendar?.start);
-        const end = Number(calendar?.end);
-        const premiumStart = Number(calendar?.premiumStart);
+        const calendar = selectCalendar(table, model, currentProduct);
         let premium = false;
         let logged = false;
         try {
@@ -412,20 +361,17 @@
             // Internal modules can be unavailable during startup; fall back.
         }
 
-        timeMin = Number.isFinite(start) ? start : now;
-        timeMax = Number.isFinite(end) ? end : now + 10 * day;
-        if (!premium && Number.isFinite(premiumStart) && premiumStart > 0) {
-            timeMax = Math.min(timeMax, premiumStart);
-        }
-        if (timeMax < timeMin) timeMax = timeMin;
+        const range = resolveCalendar({
+            calendar,
+            premium,
+            loggedIn: logged,
+            now: Date.now(),
+        });
+        timeMin = range.min;
+        timeMax = range.max;
         timeMinInput = toInputValue(timeMin);
         timeMaxInput = toInputValue(timeMax);
-        tierLabel = premium
-            ? 'premium'
-            : logged
-              ? 'free account'
-              : 'guest';
-        if (!calendar) tierLabel += ' · calendar fallback';
+        tierLabel = range.tierLabel;
         syncTimeInput();
     };
 
@@ -455,7 +401,7 @@
         const points = sampleGreatCircle(start, azimuth, TARGET_KM, CROSS_POINTS);
         linePoints = points;
         end = points[points.length - 1] ?? destinationPoint(start, azimuth, TARGET_KM);
-        drawMapLine(points);
+        drawMapLine(map, points);
     };
 
     const useSunEvent = (event: SunEvent | null) => {
@@ -480,123 +426,8 @@
         void loadSection();
     };
 
-    const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
-        new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error('request timeout')), ms);
-            promise.then(
-                value => {
-                    clearTimeout(timer);
-                    resolve(value);
-                },
-                err => {
-                    clearTimeout(timer);
-                    reject(err);
-                },
-            );
-        });
-
-    const drawMapLine = (points: LinePoint[]) => {
-        lineLayer?.remove();
-        originMarker?.remove();
-        for (const layer of pointLayers) {
-            layer.remove();
-        }
-        pointLayers = [];
-
-        const coords: Array<[number, number]> = points.map(p => [p.lat, p.lon]);
-        lineLayer = L.polyline(coords, {
-            color: '#ffcf87',
-            weight: 2,
-            opacity: 0.9,
-            dashArray: '5 4',
-        }).addTo(map);
-
-        if (points[0]) {
-            originMarker = L.circleMarker([points[0].lat, points[0].lon], {
-                radius: 5,
-                color: '#ffffff',
-                weight: 2,
-                fillColor: '#ffcf87',
-                fillOpacity: 1,
-            }).addTo(map);
-        }
-
-        for (const point of points) {
-            const marker = L.circleMarker([point.lat, point.lon], {
-                radius: 2.2,
-                color: '#ffcf87',
-                weight: 1,
-                fillColor: '#ffcf87',
-                fillOpacity: 0.65,
-            }).addTo(map);
-            pointLayers.push(marker);
-        }
-    };
-
-    const removeMapLine = () => {
-        lineLayer?.remove();
-        lineLayer = null;
-        originMarker?.remove();
-        originMarker = null;
-        for (const layer of pointLayers) {
-            layer.remove();
-        }
-        pointLayers = [];
-    };
-
-    const makePoint = async (
-        point: LinePoint,
-        targetTs: number,
-        days: number,
-        controller: AbortController,
-    ): Promise<CrossPoint | null> => {
-        let payload = cachedPayload(point, targetTs);
-        if (payload) {
-            console.log(`[cross] cache hit ${point.lat.toFixed(4)},${point.lon.toFixed(4)}`);
-        } else {
-            const response = await withTimeout(
-                getPointForecastData(
-                    model as never,
-                    {
-                        lat: point.lat,
-                        lon: point.lon,
-                        step: 1,
-                        days,
-                        interpolate: true,
-                    },
-                    { header: true, sounding: true },
-                    { abortSignal: controller.signal },
-                ),
-                20_000,
-            );
-            payload = pickSoundingPayload(response);
-            if (!payload?.sounding) return null;
-            storeCachedPayload(point, payload);
-        }
-        const times: number[] = payload.data?.ts ?? [];
-        const idx = nearestIndex(times, targetTs);
-        if (idx < 0) return null;
-        const elevation =
-            Number.isFinite(payload.header?.elevation) && payload.header.elevation > -500
-                ? payload.header.elevation
-                : 0;
-        const levels = levelsFromSounding(payload.sounding, idx);
-        if (levels.length === 0) return null;
-        return {
-            ...point,
-            elevation,
-            validTs: times[idx],
-            levels,
-            cloudBands: detectCloudBands(levels),
-        };
-    };
-
     const loadSection = async () => {
         if (!start || !end) return;
-        const run = ++seq;
-        abortController?.abort();
-        const controller = new AbortController();
-        abortController = controller;
         status = 'loading';
         error = '';
         failures = 0;
@@ -606,56 +437,28 @@
 
         const targetTs = Number(store.get('timestamp')) || Date.now();
         lastTargetTs = targetTs;
-        const days = Math.max(2, Math.ceil((targetTs - Date.now()) / 86_400_000) + 1);
         requestInfo = `${CROSS_POINTS} points · azimuth ${azimuth}°`;
 
-        const started = performance.now();
-        const results: Array<CrossPoint | null> = new Array(linePoints.length).fill(null);
-        let cursor = 0;
-        let failed = 0;
+        const result = await sectionLoader.load({
+            start,
+            end,
+            linePoints,
+            model,
+            targetTs,
+        });
+        if (!result) return;
 
-        const worker = async () => {
-            while (cursor < linePoints.length) {
-                const index = cursor++;
-                if (run !== seq) return;
-                const point = linePoints[index];
-                const pointStart = performance.now();
-                try {
-                    results[index] = await makePoint(point, targetTs, days, controller);
-                } catch {
-                    results[index] = null;
-                }
-                const pointMs = Math.round(performance.now() - pointStart);
-                if (results[index] === null) {
-                    failed++;
-                    console.warn(`[cross] point ${index + 1}/${linePoints.length} failed in ${pointMs} ms`, point);
-                } else {
-                    console.log(
-                        `[cross] point ${index + 1}/${linePoints.length} ${pointMs} ms, ` +
-                            `${results[index]?.levels.length ?? 0} levels`,
-                        point,
-                    );
-                }
-            }
-        };
+        fetchMs = result.stats.fetchMs;
+        failures = result.stats.failures;
+        cacheHits = result.stats.cacheHits;
 
-        const workers = Array.from(
-            { length: Math.min(5, linePoints.length) },
-            () => worker(),
-        );
-        await Promise.all(workers);
-        if (run !== seq) return;
-        fetchMs = Math.round(performance.now() - started);
-        failures = failed;
-
-        const ok = results.filter((p): p is CrossPoint => p !== null);
-        if (ok.length === 0) {
+        if (!result.section) {
             status = 'error';
             error = `All ${CROSS_POINTS} point requests failed or returned no sounding.`;
             return;
         }
 
-        section = buildCrossSection(start, end, ok, failures);
+        section = result.section;
         if (selectedDistanceKm === null) {
             selectedDistanceKm = 0;
         } else {
@@ -1037,7 +840,7 @@
         if (timelineTimer !== null) clearTimeout(timelineTimer);
         if (copyResetTimer !== null) clearTimeout(copyResetTimer);
         resizeObserver?.disconnect();
-        abortController?.abort();
+        sectionLoader.abort();
         hideHover();
         removeMapLine();
     });
