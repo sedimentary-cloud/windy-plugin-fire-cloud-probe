@@ -131,18 +131,17 @@
                 (1 - (y - PLOT_MARGIN.top) / plotH) * section.maxHeightM,
             ),
         );
+        const f = (x - PLOT_MARGIN.left) / plotW;
+        const distanceKm = Math.max(0, Math.min(section.totalKm, f * section.totalKm));
+
         if (showFireRays) {
-            // Fire-ray picking: keep x=0 and use only the clicked height.
-            // This also lets a cloud-free section explore an arbitrary base.
+            // Fire-ray picking uses the clicked height as the ray origin (x=0),
+            // while the same click selects the sounding at the clicked distance.
+            // The two must update together; do not return before selectdistance.
             const ground = section.points[0]?.elevation ?? 0;
             dispatch('setfirebase', Math.max(ground, z));
-            return;
         }
-        const f = (x - PLOT_MARGIN.left) / plotW;
-        dispatch(
-            'selectdistance',
-            Math.max(0, Math.min(section.totalKm, f * section.totalKm)),
-        );
+        dispatch('selectdistance', distanceKm);
     };
 
     const drawCanvas = () => {

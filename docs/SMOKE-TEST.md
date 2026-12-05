@@ -20,7 +20,7 @@ npm start   # https://localhost:9993/plugin.js
 5. 切换 variable（temperature/RH/cloud）：填色与色标变化。
 6. `clouds`：云区多边形显示/隐藏；云区在 terrain 下方。
 7. `wind barbs`：风羽显示/隐藏；projected / true direction 切换。
-8. `fire rays`：光路显示/隐藏；点击截面切换起点高度（无云时也可用）；关闭后点击恢复选点。
+8. `fire rays`：光路显示/隐藏；点击截面同时切换起点高度和探空选点（无云时也可用）；关闭后只选探空点。
 9. hover 截面：经纬度/距离/高度/地面/T/RH/cloud/风读数正确；tooltip 不越界；
    地图圆点跟随。
 10. 修改时间：时间轴、日历范围、截面更新；快速连续修改只保留最后一次。
