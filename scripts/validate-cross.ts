@@ -313,6 +313,13 @@ console.log('Fire-cloud 0 km table');
     check('0 km cloud table has rows', rows.length > 0, `${rows.length}`);
     if (rows.length > 0) {
         check('cloud type is classified', rows[0].genus.length > 0, rows[0].genus);
+        check(
+            'unstable Sc is internally promoted to Cu',
+            rows[0].unstableFraction !== null &&
+                rows[0].unstableFraction > 0.6 &&
+                rows[0].genus === 'Cu',
+            `${rows[0].genus} / ${rows[0].unstableFraction?.toFixed(2)}`,
+        );
         check('cloud uncertain fraction is valid', rows[0].unstableFraction !== null);
         check('cloud layer has ice habit segments', rows[0].habits.length > 0, `${rows[0].habits.length}`);
         check(

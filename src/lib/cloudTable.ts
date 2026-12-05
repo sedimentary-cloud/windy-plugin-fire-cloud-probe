@@ -179,6 +179,13 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
             CBT: cbt,
             CTT: ctt,
         });
+        const unstable = unstableFraction(point.levels, band.lowZ, band.highZ);
+        // Internal Cloud Probe rule: conditionally unstable Sc becomes Cu.
+        // Intentionally not surfaced as a UI tag or adjustable control.
+        const effectiveGenus =
+            genus.genus === 'Sc' && unstable !== null && unstable > 0.6
+                ? 'Cu'
+                : genus.genus;
         const habits = iceHabitSegments(
             point.levels,
             point.elevation,
@@ -218,9 +225,9 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
             topZ,
             thickness: topZ - baseZ,
             maxCloud: band.peakCloud,
-            genus: genus.genus,
+            genus: effectiveGenus,
             confidence: genus.confidence,
-            unstableFraction: unstableFraction(point.levels, band.lowZ, band.highZ),
+            unstableFraction: unstable,
             habits,
             habitTypes,
         };
