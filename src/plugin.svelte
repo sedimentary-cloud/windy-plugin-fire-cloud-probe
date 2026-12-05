@@ -17,6 +17,7 @@
     import SectionPanel from './components/SectionPanel.svelte';
     import TimeControls from './components/TimeControls.svelte';
     import SoundingPanel from './components/SoundingPanel.svelte';
+    import ProjectDocs from './components/ProjectDocs.svelte';
     import config from './pluginConfig';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
     import {
@@ -671,6 +672,8 @@
         {validTimeLabel}
         resetToken={selectionResetToken}
     />
+
+    <ProjectDocs />
 </section>
 
 <style lang="less">
