@@ -8,15 +8,10 @@
  */
 
 import { buildBarb } from '../lib/barbs';
-import {
-    cloudColor,
-    humidityColor,
-    temperatureColor,
-    type CrossSection,
-    type CrossVariable,
-} from '../lib/crossSection';
+import type { CrossSection, CrossVariable } from '../lib/crossSection';
 import type { FireCloudResult, FireRay } from '../lib/fireCloud';
 import { stabilityOverlayColor } from '../lib/stability';
+import { cloudColor, humidityColor, temperatureColor } from './colors';
 import { VIEW_ANGLES_DEG, viewHeightM } from '../lib/viewGeometry';
 
 export interface PlotMargin {

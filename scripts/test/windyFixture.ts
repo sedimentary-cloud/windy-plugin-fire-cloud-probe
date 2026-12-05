@@ -2,7 +2,8 @@
  * Synthetic payloads and helpers for the section-loader/cache tests.
  */
 
-import type { LinePoint } from '../../src/lib/crossSection';
+import { buildCrossSection, type CrossSection, type LinePoint } from '../../src/lib/crossSection';
+import { buildCrossPoint } from '../../src/lib/crossPoint';
 import type { SoundingPayloadLike } from '../../src/lib/soundingPayload';
 
 export const makeSoundingPayload = (ts: number, elevation = 0): SoundingPayloadLike => ({
@@ -38,6 +39,20 @@ export const makeLinePoints = (count: number): LinePoint[] =>
         lon: index * 0.02,
         distanceKm: index * 50,
     }));
+
+export const makeSectionForFire = (targetTs: number): CrossSection => {
+    const points = makeLinePoints(3).map(point => {
+        const crossPoint = buildCrossPoint(point, makeSoundingPayload(targetTs), targetTs);
+        if (!crossPoint) throw new Error('test fixture: could not build a cross point');
+        return crossPoint;
+    });
+    return buildCrossSection(
+        { lat: 50, lon: 0 },
+        { lat: 50.02, lon: 0.04 },
+        points,
+        0,
+    );
+};
 
 export const makeSectionRequest = (count: number, targetTs: number) => ({
     start: { lat: 50, lon: 0 },

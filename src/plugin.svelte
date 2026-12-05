@@ -14,14 +14,23 @@
     import config from './pluginConfig';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
     import {
+        aerosolOptionsFromUi,
         computeFireCloud,
-        computeGlowSeries,
         DEFAULT_AEROSOL,
-        maxVertexElevationDeg,
         rayVertexKm,
         type FireCloudResult,
         type FireRay,
     } from './lib/fireCloud';
+    import {
+        buildGlowSeriesForLayer,
+        pickSunEvent,
+        type SunEventChoice,
+    } from './lib/fireGlow';
+    import {
+        EMPTY_HOVER_VALUES,
+        sampleHover,
+        type HoverValues,
+    } from './lib/hover';
     import { rgbToHex } from './lib/color';
     import { buildFirePalette } from './lib/firePalette';
     import { profileFromCrossPoint } from './lib/profileFromPoint';
@@ -51,10 +60,8 @@
         CROSS_POINTS,
         destinationPoint,
         elevationAtDistance,
-        fieldValueAt,
         positionAtDistance,
         sampleGreatCircle,
-        windAt,
         TARGET_KM,
         type CrossPoint,
         type CrossSection,
@@ -76,10 +83,8 @@
     let showClouds = false;
     let showBarbs = true;
     let showFireRays = true;
-    const DEFAULT_AOD = DEFAULT_AEROSOL.aod550;
-    const DEFAULT_SCALE_KM = DEFAULT_AEROSOL.scaleHeightM / 1000;
-    let aerosolAod = DEFAULT_AOD;
-    let aerosolScaleKm = DEFAULT_SCALE_KM;
+    let aerosolAod = DEFAULT_AEROSOL.aod550;
+    let aerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
     let barbProjection: 'projected' | 'direction' = 'projected';
     let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
     let error = '';
@@ -121,19 +126,7 @@
     let canvas: HTMLCanvasElement | undefined;
     let hoverMarker: L.CircleMarker | null = null;
     let hover: HoverInfo | null = null;
-    let hoverValues: {
-        t: number | null;
-        rh: number | null;
-        cloud: number | null;
-        wind: number | null;
-        windDir: number | null;
-    } = {
-        t: null,
-        rh: null,
-        cloud: null,
-        wind: null,
-        windDir: null,
-    };
+    let hoverValues: HoverValues = EMPTY_HOVER_VALUES;
     let hoverLeft = 4;
     let hoverTop = 4;
     let hoverInfoEl: HTMLDivElement | undefined;
@@ -142,7 +135,7 @@
     let fireCloud: FireCloudResult | null = null;
     let selectedCloudLayer: number | null = null;
     let manualFireBaseZ: number | null = null;
-    let selectedGlowEvent: { type: 'sunrise' | 'sunset'; event: SunEvent } | null = null;
+    let selectedGlowEvent: SunEventChoice | null = null;
     let glowSeries: FireRay[] = [];
     let selectedGlowIndex: number | null = null;
     let selectedPaletteIndex: number | null = null;
@@ -640,19 +633,8 @@
         }, 300);
     };
 
-    $: hoverValues = (() => {
-        if (!hover || !section) {
-            return { t: null, rh: null, cloud: null, wind: null, windDir: null };
-        }
-        const wind = windAt(section, hover.distanceKm, hover.z);
-        return {
-            t: fieldValueAt(section, 't', hover.distanceKm, hover.z),
-            rh: fieldValueAt(section, 'rh', hover.distanceKm, hover.z),
-            cloud: fieldValueAt(section, 'cloud', hover.distanceKm, hover.z),
-            wind: wind.speed,
-            windDir: wind.direction,
-        };
-    })();
+    $: hoverValues =
+        hover && section ? sampleHover(section, hover.distanceKm, hover.z) : EMPTY_HOVER_VALUES;
 
     $: selectedIndex =
         section && selectedDistanceKm !== null
@@ -690,6 +672,7 @@
         start && lastTargetTs
             ? solarElevation(start.lat, start.lon, new Date(lastTargetTs))
             : NaN;
+    $: aerosolOptions = aerosolOptionsFromUi(aerosolAod, aerosolScaleKm);
     $: cloudTable = section ? cloudTableAtOrigin(section) : [];
     $: fireCloud =
         section && cloudTable.length > 0
@@ -697,12 +680,7 @@
                   section,
                   cloudTable,
                   Number.isFinite(currentSunElevation) ? currentSunElevation : 0,
-                  {
-                      aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : DEFAULT_AOD),
-                      scaleHeightM:
-                          Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : DEFAULT_SCALE_KM) *
-                          1000,
-                  },
+                  aerosolOptions,
               )
             : null;
     $: if (fireCloud && fireCloud.glows.length > 0) {
@@ -715,83 +693,17 @@
     }
     $: selectedGlowRow =
         cloudTable.find(row => row.index === selectedCloudLayer) ?? null;
-    $: selectedGlowEvent = (() => {
-        if (!sunEvents) return null;
-        const options: Array<{ type: 'sunrise' | 'sunset'; event: SunEvent }> = [];
-        if (sunEvents.sunrise) options.push({ type: 'sunrise', event: sunEvents.sunrise });
-        if (sunEvents.sunset) options.push({ type: 'sunset', event: sunEvents.sunset });
-        if (options.length === 0) return null;
-        const target = lastTargetTs || Date.now();
-        let best = options[options.length - 1];
-        let bestDiff = Number.POSITIVE_INFINITY;
-        for (const option of options) {
-            const diff = Math.abs(option.event.time.getTime() - target);
-            if (
-                diff < bestDiff ||
-                (diff === bestDiff && option.type === 'sunset')
-            ) {
-                bestDiff = diff;
-                best = option;
-            }
-        }
-        return best;
-    })();
-    $: glowSeries = (() => {
-        if (!section || !selectedGlowRow || !selectedGlowEvent) return [];
-        const origin = section.points.find(p => p.distanceKm <= 1);
-        if (!origin) return [];
-        const eventMs = selectedGlowEvent.event.time.getTime();
-        const baseZ =
-            manualFireBaseZ ?? selectedGlowRow.baseZ + origin.elevation;
-        const curveCount = 50;
-        // Limit the family to vertex positions between x=0 and the horizon
-        // sqrt(2Rh). maxVertexElevationDeg is negative for below-horizon sun.
-        const firstElevation = -0.1;
-        const lastElevation = Math.min(firstElevation, maxVertexElevationDeg(baseZ));
-        const targets = Array.from({ length: curveCount }, (_, i) =>
-            firstElevation +
-            ((lastElevation - firstElevation) * i) / (curveCount - 1),
-        );
-        // Sunrise/sunset event times use the apparent horizon (~-0.8°), so a
-        // target like -0.1° can be on either side of the event. Search both
-        // sides and let the elevation interpolation pick the closest time.
-        const samples = Array.from({ length: 361 }, (_, i) => {
-            const t = eventMs + (i - 180) * 60_000;
-            return {
-                t,
-                e: solarElevation(origin.lat, origin.lon, new Date(t)),
-            };
-        }).sort((a, b) => a.e - b.e);
-        const timeAtElevation = (target: number): number => {
-            if (target <= samples[0].e) return samples[0].t;
-            const last = samples[samples.length - 1];
-            if (target >= last.e) return last.t;
-            for (let i = 0; i < samples.length - 1; i++) {
-                const a = samples[i];
-                const b = samples[i + 1];
-                if (target >= a.e && target <= b.e) {
-                    const span = b.e - a.e;
-                    const f = span > 1e-9 ? (target - a.e) / span : 0;
-                    return a.t + f * (b.t - a.t);
-                }
-            }
-            return eventMs;
-        };
-        const times = targets.map(timeAtElevation);
-        const series = computeGlowSeries(
-            section,
-            baseZ,
-            [...new Set(times)].sort((a, b) => a - b),
-            {
-                aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : DEFAULT_AOD),
-                scaleHeightM:
-                    Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : DEFAULT_SCALE_KM) *
-                    1000,
-            },
-        );
-        // Keep the time axis and swatch order chronological.
-        return series;
-    })();
+    $: selectedGlowEvent = pickSunEvent(sunEvents, lastTargetTs);
+    $: glowSeries =
+        section && selectedGlowRow && selectedGlowEvent
+            ? buildGlowSeriesForLayer({
+                  section,
+                  row: selectedGlowRow,
+                  event: selectedGlowEvent,
+                  manualBaseZ: manualFireBaseZ,
+                  aerosol: aerosolOptions,
+              })
+            : [];
     $: if (selectedGlowIndex !== null && selectedGlowIndex >= glowSeries.length) {
         selectedGlowIndex = null;
     }
@@ -802,12 +714,7 @@
               // Directly use the cloud-base spectrum of the clicked GLOW block.
               selectedGlowRay.spectrum,
               selectedGlowRay.elevation,
-              {
-                  aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : DEFAULT_AOD),
-                  scaleHeightM:
-                      Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : DEFAULT_SCALE_KM) *
-                      1000,
-              },
+              aerosolOptions,
           )
         : null;
 

@@ -142,7 +142,7 @@ const iceHabitSegments = (
 export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
     const point: CrossPoint | undefined = section.points.find(p => p.distanceKm <= 1);
     if (!point) return [];
-    const bands = detectCloudBands(point.levels);
+    const bands = point.cloudBands ?? detectCloudBands(point.levels);
     return bands.map((band, index) => {
         const baseZ = Math.max(0, band.lowZ - point.elevation);
         const topZ = Math.max(baseZ, band.highZ - point.elevation);

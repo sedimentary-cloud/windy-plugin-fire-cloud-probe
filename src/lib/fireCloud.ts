@@ -52,6 +52,21 @@ export const DEFAULT_AEROSOL: AerosolOptions = {
     scaleHeightM: 2000,
 };
 
+/** Resolve the UI's AOD / scale-height inputs with the same defaults/clamps. */
+export const aerosolOptionsFromUi = (
+    aod550: number,
+    scaleHeightKm: number,
+): AerosolOptions => ({
+    aod550: Math.max(0, Number.isFinite(aod550) ? aod550 : DEFAULT_AEROSOL.aod550),
+    scaleHeightM:
+        Math.max(
+            0.2,
+            Number.isFinite(scaleHeightKm)
+                ? scaleHeightKm
+                : DEFAULT_AEROSOL.scaleHeightM / 1000,
+        ) * 1000,
+});
+
 export interface CloudGlow {
     rowIndex: number;
     baseZ: number; // m MSL
