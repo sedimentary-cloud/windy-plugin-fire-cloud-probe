@@ -80,54 +80,58 @@
                 · {sunEvents?.sunset ? `${sunEvents.sunset.azimuth.toFixed(0)}°` : '—'}
             </span>
         </button>
-            {#if sunEvents?.polar}
-                <span class="tier-pill">{sunEvents.polar === 'day' ? '极昼' : '极夜'}</span>
-            {/if}
         </div>
+        {#if sunEvents?.polar}
+            <span class="tier-pill">{sunEvents.polar === 'day' ? '极昼' : '极夜'}</span>
+        {/if}
     </div>
 </div>
 
 <div class="aerosol-row">
     <span class="group-label">气溶胶</span>
-    <label class="mini-field">
-        <span class="mini-label">AOD<sub>550</sub></span>
-        <input
-            type="number"
-            min="0"
-            step="0.05"
-            bind:value={aerosolAod}
-            on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
-            aria-label="550 nm 气溶胶光学厚度"
-        />
-    </label>
-    <label class="mini-field">
-        <span class="mini-label">标高 H</span>
-        <input
-            type="number"
-            min="0.2"
-            step="0.5"
-            value={aerosolScaleKm}
-            disabled={autoAerosolScale}
-            on:input={event =>
-                dispatch('aerosolchange', {
-                    aod: aerosolAod,
-                    scaleKm: event.currentTarget.valueAsNumber,
-                })}
-            aria-label="气溶胶标高，单位 km"
-        />
-        <span class="mini-unit">km</span>
-    </label>
-    <button
-        type="button"
-        class="auto-h"
-        class:on={autoAerosolScale}
-        title={autoAerosolScale
-            ? 'H 由 0–3 km 平均干稳定度自动估计；点击切换手动'
-            : '手动 H；点击恢复自动估计'}
-        on:click={() => dispatch('aerosolscaleautochange', !autoAerosolScale)}
-    >
-        自动
-    </button>
+    <div class="aerosol-group">
+        <label class="aerosol-part">
+            <span class="mini-label">AOD<sub>550</sub></span>
+            <input
+                type="number"
+                min="0"
+                step="0.05"
+                bind:value={aerosolAod}
+                on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
+                aria-label="550 nm 气溶胶光学厚度"
+            />
+        </label>
+        <span class="part-divider" aria-hidden="true"></span>
+        <label class="aerosol-part">
+            <span class="mini-label">标高 H</span>
+            <input
+                type="number"
+                min="0.2"
+                step="0.5"
+                value={aerosolScaleKm}
+                disabled={autoAerosolScale}
+                on:input={event =>
+                    dispatch('aerosolchange', {
+                        aod: aerosolAod,
+                        scaleKm: event.currentTarget.valueAsNumber,
+                    })}
+                aria-label="气溶胶标高，单位 km"
+            />
+            <span class="mini-unit">km</span>
+        </label>
+        <span class="part-divider" aria-hidden="true"></span>
+        <button
+            type="button"
+            class="auto-h"
+            class:on={autoAerosolScale}
+            title={autoAerosolScale
+                ? 'H 由 0–3 km 平均干稳定度自动估计；点击切换手动'
+                : '手动 H；点击恢复自动估计'}
+            on:click={() => dispatch('aerosolscaleautochange', !autoAerosolScale)}
+        >
+            自动
+        </button>
+    </div>
 </div>
 
 {#if error && status !== 'error'}
@@ -221,22 +225,27 @@
     }
 
     .sun-group {
+        flex-wrap: wrap;
         padding-left: 20px;
         border-left: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .sun-buttons {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        align-items: center;
-        flex: 1 1 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        align-items: stretch;
+        flex: 1 1 320px;
+        min-width: 0;
+        width: 100%;
     }
 
     .sun-btn {
         display: inline-flex;
         align-items: baseline;
         gap: 6px;
+        min-width: 0;
+        width: 100%;
         padding: 5px 9px;
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 7px;
@@ -251,6 +260,7 @@
             background 0.12s ease;
 
         b {
+            flex: 0 0 auto;
             color: #ffcf87;
             font-size: 12px;
             font-weight: 600;
@@ -258,6 +268,9 @@
         }
 
         span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
             color: rgba(230, 233, 239, 0.55);
             font-size: 11px;
         }
@@ -290,18 +303,29 @@
         margin-right: 2px;
     }
 
-    .mini-field {
+    .aerosol-group {
+        display: inline-flex;
+        align-items: center;
+        height: 30px;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 7px;
+        background: linear-gradient(180deg, #262b33, #20242b);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .aerosol-part {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        height: 28px;
-        padding: 0 8px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 6px;
-        background: rgba(0, 0, 0, 0.18);
+        height: 100%;
+        min-width: 0;
+        padding: 0 9px;
 
         &:focus-within {
-            border-color: rgba(255, 207, 135, 0.5);
+            background: rgba(255, 207, 135, 0.06);
         }
 
         .mini-label {
@@ -311,7 +335,7 @@
         }
 
         input {
-            width: 45px;
+            width: 44px;
             padding: 0;
             color: #e6e9ef;
             background: transparent;
@@ -344,19 +368,26 @@
         }
     }
 
+    .part-divider {
+        width: 1px;
+        height: 16px;
+        flex: 0 0 1px;
+        background: rgba(255, 255, 255, 0.1);
+    }
+
     .auto-h {
-        height: 28px;
-        padding: 0 8px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 6px;
+        height: 100%;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 0;
         background: transparent;
         color: rgba(230, 233, 239, 0.5);
         font: inherit;
         font-size: 11px;
         cursor: pointer;
+        white-space: nowrap;
         transition:
             color 0.12s ease,
-            border-color 0.12s ease,
             background 0.12s ease;
 
         &:hover {
@@ -366,13 +397,12 @@
 
         &:focus-visible {
             outline: 2px solid rgba(255, 207, 135, 0.7);
-            outline-offset: 1px;
+            outline-offset: -2px;
         }
 
         &.on {
             color: #ffcf87;
-            border-color: rgba(255, 207, 135, 0.5);
-            background: rgba(255, 207, 135, 0.1);
+            background: rgba(255, 207, 135, 0.12);
         }
     }
 
