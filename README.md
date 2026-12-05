@@ -87,6 +87,7 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
   每层云内部按大类型从底到顶分层，保留所有薄层；
   卡片上用每行 2 个的紧凑 grid 展示该层**检测到的全部大类型**（去重），
   每类给出高度范围与检出厚度占比，不再只显示 primary；
+  在 Cloud Probe 的潜在混合相态区间（0 ~ -38 °C）检测到的类型会加 `(Mixed Phase)` 后缀；
 - 每种冰晶类型配一个小 SVG：
   - liquid：圆形液滴；
   - plate / prism / column：同一六棱柱的不同长宽比；
@@ -212,7 +213,7 @@ z = h + tan(elevation) · x + x² / (2 · R_eff)
 ## 测试
 
 ```bash
-npm test        # 160 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
+npm test        # 164 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
 npm run verify
 ```
 

@@ -1711,7 +1711,12 @@
                                         >
                                             <HabitIcon broad={habit.broad} />
                                             <div class="habit-copy">
-                                                <b>{habit.broad}</b>
+                                                <b>
+                                                    {habit.broad}
+                                                    {#if habit.mixedPhase}
+                                                        <span class="mixed">(Mixed Phase)</span>
+                                                    {/if}
+                                                </b>
                                                 <span>
                                                     {(habit.lowZ / 1000).toFixed(2)}–
                                                     {(habit.highZ / 1000).toFixed(2)} km
@@ -2585,6 +2590,19 @@
             font-size: 14px;
             font-weight: 600;
             text-transform: capitalize;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mixed {
+            display: inline;
+            font-size: 0.72em;
+            font-weight: 400;
+            color: #ffcf87;
+            opacity: 0.7;
+            text-transform: none;
+            white-space: nowrap;
         }
 
         span {

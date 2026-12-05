@@ -25,6 +25,9 @@ interface GenusFeatures {
 export interface IceHabitSegment {
     broad: HabitBroad;
     detected: HabitBroad[];
+    /** Types detected somewhere in the 0..-38 °C mixed-phase range. */
+    mixedDetected: HabitBroad[];
+    mixedPhase: boolean;
     lowZ: number; // m AGL
     highZ: number; // m AGL
     thickness: number; // m
@@ -36,6 +39,8 @@ export interface HabitTypePresence {
     highZ: number;
     /** Summed thickness in which this type was detected. */
     thickness: number;
+    /** True if this type was detected in the 0..-38 °C mixed-phase range. */
+    mixedPhase: boolean;
 }
 
 export interface CloudTableRow {
@@ -54,6 +59,9 @@ export interface CloudTableRow {
 }
 
 const HABIT_ORDER: HabitBroad[] = ['plate', 'column', 'prism', 'equant', 'liquid', 'uncertain'];
+
+/** Cloud Probe's potential mixed-phase range: below freezing but above -38 °C. */
+export const isMixedPhaseTemperature = (tC: number): boolean => tC < 0 && tC > -38;
 
 /**
  * Major habit under the explicit assumption that cloud interiors are at
@@ -88,12 +96,18 @@ const iceHabitSegments = (
         z: number;
         habit: HabitBroad;
         detected: HabitBroad[];
+        mixed: boolean;
     }> = [];
     for (let i = 0; i <= count; i++) {
         const z = lowZ + (thickness * i) / count;
         const t = tempAtZ(levels, z + elevation);
         const detected = iceHabitsAt(t);
-        samples.push({ z, habit: detected[0] ?? 'uncertain', detected });
+        samples.push({
+            z,
+            habit: detected[0] ?? 'uncertain',
+            detected,
+            mixed: isMixedPhaseTemperature(t),
+        });
     }
 
     const segments: IceHabitSegment[] = [];
@@ -104,12 +118,22 @@ const iceHabitSegments = (
         const low = start === 0 ? lowZ : (samples[start - 1].z + samples[start].z) / 2;
         const high =
             i === samples.length ? highZ : (samples[i - 1].z + samples[i].z) / 2;
+        const segSamples = samples.slice(start, i);
         const detected = Array.from(
-            new Set(samples.slice(start, i).flatMap(sample => sample.detected)),
+            new Set(segSamples.flatMap(sample => sample.detected)),
+        );
+        const mixedDetected = Array.from(
+            new Set(
+                segSamples
+                    .filter(sample => sample.mixed)
+                    .flatMap(sample => sample.detected),
+            ),
         );
         segments.push({
             broad: samples[start].habit,
             detected,
+            mixedDetected,
+            mixedPhase: mixedDetected.length > 0,
             lowZ: low,
             highZ: high,
             thickness: Math.max(0, high - low),
@@ -194,20 +218,28 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
         );
         const presence = new Map<
             HabitBroad,
-            { lowZ: number; highZ: number; thickness: number }
+            {
+                lowZ: number;
+                highZ: number;
+                thickness: number;
+                mixedPhase: boolean;
+            }
         >();
         for (const segment of habits) {
             for (const broad of segment.detected) {
+                const mixed = segment.mixedDetected.includes(broad);
                 const entry = presence.get(broad);
                 if (entry) {
                     entry.lowZ = Math.min(entry.lowZ, segment.lowZ);
                     entry.highZ = Math.max(entry.highZ, segment.highZ);
                     entry.thickness += segment.thickness;
+                    entry.mixedPhase = entry.mixedPhase || mixed;
                 } else {
                     presence.set(broad, {
                         lowZ: segment.lowZ,
                         highZ: segment.highZ,
                         thickness: segment.thickness,
+                        mixedPhase: mixed,
                     });
                 }
             }

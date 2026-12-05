@@ -23,7 +23,12 @@ import { buildBarb } from '../src/lib/barbs';
 import { detectCloudBands } from '../src/lib/cloudBands';
 import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
-import { cloudTableAtOrigin, iceHabitsAt, majorIceHabit } from '../src/lib/cloudTable';
+import {
+    cloudTableAtOrigin,
+    iceHabitsAt,
+    isMixedPhaseTemperature,
+    majorIceHabit,
+} from '../src/lib/cloudTable';
 import {
     SOLAR_SPECTRUM,
     WAVELENGTHS,
@@ -336,6 +341,28 @@ console.log('Fire-cloud 0 km table');
     check('liquid major habit above freezing', majorIceHabit(10) === 'liquid');
     check('column major habit in deep cold', majorIceHabit(-45) === 'column');
     check('major habit is never uncertain at ice saturation', majorIceHabit(-60) !== 'uncertain');
+    check('mixed-phase range starts below freezing', isMixedPhaseTemperature(-1));
+    check('mixed-phase range ends above -38 C', isMixedPhaseTemperature(-37.9));
+    check('cold ice is not mixed phase', !isMixedPhaseTemperature(-40));
+    const coldPoint: CrossPoint = {
+        ...firePoint,
+        levels: [
+            { p: 900, z: 1000, t: -10, td: -15, rh: 70, cloud: 70, wind: 10, windDir: 270 },
+            { p: 800, z: 2000, t: -15, td: -20, rh: 70, cloud: 70, wind: 15, windDir: 280 },
+            { p: 700, z: 3000, t: -20, td: -25, rh: 70, cloud: 70, wind: 20, windDir: 290 },
+        ],
+    };
+    const coldSection = buildCrossSection(
+        { lat: 50, lon: 0 },
+        { lat: 50, lon: 10 },
+        [coldPoint],
+        0,
+    );
+    const coldRows = cloudTableAtOrigin(coldSection);
+    check(
+        'mixed-phase habit flag is present in a cold layer',
+        coldRows.some(row => row.habitTypes.some(habit => habit.mixedPhase)),
+    );
     check(
         'multiple habit detections are retained',
         iceHabitsAt(-30).length > 1,
