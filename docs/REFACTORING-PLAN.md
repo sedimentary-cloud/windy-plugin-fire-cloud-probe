@@ -17,6 +17,15 @@
 
 ---
 
+## 实施进度（2026-12-05）
+
+- Phase 0–4：已完成，提交在 `refactor/structure` 分支。
+- Phase 5：devDependencies、`check:version`、README/BEHAVIOR/ARCHITECTURE/SMOKE-TEST
+  拆分已完成；`.ssh` 私钥位置和工作流依赖仍需人工确认。
+- GitHub Actions `publish-plugin`：因 `workspace:*` 共享包依赖暂缓。
+
+---
+
 ## 1. 基线（已实测）
 
 | 项目 | 结果 |

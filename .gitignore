@@ -5,4 +5,11 @@ build-test/
 .DS_Store
 plugin.tar
 
+# Local secrets / deployment material
 .ssh/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
