@@ -231,7 +231,7 @@
                 <div class="glow-series">
                     {#if glowSeries.length > 0}
                     <div class="glow-series-head">
-                        <span>GLOW 时间序列 · {selectedGlowEvent ? sunEventLabel(selectedGlowEvent.type) : '—'}</span>
+                        <span>霞光时间序列 · {selectedGlowEvent ? sunEventLabel(selectedGlowEvent.type) : '—'}</span>
                         <span>
                             {formatSunTime(new Date(glowSeries[0].time ?? 0))} →
                             {formatSunTime(new Date(glowSeries[glowSeries.length - 1].time ?? 0))}
