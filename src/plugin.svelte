@@ -18,13 +18,15 @@
     import {
         computeFireCloud,
         computeGlowSeries,
+        DEFAULT_AEROSOL,
         maxVertexElevationDeg,
         rayVertexKm,
-        rgbToHex,
         type FireCloudResult,
         type FireRay,
     } from './lib/fireCloud';
+    import { rgbToHex } from './lib/color';
     import { buildFirePalette } from './lib/firePalette';
+    import { pickSoundingPayload } from './lib/profile';
     import { profileFromCrossPoint } from './lib/profileFromPoint';
     import { PLOT_MARGIN, renderCrossSection } from './render/crossSection';
     import {
@@ -75,8 +77,10 @@
     let showClouds = false;
     let showBarbs = true;
     let showFireRays = true;
-    let aerosolAod = 0.1;
-    let aerosolScaleKm = 2;
+    const DEFAULT_AOD = DEFAULT_AEROSOL.aod550;
+    const DEFAULT_SCALE_KM = DEFAULT_AEROSOL.scaleHeightM / 1000;
+    let aerosolAod = DEFAULT_AOD;
+    let aerosolScaleKm = DEFAULT_SCALE_KM;
     let barbProjection: 'projected' | 'direction' = 'projected';
     let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
     let error = '';
@@ -101,8 +105,6 @@
 
     interface CacheEntry {
         payload: any;
-        minTs: number;
-        maxTs: number;
     }
 
     const forecastCache = new Map<string, CacheEntry>();
@@ -133,11 +135,7 @@
         if (times.length === 0) return;
         const key = cacheKey(point);
         forecastCache.delete(key);
-        forecastCache.set(key, {
-            payload,
-            minTs: times[0],
-            maxTs: times[times.length - 1],
-        });
+        forecastCache.set(key, { payload });
         while (forecastCache.size > CACHE_LIMIT) {
             const oldest = forecastCache.keys().next().value;
             if (oldest === undefined) break;
@@ -497,17 +495,6 @@
             );
         });
 
-    const pickPayload = (response: unknown): any | null => {
-        const r = response as Record<string, any> | null;
-        const candidates = [r, r?.data, r?.data?.data, r?.data?.data?.data];
-        return (
-            candidates.find(c => c && typeof c === 'object' && c.sounding) ??
-            candidates.find(c => c && typeof c === 'object' && c.header) ??
-            r?.data ??
-            r
-        );
-    };
-
     const drawMapLine = (points: LinePoint[]) => {
         lineLayer?.remove();
         originMarker?.remove();
@@ -582,7 +569,7 @@
                 ),
                 20_000,
             );
-            payload = pickPayload(response);
+            payload = pickSoundingPayload(response);
             if (!payload?.sounding) return null;
             storeCachedPayload(point, payload);
         }
@@ -664,7 +651,7 @@
         const ok = results.filter((p): p is CrossPoint => p !== null);
         if (ok.length === 0) {
             status = 'error';
-            error = 'All 21 point requests failed or returned no sounding.';
+            error = `All ${CROSS_POINTS} point requests failed or returned no sounding.`;
             return;
         }
 
@@ -908,9 +895,9 @@
                   cloudTable,
                   Number.isFinite(currentSunElevation) ? currentSunElevation : 0,
                   {
-                      aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : 0.1),
+                      aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : DEFAULT_AOD),
                       scaleHeightM:
-                          Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : 2) *
+                          Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : DEFAULT_SCALE_KM) *
                           1000,
                   },
               )
@@ -993,9 +980,9 @@
             baseZ,
             [...new Set(times)].sort((a, b) => a - b),
             {
-                aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : 0.1),
+                aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : DEFAULT_AOD),
                 scaleHeightM:
-                    Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : 2) *
+                    Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : DEFAULT_SCALE_KM) *
                     1000,
             },
         );
@@ -1013,9 +1000,9 @@
               selectedGlowRay.spectrum,
               selectedGlowRay.elevation,
               {
-                  aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : 0.1),
+                  aod550: Math.max(0, Number.isFinite(aerosolAod) ? aerosolAod : DEFAULT_AOD),
                   scaleHeightM:
-                      Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : 2) *
+                      Math.max(0.2, Number.isFinite(aerosolScaleKm) ? aerosolScaleKm : DEFAULT_SCALE_KM) *
                       1000,
               },
           )
@@ -1081,7 +1068,7 @@
 <section class="plugin__content">
     <div class="plugin__title">
         {title}
-        <div class="plugin__title__subtitle">21-point cross-section</div>
+        <div class="plugin__title__subtitle">{CROSS_POINTS}-point cross-section</div>
     </div>
 
     <div class="controls">

@@ -213,8 +213,9 @@ z = h + tan(elevation) · x + x² / (2 · R_eff)
 ## 测试
 
 ```bash
-npm test        # 166 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
-npm run verify
+npm test        # 纯函数/几何/Canvas 调用快照：大圆、21 点、位势/几何高度、zero hold、地形 mask、云区间、sun、色标、hover
+npm run typecheck
+npm run verify  # typecheck + build + bundle 检查 + test
 ```
 
 ## 下一步（如果链路成立）

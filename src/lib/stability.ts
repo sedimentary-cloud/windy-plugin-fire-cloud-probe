@@ -1,18 +1,7 @@
 import type { Level } from './crossSection';
+import { moistLapseRateKPerM } from './thermo';
 
-const esw = (tC: number): number => 6.112 * Math.exp((17.67 * tC) / (tC + 243.5));
-
-/** Standard pseudoadiabatic moist lapse rate in K/m. */
-export const moistLapseRateKPerM = (tC: number, pHpa: number): number => {
-    const tK = tC + 273.15;
-    const es = esw(tC);
-    const rs = (0.622 * es) / Math.max(1, pHpa - es);
-    const lv = 2.501e6 - 2370 * tC;
-    const rd = 287.04;
-    const cpd = 1004;
-    const g = 9.80665;
-    return (g * (1 + (lv * rs) / (rd * tK))) / (cpd + (lv * lv * rs * 0.622) / (rd * tK * tK));
-};
+export { moistLapseRateKPerM } from './thermo';
 
 /**
  * Stability margin = Γ_moist − Γ_environment, in K/km.

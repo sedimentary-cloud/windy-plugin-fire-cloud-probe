@@ -9,17 +9,21 @@
  * This is deliberately a qualitative model, not radiative transfer.
  */
 
+import {
+    adaptiveToneMap,
+    linearRgbToSrgb,
+    luminanceOfLinearRgb,
+    rgbCss,
+    type LinearRGB,
+    type RGB,
+} from './color';
 import { elevationAtDistance, fieldValueAt, type CrossSection } from './crossSection';
 import type { CloudTableRow } from './cloudTable';
 import { solarElevation } from './sun';
 
-export const WAVELENGTHS = Array.from({ length: 31 }, (_, i) => 400 + i * 10);
+export { linearRgbToSrgb, luminanceOfLinearRgb, rgbCss, rgbToHex, type LinearRGB, type RGB } from './color';
 
-export interface RGB {
-    r: number;
-    g: number;
-    b: number;
-}
+export const WAVELENGTHS = Array.from({ length: 31 }, (_, i) => 400 + i * 10);
 
 export interface FireRay {
     /** Selected solar-elevation sweep time, ms; null for an ad-hoc ray. */
@@ -119,12 +123,6 @@ const cmf = (lambda: number): [number, number, number] => {
     return [x, y, z];
 };
 
-export interface LinearRGB {
-    r: number;
-    g: number;
-    b: number;
-}
-
 /** CIE XYZ -> linear sRGB, without normalizing or gamma. */
 export const spectrumToLinearRgb = (spectrum: number[]): LinearRGB => {
     let X = 0;
@@ -143,19 +141,6 @@ export const spectrumToLinearRgb = (spectrum: number[]): LinearRGB => {
     };
 };
 
-/** Gamma/clamp a linear RGB value with a shared exposure. */
-export const linearRgbToSrgb = (linear: LinearRGB, exposure = 1): RGB => {
-    const gamma = (v: number) => {
-        const c = Math.max(0, Math.min(1, v * exposure));
-        return Math.round(255 * Math.pow(c, 1 / 2.2));
-    };
-    return {
-        r: gamma(linear.r),
-        g: gamma(linear.g),
-        b: gamma(linear.b),
-    };
-};
-
 export const spectrumToRgb = (spectrum: number[]): RGB => {
     const total = spectrum.reduce((sum, v) => sum + Math.max(0, v), 0);
     // Direct sunlight must be allowed to go truly black. City lights are a
@@ -166,45 +151,13 @@ export const spectrumToRgb = (spectrum: number[]): RGB => {
     return linearRgbToSrgb(linear, 1 / max);
 };
 
-export const luminanceOfLinearRgb = (rgb: RGB): number =>
-    0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
-
 /** Adaptive absolute exposure for one spectrum within a shared reference. */
 export const adaptiveSpectrumToRgb = (
     spectrum: number[],
     referenceLuminance: number,
     exposureGain: number,
-): RGB => {
-    const linear = spectrumToLinearRgb(spectrum);
-    const luminance = Math.max(0, luminanceOfLinearRgb(linear));
-    if (!(luminance > 1e-12) || !(referenceLuminance > 1e-12)) {
-        return { r: 0, g: 0, b: 0 };
-    }
-    const gained = {
-        r: linear.r * (exposureGain / referenceLuminance),
-        g: linear.g * (exposureGain / referenceLuminance),
-        b: linear.b * (exposureGain / referenceLuminance),
-    };
-    const gainedLuminance = Math.max(0, luminanceOfLinearRgb(gained));
-    if (!(gainedLuminance > 1e-12)) return { r: 0, g: 0, b: 0 };
-    const ratio = Math.sqrt(gainedLuminance) / gainedLuminance;
-    return linearRgbToSrgb(
-        {
-            r: gained.r * ratio,
-            g: gained.g * ratio,
-            b: gained.b * ratio,
-        },
-        1,
-    );
-};
-
-export const rgbToHex = (rgb: RGB): string =>
-    `#${[rgb.r, rgb.g, rgb.b]
-        .map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
-        .join('')
-        .toUpperCase()}`;
-
-export const rgbCss = (rgb: RGB): string => `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+): RGB =>
+    adaptiveToneMap(spectrumToLinearRgb(spectrum), referenceLuminance, exposureGain);
 
 /**
  * Clouds seen above 5° local elevation are excluded from the fire-ray

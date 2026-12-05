@@ -3,7 +3,9 @@
  * Pure functions only; fetching and drawing live elsewhere.
  */
 
+import { hexToRgb, rgbToHex } from './color';
 import { stabilityMarginKPerKm } from './stability';
+import { valueAtZ } from './vertical';
 
 export interface LatLon {
     lat: number;
@@ -215,29 +217,6 @@ export const nearestIndex = (times: number[], target: number): number => {
         }
     }
     return best;
-};
-
-const valueAtZ = (levels: Level[], z: number, key: keyof Level): number | null => {
-    const sorted = levels
-        .filter(l => Number.isFinite(l[key] as number))
-        .sort((a, b) => a.z - b.z);
-    if (sorted.length === 0) return null;
-    // zero hold: outside the native vertical range, keep the boundary value.
-    if (z <= sorted[0].z) return sorted[0][key] as number;
-    if (z >= sorted[sorted.length - 1].z) return sorted[sorted.length - 1][key] as number;
-
-    for (let i = 0; i < sorted.length - 1; i++) {
-        const a = sorted[i];
-        const b = sorted[i + 1];
-        if (z >= a.z && z <= b.z) {
-            if (a.z === b.z) return a[key] as number;
-            const f = (z - a.z) / (b.z - a.z);
-            const av = a[key] as number;
-            const bv = b[key] as number;
-            return av + (bv - av) * f;
-        }
-    }
-    return null;
 };
 
 /** Convert raw sounding arrays at one index into levels. */
@@ -504,18 +483,6 @@ export const RH_STOPS: Array<[number, string]> = [
     [105, '#c0504d'],
 ];
 
-const hexToRgb = (hex: string): [number, number, number] => {
-    const v = hex.replace('#', '');
-    return [
-        parseInt(v.slice(0, 2), 16),
-        parseInt(v.slice(2, 4), 16),
-        parseInt(v.slice(4, 6), 16),
-    ];
-};
-
-const rgbToHex = (rgb: [number, number, number]): string =>
-    `#${rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-
 /** Piecewise-linear RGB interpolation between the RH stops. */
 export const humidityColor = (rh: number): string => {
     if (!Number.isFinite(rh)) return '#000000';
@@ -530,11 +497,14 @@ export const humidityColor = (rh: number): string => {
             const f = r1 === r0 ? 0 : (rh - r0) / (r1 - r0);
             const a = hexToRgb(c0);
             const b = hexToRgb(c1);
-            return rgbToHex([
-                a[0] + (b[0] - a[0]) * f,
-                a[1] + (b[1] - a[1]) * f,
-                a[2] + (b[2] - a[2]) * f,
-            ]);
+            return rgbToHex(
+                [
+                    a[0] + (b[0] - a[0]) * f,
+                    a[1] + (b[1] - a[1]) * f,
+                    a[2] + (b[2] - a[2]) * f,
+                ],
+                false,
+            );
         }
     }
     return RH_STOPS[RH_STOPS.length - 1][1];

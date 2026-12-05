@@ -31,6 +31,7 @@ Baseline for the structure refactor described in
 | `dist/plugin.min.js` | 168,842 B |
 | `tsc -p tsconfig.json --noEmit` | fails in Windy's own `.d.ts` (`skipLibCheck` false) |
 | `tsc -p tsconfig.json --noEmit --skipLibCheck` | passes, but `.svelte` files are not checked |
+| `npx svelte-check@4.7.9` trial | 220 errors, dominated by duplicate Svelte 5 type definitions from the npx cache; deferred until a matching dev dependency is added in Phase 5 |
 
 ## Known coverage gaps at baseline
 

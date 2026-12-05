@@ -22,6 +22,7 @@ import {
     temperatureColor,
     windAt,
     type CrossPoint,
+    type Level,
 } from '../src/lib/crossSection';
 import { buildBarb } from '../src/lib/barbs';
 import { detectCloudBands } from '../src/lib/cloudBands';
@@ -45,17 +46,28 @@ import {
     maxVertexElevationDeg,
     rayHeightM,
     rayVertexKm,
-    rgbToHex,
+    adaptiveSpectrumToRgb,
     spectrumToLinearRgb,
     spectrumToRgb,
 } from '../src/lib/fireCloud';
-import { adaptiveToneMap, buildFirePalette, luminanceOfLinear } from '../src/lib/firePalette';
+import {
+    adaptiveToneMap,
+    luminanceOfLinearRgb as luminanceOfLinear,
+    rgbToHex,
+} from '../src/lib/color';
+import { buildFirePalette } from '../src/lib/firePalette';
 import { buildSkySpectrum, transmittedSolarSpectrum } from '../src/lib/skyScattering';
 import { stabilityMarginKPerKm, stabilityOverlayColor } from '../src/lib/stability';
 import { solarElevation } from '../src/lib/sun';
 import { viewHeightM } from '../src/lib/viewGeometry';
-import { bunkersMotion, computeParcels } from '../src/lib/thermo';
+import {
+    bunkersMotion,
+    computeParcels,
+    moistLapseRateKPerM,
+    satVapourPressureHpa,
+} from '../src/lib/thermo';
 import { fitHodographView } from '../src/lib/hodograph';
+import { valueAtZ } from '../src/lib/vertical';
 import { buildRenderGolden, buildRenderSnapshot } from './test/renderFixture';
 
 let passed = 0;
@@ -897,6 +909,83 @@ console.log('Hover helpers');
     near('hover elevation midpoint', elevationAtDistance(points, 50) ?? NaN, 500, 1e-9, 'm');
     const clamped = positionAtDistance(points, -10);
     check('hover position below start clamps', !!clamped && clamped.lat === 50 && clamped.lon === 0);
+}
+
+console.log('Consolidated helpers');
+{
+    const legacyEsw = (tC: number): number =>
+        6.112 * Math.exp((17.67 * tC) / (tC + 243.5));
+    let maxSaturationDiff = 0;
+    for (let t = -80; t <= 50; t += 1) {
+        maxSaturationDiff = Math.max(
+            maxSaturationDiff,
+            Math.abs(satVapourPressureHpa(t) - legacyEsw(t)),
+        );
+    }
+    check(
+        'saturation pressure matches the legacy hPa formula',
+        maxSaturationDiff < 1e-12,
+        `max diff ${maxSaturationDiff.toExponential(2)}`,
+    );
+
+    const legacyLapse = (tC: number, pHpa: number): number => {
+        const tK = tC + 273.15;
+        const es = legacyEsw(tC);
+        const rs = (0.622 * es) / Math.max(1, pHpa - es);
+        const lv = 2.501e6 - 2370 * tC;
+        const rd = 287.04;
+        const cpd = 1004;
+        const g = 9.80665;
+        return (
+            (g * (1 + (lv * rs) / (rd * tK))) /
+            (cpd + (lv * lv * rs * 0.622) / (rd * tK * tK))
+        );
+    };
+    let maxLapseDiff = 0;
+    for (let t = -70; t <= 40; t += 5) {
+        for (let p = 100; p <= 1050; p += 50) {
+            maxLapseDiff = Math.max(
+                maxLapseDiff,
+                Math.abs(moistLapseRateKPerM(t, p) - legacyLapse(t, p)),
+            );
+        }
+    }
+    check(
+        'moist lapse matches the legacy stability formula',
+        maxLapseDiff < 1e-12,
+        `max diff ${maxLapseDiff.toExponential(2)}`,
+    );
+
+    const levels: Level[] = [
+        { p: 1000, z: 0, t: 20, td: 10, rh: 60, cloud: 0, wind: 5, windDir: 270 },
+        { p: 700, z: 3000, t: 0, td: -10, rh: 40, cloud: 30, wind: 15, windDir: 280 },
+    ];
+    near('valueAtZ interpolates linearly', valueAtZ(levels, 1500, 't') ?? NaN, 10, 1e-9);
+    check('valueAtZ holds the lower boundary', valueAtZ(levels, -100, 't') === 20);
+    check('valueAtZ holds the upper boundary', valueAtZ(levels, 5000, 't') === 0);
+    check(
+        'valueAtZ ignores levels missing the requested field',
+        valueAtZ([{ ...levels[0], t: NaN }, levels[1]], 1000, 't') === 0,
+    );
+
+    check(
+        'rgbToHex keeps the legacy uppercase output',
+        rgbToHex({ r: 255, g: 0, b: 171 }) === '#FF00AB',
+        rgbToHex({ r: 255, g: 0, b: 171 }),
+    );
+    check(
+        'rgbToHex can keep the legacy lowercase output',
+        rgbToHex([255, 0, 171], false) === '#ff00ab',
+        rgbToHex([255, 0, 171], false),
+    );
+
+    const reference = adaptiveToneMap(spectrumToLinearRgb(SOLAR_SPECTRUM), 1, 3.5);
+    const legacy = adaptiveSpectrumToRgb(SOLAR_SPECTRUM, 1, 3.5);
+    check(
+        'adaptive spectrum exposure matches the shared tone mapper',
+        reference.r === legacy.r && reference.g === legacy.g && reference.b === legacy.b,
+        `${JSON.stringify(reference)} vs ${JSON.stringify(legacy)}`,
+    );
 }
 
 console.log('Misc');

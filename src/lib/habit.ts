@@ -8,6 +8,8 @@
  * its 40/55/80 % numbers are mass fractions, not number fractions.
  */
 
+import { satVapourPressureHpa, satVapourPressureIce } from './thermo';
+
 export type HabitBroad = 'plate' | 'column' | 'prism' | 'equant' | 'liquid' | 'uncertain';
 
 export interface SchemeHabit {
@@ -38,8 +40,8 @@ const uncertain = (scheme: string, sub = 'sublimating / no growth'): SchemeHabit
     sub,
 });
 
-const esw = (tC: number): number => 6.112 * Math.exp((17.67 * tC) / (tC + 243.5));
-const esi = (tC: number): number => 6.112 * Math.exp((22.46 * tC) / (tC + 272.62));
+const esw = satVapourPressureHpa;
+const esi = (tC: number): number => satVapourPressureIce(tC) / 100;
 
 /** Ice supersaturation at water saturation, as a fraction. */
 const siWater = (tC: number): number => {
@@ -186,6 +188,9 @@ const SCHEMES: Array<(tC: number, si: number) => SchemeHabit | null> = [
 ];
 
 const ORDER: HabitBroad[] = ['plate', 'column', 'prism', 'equant', 'liquid', 'uncertain'];
+
+/** Shared display/deduplication order for broad habit categories. */
+export const HABIT_ORDER: HabitBroad[] = ORDER;
 
 export const habitSet = (tC: number, si: number): HabitSet => {
     const results = SCHEMES.map(fn => fn(tC, si)).filter(
