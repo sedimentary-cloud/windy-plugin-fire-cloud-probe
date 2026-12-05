@@ -24,9 +24,18 @@ interface GenusFeatures {
 
 export interface IceHabitSegment {
     broad: HabitBroad;
+    detected: HabitBroad[];
     lowZ: number; // m AGL
     highZ: number; // m AGL
     thickness: number; // m
+}
+
+export interface HabitTypePresence {
+    broad: HabitBroad;
+    lowZ: number;
+    highZ: number;
+    /** Summed thickness in which this type was detected. */
+    thickness: number;
 }
 
 export interface CloudTableRow {
@@ -38,8 +47,10 @@ export interface CloudTableRow {
     genus: string;
     confidence: number; // %
     unstableFraction: number | null; // 0..1
-    /** Major crystal types, ordered bottom -> top, no thin-layer removal. */
+    /** Major type segments, ordered bottom -> top. */
     habits: IceHabitSegment[];
+    /** All detected major types in the layer, deduplicated. */
+    habitTypes: HabitTypePresence[];
 }
 
 const HABIT_ORDER: HabitBroad[] = ['plate', 'column', 'prism', 'equant', 'liquid', 'uncertain'];
@@ -49,16 +60,18 @@ const HABIT_ORDER: HabitBroad[] = ['plate', 'column', 'prism', 'equant', 'liquid
  * least ice-saturated. This avoids the cloud-probe "uncertain / sublimating"
  * branch for dry grid cells.
  */
-export const majorIceHabit = (tC: number): HabitBroad => {
-    const groups = habitSet(tC, 0).groups
+export const iceHabitsAt = (tC: number): HabitBroad[] =>
+    habitSet(tC, 0).groups
         .filter(group => group.broad !== 'uncertain')
         .sort(
             (a, b) =>
                 b.schemes.length - a.schemes.length ||
                 HABIT_ORDER.indexOf(a.broad) - HABIT_ORDER.indexOf(b.broad),
-        );
-    return groups[0]?.broad ?? 'uncertain';
-};
+        )
+        .map(group => group.broad);
+
+export const majorIceHabit = (tC: number): HabitBroad =>
+    iceHabitsAt(tC)[0] ?? 'uncertain';
 
 const iceHabitSegments = (
     levels: Level[],
@@ -71,10 +84,16 @@ const iceHabitSegments = (
     // 100 m is only the sampling step; segments are not discarded for being
     // thinner than this, and the first/last are clipped to the cloud edges.
     const count = Math.max(1, Math.ceil(thickness / 100));
-    const samples: Array<{ z: number; habit: HabitBroad }> = [];
+    const samples: Array<{
+        z: number;
+        habit: HabitBroad;
+        detected: HabitBroad[];
+    }> = [];
     for (let i = 0; i <= count; i++) {
         const z = lowZ + (thickness * i) / count;
-        samples.push({ z, habit: majorIceHabit(tempAtZ(levels, z + elevation)) });
+        const t = tempAtZ(levels, z + elevation);
+        const detected = iceHabitsAt(t);
+        samples.push({ z, habit: detected[0] ?? 'uncertain', detected });
     }
 
     const segments: IceHabitSegment[] = [];
@@ -85,8 +104,12 @@ const iceHabitSegments = (
         const low = start === 0 ? lowZ : (samples[start - 1].z + samples[start].z) / 2;
         const high =
             i === samples.length ? highZ : (samples[i - 1].z + samples[i].z) / 2;
+        const detected = Array.from(
+            new Set(samples.slice(start, i).flatMap(sample => sample.detected)),
+        );
         segments.push({
             broad: samples[start].habit,
+            detected,
             lowZ: low,
             highZ: high,
             thickness: Math.max(0, high - low),
@@ -156,6 +179,39 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
             CBT: cbt,
             CTT: ctt,
         });
+        const habits = iceHabitSegments(
+            point.levels,
+            point.elevation,
+            baseZ,
+            topZ,
+        );
+        const presence = new Map<
+            HabitBroad,
+            { lowZ: number; highZ: number; thickness: number }
+        >();
+        for (const segment of habits) {
+            for (const broad of segment.detected) {
+                const entry = presence.get(broad);
+                if (entry) {
+                    entry.lowZ = Math.min(entry.lowZ, segment.lowZ);
+                    entry.highZ = Math.max(entry.highZ, segment.highZ);
+                    entry.thickness += segment.thickness;
+                } else {
+                    presence.set(broad, {
+                        lowZ: segment.lowZ,
+                        highZ: segment.highZ,
+                        thickness: segment.thickness,
+                    });
+                }
+            }
+        }
+        const habitTypes = Array.from(presence.entries())
+            .map(([broad, entry]) => ({ broad, ...entry }))
+            .sort(
+                (a, b) =>
+                    b.thickness - a.thickness ||
+                    HABIT_ORDER.indexOf(a.broad) - HABIT_ORDER.indexOf(b.broad),
+            );
         return {
             index,
             baseZ,
@@ -165,12 +221,8 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
             genus: genus.genus,
             confidence: genus.confidence,
             unstableFraction: unstableFraction(point.levels, band.lowZ, band.highZ),
-            habits: iceHabitSegments(
-                point.levels,
-                point.elevation,
-                baseZ,
-                topZ,
-            ),
+            habits,
+            habitTypes,
         };
     });
 };

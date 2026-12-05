@@ -23,7 +23,7 @@ import { buildBarb } from '../src/lib/barbs';
 import { detectCloudBands } from '../src/lib/cloudBands';
 import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
-import { cloudTableAtOrigin, majorIceHabit } from '../src/lib/cloudTable';
+import { cloudTableAtOrigin, iceHabitsAt, majorIceHabit } from '../src/lib/cloudTable';
 import {
     SOLAR_SPECTRUM,
     WAVELENGTHS,
@@ -319,10 +319,21 @@ console.log('Fire-cloud 0 km table');
             'ice habit segments are not uncertain under assumed saturation',
             rows[0].habits.every(habit => habit.broad !== 'uncertain'),
         );
+        check(
+            'all detected habit types are aggregated',
+            rows[0].habitTypes.length >=
+                new Set(rows[0].habits.flatMap(habit => habit.detected)).size,
+            `${rows[0].habitTypes.length}`,
+        );
     }
     check('liquid major habit above freezing', majorIceHabit(10) === 'liquid');
     check('column major habit in deep cold', majorIceHabit(-45) === 'column');
     check('major habit is never uncertain at ice saturation', majorIceHabit(-60) !== 'uncertain');
+    check(
+        'multiple habit detections are retained',
+        iceHabitsAt(-30).length > 1,
+        iceHabitsAt(-30).join(', '),
+    );
     const clearPoint: CrossPoint = {
         ...firePoint,
         levels: firePoint.levels.map(level => ({ ...level, cloud: 0 })),

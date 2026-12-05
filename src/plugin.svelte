@@ -164,6 +164,7 @@
 
     let canvas: HTMLCanvasElement | undefined;
     let lineLayer: L.Polyline | null = null;
+    let originMarker: L.CircleMarker | null = null;
     let pointLayers: L.Layer[] = [];
     let hoverMarker: L.CircleMarker | null = null;
     let hover: HoverInfo | null = null;
@@ -501,6 +502,7 @@
 
     const drawMapLine = (points: LinePoint[]) => {
         lineLayer?.remove();
+        originMarker?.remove();
         for (const layer of pointLayers) {
             layer.remove();
         }
@@ -513,6 +515,18 @@
             opacity: 0.9,
             dashArray: '5 4',
         }).addTo(map);
+
+        if (points[0]) {
+            originMarker = L.circleMarker([points[0].lat, points[0].lon], {
+                radius: 5,
+                color: '#ffffff',
+                weight: 2,
+                fillColor: '#ffcf87',
+                fillOpacity: 1,
+            })
+                .bindTooltip('cross-section origin')
+                .addTo(map);
+        }
 
         for (const point of points) {
             const marker = L.circleMarker([point.lat, point.lon], {
@@ -529,6 +543,8 @@
     const removeMapLine = () => {
         lineLayer?.remove();
         lineLayer = null;
+        originMarker?.remove();
+        originMarker = null;
         for (const layer of pointLayers) {
             layer.remove();
         }
@@ -1608,7 +1624,7 @@
             <div class="cloud-cards">
                 {#each cloudTable as row}
                     {@const glow = fireCloud?.glows.find(g => g.rowIndex === row.index)}
-                    {@const visibleHabits = row.habits.filter(
+                    {@const visibleHabits = row.habitTypes.filter(
                         habit => habit.broad !== 'uncertain',
                     )}
                     <article class="cloud-card" class:selected={selectedCloudLayer === row.index}>
@@ -1661,23 +1677,27 @@
 
                         {#if visibleHabits.length > 0}
                             <div class="habit-stack">
-                                <div class="habit-stack-title">major ice habit · bottom → top</div>
-                                {#each visibleHabits as habit}
-                                    <div
-                                        class="habit-seg"
-                                        title={`${habit.broad} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}% of layer`}
-                                    >
-                                        <HabitIcon broad={habit.broad} />
-                                        <div>
-                                            <b>{habit.broad}</b>
-                                            <span>
-                                                {(habit.lowZ / 1000).toFixed(2)}–
-                                                {(habit.highZ / 1000).toFixed(2)} km
-                                                · {(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%
-                                            </span>
+                                <div class="habit-stack-title">all detected major ice habits</div>
+                                <div class="habit-grid">
+                                    {#each visibleHabits as habit}
+                                        <div
+                                            class="habit-tile"
+                                            title={`${habit.broad} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · detected over ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}% of layer`}
+                                        >
+                                            <HabitIcon broad={habit.broad} />
+                                            <div class="habit-copy">
+                                                <b>{habit.broad}</b>
+                                                <span>
+                                                    {(habit.lowZ / 1000).toFixed(2)}–
+                                                    {(habit.highZ / 1000).toFixed(2)} km
+                                                </span>
+                                                <span>
+                                                    {(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%
+                                                </span>
+                                            </div>
                                         </div>
-                                    </div>
-                                {/each}
+                                    {/each}
+                                </div>
                             </div>
                         {/if}
                     </article>
@@ -2504,23 +2524,47 @@
         margin-bottom: 4px;
     }
 
-    .habit-seg {
+    .habit-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+        gap: 4px;
+    }
+
+    .habit-tile {
         display: flex;
         align-items: center;
-        gap: 7px;
-        padding: 2px 0;
+        gap: 5px;
+        min-width: 0;
+        padding: 3px 4px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.025);
+
+        :global(svg) {
+            width: 25px;
+            height: 25px;
+            flex-basis: 25px;
+        }
+    }
+
+    .habit-copy {
+        min-width: 0;
 
         b {
             display: block;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 600;
             text-transform: capitalize;
         }
 
         span {
             display: block;
-            font-size: 8.5px;
+            font-size: 8px;
+            line-height: 1.25;
             opacity: 0.45;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
     }
 

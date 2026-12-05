@@ -24,7 +24,7 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
 ## 做什么
 
 - 默认以地图中心为原点、方位角 90°（向东）生成一条 **1000 km** 射线；
-- **点击地图任意点**，把它设为新的原点；
+- **点击地图任意点**，把它设为新的原点，并在地图上显示橙白原点标记；
 - 面板上的 azimuth 滑杆（0=N，90=E）选择射线方位角；
 - 从原点沿该方位角的大圆走 1000 km，沿线均匀取 **21 个点**；
 - 方位角按局地北向定义；端点用球面大圆公式，距离尺度使用 WGS84 局地 Gaussian 半径做一点椭球修正；
@@ -82,7 +82,9 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
   按重要性展示云属/置信度、最大云量、云底–云顶、厚度、云内不稳定占比、glow 和冰晶大类型；
 - 冰晶类型沿用 Cloud Probe 的五套 habit 方案（`habit.ts`），
   假设云内至少冰面饱和（`si=0`），按多数方案取 plate/column/prism/equant/liquid 大类型；
-  每层云按大类型从底到顶分层，保留所有薄层；
+  每层云内部按大类型从底到顶分层，保留所有薄层；
+  卡片上用紧凑 grid 展示该层**检测到的全部大类型**（去重），
+  每类给出高度范围与检出厚度占比，不再只显示 primary；
 - 每种冰晶类型配一个小 SVG：
   - liquid：圆形液滴；
   - plate / prism / column：同一六棱柱的不同长宽比；
@@ -208,7 +210,7 @@ z = h + tan(elevation) · x + x² / (2 · R_eff)
 ## 测试
 
 ```bash
-npm test        # 157 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
+npm test        # 159 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
 npm run verify
 ```
 
