@@ -24,6 +24,18 @@
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
+    const HABIT_LABELS: Record<string, string> = {
+        plate: '片状',
+        column: '柱状',
+        prism: '棱柱',
+        equant: '等轴',
+        liquid: '液态',
+        uncertain: '不确定',
+    };
+    const habitLabel = (broad: string): string => HABIT_LABELS[broad] ?? broad;
+    const sunEventLabel = (type: SunEventChoice['type']): string =>
+        type === 'sunrise' ? '日出' : '日落';
+
     let selectedGlowIndex: number | null = null;
     let selectedPaletteIndex: number | null = null;
     let hoveredPaletteIndex: number | null = null;
@@ -92,19 +104,19 @@
     {#if cloudTable.length > 0}
         <div class="fire-table">
             <div class="fire-table-head">
-                <b>Cloud layers at 0 km · fire-cloud base light</b>
+                <b>0 km 云层 · 火烧云云底光</b>
                 <span>
                     {manualFireBaseZ !== null
-                        ? `custom base ${(manualFireBaseZ / 1000).toFixed(2)} km`
-                        : 'select a layer to trace'}
+                        ? `自定义云底 ${(manualFireBaseZ / 1000).toFixed(2)} km`
+                        : '选择一层追踪'}
                 </span>
                 <span>
                     {selectedGlowEvent
-                        ? `${selectedGlowEvent.type} ${formatSunTime(selectedGlowEvent.event.time)}`
-                        : 'no sunrise/sunset'}
+                        ? `${sunEventLabel(selectedGlowEvent.type)} ${formatSunTime(selectedGlowEvent.event.time)}`
+                        : '无日出/日落'}
                 </span>
                 <span>
-                    sun elevation
+                    太阳高度角
                     {Number.isFinite(currentSunElevation)
                         ? `${currentSunElevation.toFixed(1)}°`
                         : '—'}
@@ -125,37 +137,37 @@
                                 aria-pressed={selectedCloudLayer === row.index}
                                 on:click={() => dispatch('selectlayer', row.index)}
                             >
-                                {selectedCloudLayer === row.index ? 'selected' : 'trace'}
+                                {selectedCloudLayer === row.index ? '已选' : '追踪'}
                             </button>
                             <div class="card-type">
                                 <b>{row.genus}</b>
-                                <span>{row.confidence.toFixed(0)}% confidence</span>
+                                <span>{row.confidence.toFixed(0)}% 置信度</span>
                             </div>
                             <div class="card-cloud">
                                 <b>{row.maxCloud.toFixed(0)}%</b>
-                                <span>cloud</span>
+                                <span>云量</span>
                             </div>
                             <span
                                 class="glow-swatch"
                                 style="background:{glow?.css ?? '#222'}"
-                                title={glow?.primary.blocked ? 'ray blocked by terrain' : 'cloud-base light'}
+                                title={glow?.primary.blocked ? '光路被地形遮挡' : '云底光'}
                             ></span>
                         </div>
 
                         <div class="card-facts">
                             <div class="card-fact">
-                                <span>base–top</span>
+                                <span>云底–云顶</span>
                                 <b>
                                     {(row.baseZ / 1000).toFixed(2)}–
                                     {(row.topZ / 1000).toFixed(2)} km AGL
                                 </b>
                             </div>
                             <div class="card-fact">
-                                <span>thickness</span>
+                                <span>厚度</span>
                                 <b>{row.thickness.toFixed(0)} m</b>
                             </div>
                             <div class="card-fact">
-                                <span>unstable</span>
+                                <span>不稳定</span>
                                 <b>
                                     {row.unstableFraction === null
                                         ? '–'
@@ -166,19 +178,19 @@
 
                         {#if visibleHabits.length > 0}
                             <div class="habit-stack">
-                                <div class="habit-stack-title">all detected major ice habits</div>
+                                <div class="habit-stack-title">检测到的主要冰晶形态</div>
                                 <div class="habit-grid">
                                     {#each visibleHabits as habit}
                                         <div
                                             class="habit-tile"
-                                            title={`${habit.broad} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · detected over ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}% of layer`}
+                                            title={`${habitLabel(habit.broad)} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · 在该层中检测到 ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%`}
                                         >
                                             <HabitIcon broad={habit.broad} />
                                             <div class="habit-copy">
                                                 <b>
-                                                    {habit.broad}
+                                                    {habitLabel(habit.broad)}
                                                     {#if habit.mixedPhase}
-                                                        <span class="mixed">(Mixed Phase)</span>
+                                                        <span class="mixed">（混合相）</span>
                                                     {/if}
                                                 </b>
                                                 <span>
@@ -201,7 +213,7 @@
             {#if glowSeries.length > 0}
                 <div class="glow-series">
                     <div class="glow-series-head">
-                        <span>GLOW time series · {selectedGlowEvent?.type ?? '—'}</span>
+                        <span>GLOW 时间序列 · {selectedGlowEvent ? sunEventLabel(selectedGlowEvent.type) : '—'}</span>
                         <span>
                             {formatSunTime(new Date(glowSeries[0].time ?? 0))} →
                             {formatSunTime(new Date(glowSeries[glowSeries.length - 1].time ?? 0))}
@@ -214,8 +226,8 @@
                                 class="glow-block"
                                 class:selected={selectedGlowIndex === i}
                                 style="background:{ray.css}"
-                                aria-label={`glow at ${formatFullTime(ray.time)}`}
-                                title={`${formatSunTime(new Date(ray.time ?? 0))} · sun@0km ${ray.elevation.toFixed(1)}° · vertex ${rayVertexKm(ray.elevation).toFixed(0)} km · τa ${ray.tauAerosol.toFixed(2)}`}
+                                aria-label={`GLOW ${formatFullTime(ray.time)}`}
+                                title={`${formatSunTime(new Date(ray.time ?? 0))} · 0 km 太阳高度角 ${ray.elevation.toFixed(1)}° · 顶点 ${rayVertexKm(ray.elevation).toFixed(0)} km · τa ${ray.tauAerosol.toFixed(2)}`}
                                 on:click={() => (selectedGlowIndex = i)}
                             ></button>
                         {/each}
@@ -244,18 +256,18 @@
                                 ></span>
                                 <b>{formatFullTime(selectedGlowRay.time)}</b>
                                 <span class="hex">#{selectedHex}</span>
-                                <span>sun@0km {selectedGlowRay.elevation.toFixed(1)}°</span>
-                                <span>vertex {rayVertexKm(selectedGlowRay.elevation).toFixed(0)} km</span>
+                                <span>0 km 太阳高度角 {selectedGlowRay.elevation.toFixed(1)}°</span>
+                                <span>顶点 {rayVertexKm(selectedGlowRay.elevation).toFixed(0)} km</span>
                                 <span>τc {selectedGlowRay.tauCloud.toFixed(2)}</span>
                                 <span>τa {selectedGlowRay.tauAerosol.toFixed(2)}</span>
                                 {#if selectedGlowRay.blocked}
-                                    <span class="blocked">blocked</span>
+                                    <span class="blocked">被遮挡</span>
                                 {/if}
                             </div>
 
                             <div class="glow-detail-grid">
                                 <div class="spectrum-box">
-                                    <div class="detail-title">cloud-base spectrum</div>
+                                    <div class="detail-title">云底光谱</div>
                                     <svg viewBox="0 0 280 64" preserveAspectRatio="none">
                                         {#each [0, 0.25, 0.5, 0.75, 1] as f}
                                             <line
@@ -291,8 +303,8 @@
 
                                 <div class="palette-box">
                                     <div class="detail-title">
-                                        火烧云调色盘 · sun ↔ sky
-                                        · sky {(selectedPalette.skyLevel * 100).toFixed(0)}%
+                                        火烧云调色盘 · 太阳 ↔ 天空
+                                        · 天空 {(selectedPalette.skyLevel * 100).toFixed(0)}%
                                     </div>
                                     <div
                                         class="palette-grid"
@@ -304,8 +316,8 @@
                                                 class="palette-cell"
                                                 class:selected={selectedPaletteIndex === index}
                                                 style="background:{cell.css}"
-                                                aria-label={`palette cell ${cell.hex}`}
-                                                title={`sun ${((1 - cell.skyMix) * 100).toFixed(0)}% / sky ${(cell.skyMix * 100).toFixed(0)}% · haze ${(cell.haze * 100).toFixed(0)}% · ${cell.hex} · click to copy`}
+                                                aria-label={`调色盘格 ${cell.hex}`}
+                                                title={`太阳 ${((1 - cell.skyMix) * 100).toFixed(0)}% / 天空 ${(cell.skyMix * 100).toFixed(0)}% · 霾 ${(cell.haze * 100).toFixed(0)}% · ${cell.hex} · 点击复制`}
                                                 on:click={() => copyPaletteColor(cell.hex, index)}
                                                 on:mouseenter={() => (hoveredPaletteIndex = index)}
                                                 on:mouseleave={() => (hoveredPaletteIndex = null)}
@@ -313,17 +325,17 @@
                                         {/each}
                                     </div>
                                     <div class="palette-axis">
-                                        <span>pure sun</span><span>sky</span>
-                                        <span>haze ↓</span>
+                                        <span>纯太阳</span><span>天空</span>
+                                        <span>霾 ↓</span>
                                     </div>
 
                                     {#if hoveredPaletteCell}
                                         <div class="palette-hover-preview" style="background:{hoveredPaletteCell.css}">
                                             <span class="preview-label">
-                                                {hoveredPaletteCell.hex} · sun
+                                                {hoveredPaletteCell.hex} · 太阳
                                                 {((1 - hoveredPaletteCell.skyMix) * 100).toFixed(0)}%
-                                                · sky {(hoveredPaletteCell.skyMix * 100).toFixed(0)}%
-                                                · haze {(hoveredPaletteCell.haze * 100).toFixed(0)}%
+                                                · 天空 {(hoveredPaletteCell.skyMix * 100).toFixed(0)}%
+                                                · 霾 {(hoveredPaletteCell.haze * 100).toFixed(0)}%
                                             </span>
                                         </div>
                                     {/if}
@@ -337,13 +349,13 @@
                                                 ></span>
                                                 <b>{selectedPaletteCell.hex}</b>
                                                 <span>
-                                                    sun {((1 - selectedPaletteCell.skyMix) * 100).toFixed(0)}%
-                                                    · sky
+                                                    太阳 {((1 - selectedPaletteCell.skyMix) * 100).toFixed(0)}%
+                                                    · 天空
                                                     {(selectedPaletteCell.skyMix * 100).toFixed(0)}%
                                                 </span>
-                                                <span>haze {(selectedPaletteCell.haze * 100).toFixed(0)}%</span>
+                                                <span>霾 {(selectedPaletteCell.haze * 100).toFixed(0)}%</span>
                                                 {#if copiedPaletteHex === selectedPaletteCell.hex}
-                                                    <span class="copy-ok">copied</span>
+                                                    <span class="copy-ok">已复制</span>
                                                 {/if}
                                             </div>
                                             <svg viewBox="0 0 280 52" preserveAspectRatio="none">
@@ -379,7 +391,7 @@
                                             </div>
                                             {#if selectedPaletteCell.haze > 0}
                                                 <div class="palette-note">
-                                                    spectrum includes the flat-gray haze approximation
+                                                    光谱包含平坦灰霾近似
                                                 </div>
                                             {/if}
                                         </div>

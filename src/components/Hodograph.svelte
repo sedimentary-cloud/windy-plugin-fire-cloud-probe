@@ -277,7 +277,7 @@
 
     <!-- height legend, top-left corner (outside the plot circle) -->
     <g class="height-legend">
-        <text x="10" y="14" class="legend-title">height</text>
+        <text x="10" y="14" class="legend-title">高度</text>
         <rect x="10" y="19" width="86" height="6" rx="2" fill={`url(#${GRADIENT_ID})`} />
         <text x="10" y="37" class="legend-tick">0</text>
         <text x="51" y="37" class="legend-tick">6</text>
@@ -360,13 +360,13 @@
     </g>
 
     <g class="compass">
-        <text x={CX} y={CY - R - 8} class="dir">N</text>
-        <text x={CX + R + 12} y={CY + 4} class="dir">E</text>
-        <text x={CX} y={CY + R + 18} class="dir">S</text>
-        <text x={CX - R - 14} y={CY + 4} class="dir">W</text>
+        <text x={CX} y={CY - R - 8} class="dir">北</text>
+        <text x={CX + R + 12} y={CY + 4} class="dir">东</text>
+        <text x={CX} y={CY + R + 18} class="dir">南</text>
+        <text x={CX - R - 14} y={CY + 4} class="dir">西</text>
     </g>
 
-    <text x="8" y={VIEW_H - 8} class="hint">tap trace to inspect · drag C to move storm motion</text>
+    <text x="8" y={VIEW_H - 8} class="hint">点击轨迹查看 · 拖动 C 移动风暴移动</text>
 
     {#if activeHover}
         {@const s = activeHover.sample}
@@ -382,7 +382,7 @@
                 {`${(s.z / 1000).toFixed(2)} km · ${formatSpeed(speed)} ${speedUnit}`}
             </text>
             <text x={bx + 8} y={by + 34} class="tip-sub">
-                {`wind from ${dir.toFixed(1)}°`}
+                {`风来自 ${dir.toFixed(1)}°`}
             </text>
         </g>
     {/if}

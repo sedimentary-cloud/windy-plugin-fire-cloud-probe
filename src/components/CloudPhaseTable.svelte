@@ -71,17 +71,17 @@
 
 <details class="phase-editor">
     <summary>
-        <span>phase κ(T)</span>
-        <span class="summary-hint">{points.length} points · cold cirrus tail</span>
+        <span>相态 κ(T)</span>
+        <span class="summary-hint">{points.length} 个控制点 · 冷卷云尾部</span>
     </summary>
     <p class="hint">
-        Effective extinction per km of cloud path; linear between temperature points.
-        Low κ at cold temperatures keeps deep cirrus visible even at 100% cloud.
+        云内路径的有效消光系数，温度控制点之间线性插值。
+        低温低 κ 让深卷云在 100% 云量下仍然可见。
     </p>
     <table>
         <thead>
             <tr>
-                <th>T °C</th>
+                <th>温度 °C</th>
                 <th>κ km⁻¹</th>
                 <th></th>
             </tr>
@@ -98,7 +98,7 @@
                             value={point.tempC}
                             on:change={event =>
                                 update(index, 'tempC', valueOf(event))}
-                            aria-label={`phase temperature point ${index + 1}`}
+                            aria-label={`相态温度控制点 ${index + 1}`}
                         />
                     </td>
                     <td>
@@ -110,7 +110,7 @@
                             value={point.extinctionPerKm}
                             on:change={event =>
                                 update(index, 'extinctionPerKm', valueOf(event))}
-                            aria-label={`phase extinction point ${index + 1}`}
+                            aria-label={`相态消光控制点 ${index + 1}`}
                         />
                     </td>
                     <td>
@@ -118,7 +118,7 @@
                             type="button"
                             class="remove"
                             on:click={() => remove(index)}
-                            aria-label={`remove phase point ${index + 1}`}
+                            aria-label={`删除相态控制点 ${index + 1}`}
                         >×</button>
                     </td>
                 </tr>
@@ -126,8 +126,8 @@
         </tbody>
     </table>
     <div class="actions">
-        <button type="button" on:click={add}>+ point</button>
-        <button type="button" on:click={reset}>reset</button>
+        <button type="button" on:click={add}>+ 控制点</button>
+        <button type="button" on:click={reset}>重置</button>
     </div>
 </details>
 

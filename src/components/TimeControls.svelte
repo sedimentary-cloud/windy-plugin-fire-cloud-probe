@@ -30,7 +30,7 @@
 <div class="time-row">
     <div class="time-control">
         <label>
-            <span>time</span>
+            <span>时间</span>
             <input
                 type="datetime-local"
                 bind:value={timeInput}
@@ -47,37 +47,37 @@
             class="btn"
             disabled={!sunEvents?.sunrise}
             title={sunEvents?.sunrise
-                ? `sunrise ${formatSunDate(sunEvents.sunrise.time)} ${formatSunJump(
+                ? `日出 ${formatSunDate(sunEvents.sunrise.time)} ${formatSunJump(
                       sunEvents.sunrise.time,
-                  )} · solar azimuth ${sunEvents.sunrise.azimuth.toFixed(0)}°`
-                : 'sunrise unavailable'}
+                  )} · 太阳方位角 ${sunEvents.sunrise.azimuth.toFixed(0)}°`
+                : '无日出'}
             on:click={() => dispatch('sunpick', sunEvents?.sunrise ?? null)}
         >
-            sunrise {formatSunDateShort(sunEvents?.sunrise?.time)}
-            {formatSunJumpTime(sunEvents?.sunrise?.time)} · az
+            日出 {formatSunDateShort(sunEvents?.sunrise?.time)}
+            {formatSunJumpTime(sunEvents?.sunrise?.time)} · 方位角
             {sunEvents?.sunrise ? `${sunEvents.sunrise.azimuth.toFixed(0)}°` : '—'}
         </button>
         <button
             class="btn"
             disabled={!sunEvents?.sunset}
             title={sunEvents?.sunset
-                ? `sunset ${formatSunDate(sunEvents.sunset.time)} ${formatSunJump(
+                ? `日落 ${formatSunDate(sunEvents.sunset.time)} ${formatSunJump(
                       sunEvents.sunset.time,
-                  )} · solar azimuth ${sunEvents.sunset.azimuth.toFixed(0)}°`
-                : 'sunset unavailable'}
+                  )} · 太阳方位角 ${sunEvents.sunset.azimuth.toFixed(0)}°`
+                : '无日落'}
             on:click={() => dispatch('sunpick', sunEvents?.sunset ?? null)}
         >
-            sunset {formatSunDateShort(sunEvents?.sunset?.time)}
-            {formatSunJumpTime(sunEvents?.sunset?.time)} · az
+            日落 {formatSunDateShort(sunEvents?.sunset?.time)}
+            {formatSunJumpTime(sunEvents?.sunset?.time)} · 方位角
             {sunEvents?.sunset ? `${sunEvents.sunset.azimuth.toFixed(0)}°` : '—'}
         </button>
         {#if sunEvents?.polar}
-            <span class="dim">polar {sunEvents.polar}</span>
+            <span class="dim">{sunEvents.polar === 'day' ? '极昼' : '极夜'}</span>
         {/if}
     </div>
 </div>
 <div class="aerosol-row">
-    <span class="aerosol-label">aerosol</span>
+    <span class="aerosol-label">气溶胶</span>
     <label>
         AOD<sub>550</sub>
         <input
@@ -86,18 +86,18 @@
             step="0.05"
             bind:value={aerosolAod}
             on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
-            aria-label="aerosol optical depth at 550 nm"
+            aria-label="550 nm 气溶胶光学厚度"
         />
     </label>
     <label>
-        H
+        标高 H
         <input
             type="number"
             min="0.2"
             step="0.5"
             bind:value={aerosolScaleKm}
             on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
-            aria-label="aerosol scale height in km"
+            aria-label="气溶胶标高，单位 km"
         />
         km
     </label>
@@ -108,8 +108,8 @@
 
 <div class="azimuth">
     <div class="azimuth-label">
-        <b>azimuth {azimuth}°</b>
-        <span>0 = N · 90 = E</span>
+        <b>方位角 {azimuth}°</b>
+        <span>0 = 北 · 90 = 东</span>
     </div>
     <input
         type="range"

@@ -42,8 +42,8 @@ export const resolveCalendar = (options: {
     }
     if (max < min) max = min;
 
-    const tier = premium ? 'premium' : loggedIn ? 'free account' : 'guest';
-    const tierLabel = calendar ? tier : `${tier} · calendar fallback`;
+    const tier = premium ? 'premium' : loggedIn ? '免费账户' : '访客';
+    const tierLabel = calendar ? tier : `${tier} · 日历回退`;
 
     return { min, max, tierLabel, hasCalendar: !!calendar };
 };

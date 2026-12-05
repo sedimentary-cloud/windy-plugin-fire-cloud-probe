@@ -213,27 +213,27 @@
                 bind:this={hoverInfoEl}
                 style="left:{hoverLeft}px; top:{hoverTop}px"
             >
-                <div><span>lat</span><b>{formatLat(hover.lat)}</b></div>
-                <div><span>lon</span><b>{formatLon(hover.lon)}</b></div>
-                <div><span>distance</span><b>{hover.distanceKm.toFixed(0)} km</b></div>
-                <div><span>height</span><b>{hover.z.toFixed(0)} m MSL</b></div>
-                <div><span>ground</span><b>{hover.ground.toFixed(0)} m</b></div>
+                <div><span>纬度</span><b>{formatLat(hover.lat)}</b></div>
+                <div><span>经度</span><b>{formatLon(hover.lon)}</b></div>
+                <div><span>距离</span><b>{hover.distanceKm.toFixed(0)} km</b></div>
+                <div><span>高度</span><b>{hover.z.toFixed(0)} m MSL</b></div>
+                <div><span>地面</span><b>{hover.ground.toFixed(0)} m</b></div>
                 <div class="hover-values">
                     <div><span>T</span><b>{formatValue(hoverValues.t, 1, '°C')}</b></div>
                     <div><span>RH</span><b>{formatValue(hoverValues.rh, 0, '%')}</b></div>
-                    <div><span>cloud</span><b>{formatValue(hoverValues.cloud, 0, '%')}</b></div>
+                    <div><span>云量</span><b>{formatValue(hoverValues.cloud, 0, '%')}</b></div>
                     <div>
-                        <span>wind (raw)</span>
+                        <span>风（原始）</span>
                         <b>{formatWind(hoverValues.wind, hoverValues.windDir)}</b>
                     </div>
                 </div>
                 {#if hover.z < hover.ground}
-                    <div class="below">below ground</div>
+                    <div class="below">地下</div>
                 {/if}
             </div>
         {/if}
         {#if status === 'loading'}
-            <div class="overlay">loading…</div>
+            <div class="overlay">加载中…</div>
         {/if}
     </div>
 

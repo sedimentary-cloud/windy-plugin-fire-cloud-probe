@@ -12,9 +12,9 @@
 
     const MODELS = ['ecmwf', 'icon', 'gfs'];
     const VARIABLES = [
-        { id: 't', label: 'temperature °C' },
-        { id: 'rh', label: 'relative humidity %' },
-        { id: 'cloud', label: 'cloud cover %' },
+        { id: 't', label: '温度 °C' },
+        { id: 'rh', label: '相对湿度 %' },
+        { id: 'cloud', label: '云量 %' },
     ] as const;
 
     const dispatch = createEventDispatcher<{
@@ -32,7 +32,7 @@
         <select
             bind:value={model}
             on:change={() => dispatch('modelchange', model)}
-            aria-label="model"
+            aria-label="模式"
         >
             {#each MODELS as m}
                 <option value={m}>{m}</option>
@@ -41,7 +41,7 @@
         <select
             bind:value={variable}
             on:change={() => dispatch('variablechange', variable)}
-            aria-label="element"
+            aria-label="变量"
         >
             {#each VARIABLES as v}
                 <option value={v.id}>{v.label}</option>
@@ -51,11 +51,11 @@
             bind:value={barbProjection}
             on:change={() => dispatch('barbprojectionchange', barbProjection)}
             disabled={!showBarbs}
-            title="wind barb projection"
-            aria-label="wind barb projection"
+            title="风羽投影"
+            aria-label="风羽投影"
         >
-            <option value="projected">barbs: in section</option>
-            <option value="direction">barbs: true direction</option>
+            <option value="projected">风羽：截面内</option>
+            <option value="direction">风羽：真实方向</option>
         </select>
     </div>
     <div class="toggle-group">
@@ -69,7 +69,7 @@
                 dispatch('toggleclouds', showClouds);
             }}
         >
-            clouds
+            云
         </button>
         <button
             type="button"
@@ -81,7 +81,7 @@
                 dispatch('togglebarbs', showBarbs);
             }}
         >
-            wind barbs
+            风羽
         </button>
         <button
             type="button"
@@ -93,7 +93,7 @@
                 dispatch('togglefirerays', showFireRays);
             }}
         >
-            fire rays
+            火烧云光路
         </button>
     </div>
 </div>

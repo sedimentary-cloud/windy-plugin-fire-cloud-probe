@@ -1267,7 +1267,7 @@ console.log('Calendar resolution');
         fallback.min === now && fallback.max === now + 10 * day,
         `${fallback.max - fallback.min}`,
     );
-    check('calendar fallback tier', fallback.tierLabel === 'guest · calendar fallback');
+    check('calendar fallback tier', fallback.tierLabel === '访客 · 日历回退');
     check('calendar fallback flag', fallback.hasCalendar === false);
 
     const calendar = {
@@ -1277,7 +1277,7 @@ console.log('Calendar resolution');
     };
     const free = resolveCalendar({ calendar, premium: false, loggedIn: false, now });
     check('free users are clamped at premiumStart', free.max === now + day);
-    check('free calendar tier', free.tierLabel === 'guest');
+    check('free calendar tier', free.tierLabel === '访客');
     check('calendar present flag', free.hasCalendar === true);
 
     const premium = resolveCalendar({ calendar, premium: true, loggedIn: true, now });
@@ -1285,7 +1285,7 @@ console.log('Calendar resolution');
     check('premium calendar tier', premium.tierLabel === 'premium');
 
     const loggedIn = resolveCalendar({ calendar, premium: false, loggedIn: true, now });
-    check('logged-in calendar tier', loggedIn.tierLabel === 'free account');
+    check('logged-in calendar tier', loggedIn.tierLabel === '免费账户');
 
     const inverted = resolveCalendar({
         calendar: { start: now + day, end: now },

@@ -193,13 +193,13 @@
             return;
         }
         if (ts < timeMin || ts > timeMax) {
-            error = 'selected time is outside the Windy calendar range';
+            error = '所选时间超出 Windy 日历范围';
             syncTimeInput();
             return;
         }
         const changed = store.set('timestamp', ts);
         if (changed === false) {
-            error = 'Windy rejected that timestamp';
+            error = 'Windy 拒绝了该时间戳';
             syncTimeInput();
             return;
         }
@@ -222,14 +222,14 @@
         if (rounded < timeMin || rounded > timeMax) {
             // Keep the jump inside the Windy calendar, even when rounding
             // pushes an event across the calendar boundary.
-            error = 'sunrise/sunset was clamped to the Windy calendar boundary';
+            error = '日出/日落时间被限制到 Windy 日历边界';
         }
         azimuth = Math.round(((event.azimuth % 360) + 360) % 360);
         rebuildLine();
         hoverMarker?.remove();
         const changed = store.set('timestamp', ts);
         if (changed === false) {
-            error = 'Windy rejected the sunrise/sunset timestamp';
+            error = 'Windy 拒绝了日出/日落时间戳';
             return;
         }
         if (rounded >= timeMin && rounded <= timeMax) error = '';
@@ -270,7 +270,7 @@
 
         if (!result.section) {
             status = 'error';
-            error = `All ${CROSS_POINTS} point requests failed or returned no sounding.`;
+            error = `${CROSS_POINTS} 个采样点全部失败或没有返回探空。`;
             return;
         }
 
@@ -296,7 +296,7 @@
         const center = asLatLon(map.getCenter() as { lat?: number; lon?: number; lng?: number });
         if (!center) {
             status = 'error';
-            error = 'map center is unavailable';
+            error = '地图中心不可用';
             return;
         }
         start = center;
@@ -454,7 +454,7 @@
 <section class="plugin__content">
     <div class="plugin__title">
         {title}
-        <div class="plugin__title__subtitle">{CROSS_POINTS}-point cross-section</div>
+        <div class="plugin__title__subtitle">{CROSS_POINTS} 点截面</div>
     </div>
 
     <SectionControls
@@ -513,17 +513,17 @@
 
     <p class="note small valid-line">
         {#if status === 'loading'}
-            updating atomically — keeping the previous section…
+            正在原子更新 — 保留上一份截面…
         {:else if status === 'error'}
             {error}
         {:else if status === 'ready'}
             <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
             <span class="dim">
-                · {section?.points.length ?? 0}/{CROSS_POINTS} ok · {fetchMs} ms · cache
-                {cacheHits}/{CROSS_POINTS} · {failures} failed
+                · {section?.points.length ?? 0}/{CROSS_POINTS} 成功 · {fetchMs} ms · 缓存
+                {cacheHits}/{CROSS_POINTS} · {failures} 失败
             </span>
         {:else}
-            click the map to set the origin
+            点击地图设置起点
         {/if}
     </p>
 

@@ -108,7 +108,7 @@
             <p class="note small valid-line">
                 <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
                 {#if selectedIndex !== null && section}
-                    · selected {formatLat(section.points[selectedIndex].lat)}
+                    · 已选 {formatLat(section.points[selectedIndex].lat)}
                     {formatLon(section.points[selectedIndex].lon)} ·
                     {section.points[selectedIndex].distanceKm.toFixed(0)} km
                 {/if}
@@ -129,13 +129,13 @@
 
                     {#if selectedParcels.length === 3}
                         <div class="parcel-toggles">
-                            <span class="toggle-label">Parcels</span>
+                            <span class="toggle-label">气块</span>
                             <button
                                 type="button"
                                 class="parcel-toggle sb"
                                 class:on={showSb}
                                 aria-pressed={showSb}
-                                title="show or hide the SB parcel curve"
+                                title="显示或隐藏 SB 气块曲线"
                                 on:click={() => (showSb = !showSb)}
                             >
                                 SB
@@ -145,7 +145,7 @@
                                 class="parcel-toggle mu"
                                 class:on={showMu}
                                 aria-pressed={showMu}
-                                title="show or hide the MU parcel curve"
+                                title="显示或隐藏 MU 气块曲线"
                                 on:click={() => (showMu = !showMu)}
                             >
                                 MU
@@ -155,7 +155,7 @@
                                 class="parcel-toggle ml"
                                 class:on={showMl}
                                 aria-pressed={showMl}
-                                title="show or hide the ML parcel curve"
+                                title="显示或隐藏 ML 气块曲线"
                                 on:click={() => (showMl = !showMl)}
                             >
                                 ML
@@ -167,29 +167,29 @@
                         <div class="custom-parcel">
                             <div class="cp-head">
                                 <b>
-                                    custom parcel @ {customParcel.p.toFixed(0)} hPa ·
+                                    自定义气块 @ {customParcel.p.toFixed(0)} hPa ·
                                     {customParcel.t.toFixed(1)}°C
                                 </b>
                                 <button class="reset" on:click={() => (customPick = null)}>
-                                    clear
+                                    清除
                                 </button>
                             </div>
                             <div class="cp-body">
-                                surface T {customParcel.surfaceT.toFixed(1)}°C · Td
+                                地面 T {customParcel.surfaceT.toFixed(1)}°C · Td
                                 {customParcel.surfaceTd.toFixed(1)}°C · RH
                                 {customParcel.surfaceRh.toFixed(0)}%
                             </div>
                             <div class="cp-note">
-                                T from the click; moisture from the environmental Td. Mixing-ratio
-                                line ends at the LCL ({customParcel.lcl.toFixed(0)} hPa).
+                                T 取自点击位置；湿度取环境 Td。混合比线终止于
+                                LCL（{customParcel.lcl.toFixed(0)} hPa）。
                             </div>
                         </div>
                     {/if}
 
                     <p class="note small">
-                        Parcels: <span class="p-sb">SB</span> · <span class="p-mu">MU</span> ·
+                        气块：<span class="p-sb">SB</span> · <span class="p-mu">MU</span> ·
                         <span class="p-ml">ML</span> ·
-                        <span class="tw-key">Tw (gray dashed)</span> · wind barbs 4/2/20 m/s (CMA)
+                        <span class="tw-key">Tw（灰虚线）</span> · 风羽 4/2/20 m/s（CMA）
                     </p>
                 </div>
 
@@ -207,12 +207,12 @@
 
                     {#if manualMotion}
                         <button class="reset wide" on:click={() => (manualMotion = null)}>
-                            reset storm motion to Bunkers
+                            重置风暴移动（Bunkers）
                         </button>
                     {/if}
 
                     <div class="right-metrics">
-                        <div class="metrics-header"><span>Indices &amp; parameters</span></div>
+                        <div class="metrics-header"><span>指数与参数</span></div>
 
                         {#if selectedParcels.length === 3 && (showSb || showMu || showMl)}
                             <div class="metric-group">
@@ -235,10 +235,10 @@
                         {/if}
 
                         <div class="metric-group">
-                            <div class="group-title">Levels &amp; moisture</div>
+                            <div class="group-title">层结与湿度</div>
                             <div class="metrics">
                                 <div>
-                                    <span>Surface p</span>
+                                    <span>地面气压</span>
                                     <b>{fmt(selectedProfile.surfacePressure)} hPa</b>
                                 </div>
                                 {#if selectedParcels.length === 3}
@@ -252,14 +252,14 @@
 
                         {#if selectedDerived}
                             <div class="metric-group">
-                                <div class="group-title">Wind &amp; shear</div>
+                                <div class="group-title">风与切变</div>
                                 <div class="metrics">
                                     <div>
-                                        <span>0–6 km shear</span>
+                                        <span>0–6 km 切变</span>
                                         <b>{fmt(selectedDerived.shear06Mag, 1)} m/s</b>
                                     </div>
                                     <div>
-                                        <span>0–1 km shear</span>
+                                        <span>0–1 km 切变</span>
                                         <b>{fmt(selectedDerived.shear01Mag, 1)} m/s</b>
                                     </div>
                                     <div>
@@ -271,14 +271,14 @@
                                         <b>{fmt(selectedDerived.srh03)} m²/s²</b>
                                     </div>
                                     <div>
-                                        <span>Storm motion</span>
+                                        <span>风暴移动</span>
                                         <b>
                                             {fmt(selectedMotionDir.speed, 1)} m/s @
                                             {fmt(selectedMotionDir.dir)}°
                                         </b>
                                     </div>
                                     <div>
-                                        <span>Critical angle</span>
+                                        <span>临界角</span>
                                         <b>{fmt(selectedDerived.criticalAngle)}°</b>
                                     </div>
                                 </div>

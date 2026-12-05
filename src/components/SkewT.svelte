@@ -307,7 +307,7 @@
     viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
     class="chart"
     role="img"
-    aria-label="Skew-T diagram"
+    aria-label="Skew-T 图"
     on:pointerdown={onPointerDown}
     on:pointermove={onPointerMove}
     on:pointerup={onPointerUp}
