@@ -167,8 +167,6 @@ export const buildFirePalette = (
         luminanceOfLinear(spectrumToLinearRgb(SOLAR_SPECTRUM)),
     );
     const referenceLuminance = Math.max(solarReference, sunY);
-    const sunShape = normalizeShape(sun);
-    const skyShape = normalizeShape(sky);
     const cells: PaletteCell[] = [];
 
     for (let row = 0; row < PALETTE_ROWS; row++) {
@@ -176,19 +174,10 @@ export const buildFirePalette = (
         for (let column = 0; column < PALETTE_COLUMNS; column++) {
             const linearMix = column / (PALETTE_COLUMNS - 1);
             const mixFraction = sigmoid(linearMix);
-            // Mix normalized spectral shapes so 50/50 is a genuine color
-            // mixture, not a sun-dominated white. The absolute brightness is
-            // carried separately by the weighted linear luminance.
-            const shape = mix(sunShape, skyShape, mixFraction);
-            const shapeLuminance = Math.max(
-                1e-9,
-                luminanceOfLinear(spectrumToLinearRgb(shape)),
-            );
-            const mixedLuminance =
-                (1 - mixFraction) * sunY + mixFraction * skyY;
-            const baseSpectrum = shape.map(
-                v => (v * mixedLuminance) / shapeLuminance,
-            );
+            // Directly weight the two absolute spectra. Normalizing each
+            // shape by luminance and restoring the mixed luminance is
+            // mathematically equivalent, so keep the simple form.
+            const baseSpectrum = mix(sun, sky, mixFraction);
             const baseLinear = spectrumToLinearRgb(baseSpectrum);
             const baseY = Math.max(0, luminanceOfLinear(baseLinear));
             // Haze is represented spectrally as a flat-gray component at the

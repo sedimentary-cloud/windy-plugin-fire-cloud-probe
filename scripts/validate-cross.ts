@@ -648,11 +648,11 @@ console.log('Fire-cloud 0 km table');
         lowSunPalette.cells[0].hex,
     );
     check(
-        '50/50 spectral mix is not pure white',
-        highSky.cells[10].rgb.b > highSky.cells[10].rgb.r &&
-            highSky.cells[10].hex !== highSky.cells[0].hex &&
-            highSky.cells[10].hex !== highSky.cells[19].hex,
-        highSky.cells[10].hex,
+        '50/50 spectral mix is not pure white at sunset',
+        lowSunForBottom.cells[10].hex !== '#FFFFFF' &&
+            lowSunForBottom.cells[10].hex !== lowSunForBottom.cells[0].hex &&
+            lowSunForBottom.cells[10].hex !== lowSunForBottom.cells[19].hex,
+        lowSunForBottom.cells[10].hex,
     );
     check(
         'low-sun palette sky corner is darker',

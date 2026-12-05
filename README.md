@@ -117,7 +117,9 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
   - `#RRGGBB`、云/气溶胶光学厚度、blocked 状态；
   - 400–700 nm 云底光谱折线；
   - **火烧云调色盘**：20×5 色块阵列，左上为所选云底阳光，右上是单次散射积分得到的天空光谱，
-    横向是光谱加权平均混合，使用归一化 logistic sigmoid（陡度 k=8）：两端慢、中间更快；
+    横向是绝对光谱直接按 `skyMix` 加权：`(1−skyMix)·sun + skyMix·sky`，
+    不再先各自归一化到亮度 1 再还原；混合权重用归一化 logistic sigmoid（k=8）；
+    随后统一经过 exposure=3.5 的 sqrt 自适应曝光；
     向下是低云/霾消光导致的灰化与变暗；
   - 天空模型在 `skyScattering.ts`：
     - 沿垂直柱积分 Rayleigh + 气溶胶散射；
