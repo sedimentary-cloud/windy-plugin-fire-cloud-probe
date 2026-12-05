@@ -149,16 +149,17 @@
                                 <b>{cloudGenusLabel(row.genus)}</b>
                             </div>
                             <div class="card-cloud">
-                                <b>{row.maxCloud.toFixed(0)}%</b>
                                 <span>云量</span>
+                                <b>{row.maxCloud.toFixed(0)}%</b>
                             </div>
                             <div class="card-facts">
                                 <div class="card-fact">
-                                    <span>云底–云顶</span>
-                                    <b>
-                                        {(row.baseZ / 1000).toFixed(2)}–
-                                        {(row.topZ / 1000).toFixed(2)} km AGL
-                                    </b>
+                                    <span>云底</span>
+                                    <b>{(row.baseZ / 1000).toFixed(1)} km</b>
+                                </div>
+                                <div class="card-fact">
+                                    <span>云顶</span>
+                                    <b>{(row.topZ / 1000).toFixed(1)} km</b>
                                 </div>
                                 <div class="card-fact">
                                     <span>厚度</span>
@@ -503,7 +504,7 @@
 
     .card-summary {
         display: grid;
-        grid-template-columns: auto minmax(150px, 1.2fr) 96px minmax(300px, 2fr) 24px;
+        grid-template-columns: auto minmax(150px, 1.2fr) 96px minmax(340px, 2fr) 24px;
         align-items: center;
         gap: 10px;
         min-width: 0;
@@ -521,8 +522,9 @@
 
     .card-cloud {
         display: flex;
-        align-items: baseline;
-        gap: 4px;
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
         justify-self: center;
         padding-left: 10px;
         border-left: 1px solid rgba(255, 255, 255, 0.08);
@@ -534,17 +536,18 @@
         }
 
         span {
-            font-size: 9px;
-            text-transform: uppercase;
+            margin-bottom: 1px;
+            color: rgba(255, 255, 255, 0.42);
+            font-size: 11.25px;
+            font-weight: 400;
             letter-spacing: 0.04em;
-            opacity: 0.45;
             white-space: nowrap;
         }
     }
 
     .card-facts {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         min-width: 0;
         padding-left: 10px;
         border-left: 1px solid rgba(255, 255, 255, 0.08);
@@ -552,7 +555,7 @@
 
     .card-fact {
         min-width: 0;
-        padding: 0 10px;
+        padding: 0 8px;
         text-align: center;
         border-left: 1px solid rgba(255, 255, 255, 0.08);
 
