@@ -340,6 +340,18 @@
         return strips;
     })();
 
+    // Temporary on-chart diagnostic for the pressure-level cloud field.
+    $: cloudDebug = (() => {
+        const values = cloudProfile
+            .map(sample => sample.cloud)
+            .filter(value => Number.isFinite(value));
+        return {
+            samples: values.length,
+            strips: cloudFieldStrips.length,
+            max: values.length > 0 ? Math.max(...values) : 0,
+        };
+    })();
+
     // Dense model levels near the surface would overlap, so keep the lowest
     // level of each cluster and drop the rest.
     $: barbs = (() => {
@@ -512,6 +524,9 @@
     </g>
 
     <text x={M.left} y={20} class="axis-title">Skew-T · T-ln(p)</text>
+    <text x={PLOT_RIGHT} y={20} text-anchor="end" class="cloud-debug">
+        cloud {cloudDebug.samples}/{cloudDebug.strips} · max {cloudDebug.max.toFixed(0)}%
+    </text>
 
     {#if activeHover}
         {@const l = activeHover.level}
@@ -596,6 +611,13 @@
     .axis-title {
         font-size: 13.5px;
         opacity: 0.5;
+    }
+
+    .cloud-debug {
+        fill: #ff6b5b;
+        font-size: 11px;
+        font-weight: 600;
+        opacity: 0.9;
     }
 
     .temperature {
