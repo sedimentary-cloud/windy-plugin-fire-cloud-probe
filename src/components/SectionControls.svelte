@@ -154,14 +154,16 @@
         gap: 6px;
         height: 30px;
         padding: 0 7px 0 8px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 7px;
-        background: linear-gradient(180deg, #262b33, #20242b);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        background: transparent;
+
+        &:hover {
+            border-color: rgba(255, 255, 255, 0.24);
+        }
 
         &:focus-within {
-            border-color: rgba(255, 207, 135, 0.55);
-            box-shadow: 0 0 0 2px rgba(255, 207, 135, 0.1);
+            border-color: rgba(255, 207, 135, 0.65);
         }
     }
 
@@ -221,9 +223,9 @@
         gap: 6px;
         height: 30px;
         padding: 0 9px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 7px;
-        background: rgba(0, 0, 0, 0.14);
+        background: transparent;
         color: rgba(230, 233, 239, 0.58);
         font-size: 13px;
         cursor: pointer;
@@ -247,14 +249,13 @@
         }
 
         &:focus-within {
-            border-color: rgba(255, 207, 135, 0.55);
-            box-shadow: 0 0 0 2px rgba(255, 207, 135, 0.1);
+            border-color: rgba(255, 207, 135, 0.65);
         }
 
         &.on {
             color: #ffcf87;
-            border-color: rgba(255, 207, 135, 0.38);
-            background: rgba(255, 207, 135, 0.1);
+            border-color: rgba(255, 207, 135, 0.65);
+            background: transparent;
         }
     }
 

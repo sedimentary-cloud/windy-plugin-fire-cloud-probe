@@ -194,14 +194,16 @@
         gap: 7px;
         height: 30px;
         padding: 0 8px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 7px;
-        background: linear-gradient(180deg, #262b33, #20242b);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        background: transparent;
+
+        &:hover {
+            border-color: rgba(255, 255, 255, 0.24);
+        }
 
         &:focus-within {
-            border-color: rgba(255, 207, 135, 0.55);
-            box-shadow: 0 0 0 2px rgba(255, 207, 135, 0.1);
+            border-color: rgba(255, 207, 135, 0.65);
         }
 
         input {
@@ -227,7 +229,7 @@
         padding: 4px 7px;
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.04);
+        background: transparent;
         color: rgba(230, 233, 239, 0.55);
         font-size: 10.5px;
     }
@@ -255,9 +257,9 @@
         min-width: 0;
         width: 100%;
         padding: 5px 9px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 7px;
-        background: linear-gradient(180deg, #262b33, #20242b);
+        background: transparent;
         color: #e6e9ef;
         font: inherit;
         font-size: 12px;
@@ -284,8 +286,8 @@
         }
 
         &:hover:not(:disabled) {
-            border-color: rgba(255, 207, 135, 0.45);
-            background: linear-gradient(180deg, #2b3039, #23272e);
+            border-color: rgba(255, 207, 135, 0.5);
+            background: transparent;
         }
 
         &:focus-visible {
@@ -326,10 +328,17 @@
         min-width: 0;
         max-width: 100%;
         overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 7px;
-        background: linear-gradient(180deg, #262b33, #20242b);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        background: transparent;
+
+        &:hover {
+            border-color: rgba(255, 255, 255, 0.24);
+        }
+
+        &:focus-within {
+            border-color: rgba(255, 207, 135, 0.65);
+        }
     }
 
     .aerosol-part {
@@ -341,7 +350,7 @@
         padding: 0 9px;
 
         &:focus-within {
-            background: rgba(255, 207, 135, 0.06);
+            background: transparent;
         }
 
         .mini-label {
@@ -408,7 +417,7 @@
 
         &:hover {
             color: #e6e9ef;
-            background: rgba(255, 255, 255, 0.05);
+            background: transparent;
         }
 
         &:focus-visible {
@@ -418,7 +427,7 @@
 
         &.on {
             color: #ffcf87;
-            background: rgba(255, 207, 135, 0.12);
+            background: transparent;
         }
     }
 
@@ -479,10 +488,9 @@
                 width: 14px;
                 height: 14px;
                 margin-top: -5px;
-                border: 2px solid #20242b;
+                border: 0;
                 border-radius: 50%;
                 background: #ffcf87;
-                box-shadow: 0 0 0 1px rgba(255, 207, 135, 0.55);
                 appearance: none;
             }
 
@@ -499,10 +507,9 @@
             &::-moz-range-thumb {
                 width: 10px;
                 height: 10px;
-                border: 2px solid #20242b;
+                border: 0;
                 border-radius: 50%;
                 background: #ffcf87;
-                box-shadow: 0 0 0 1px rgba(255, 207, 135, 0.55);
             }
 
             &:focus-visible {
