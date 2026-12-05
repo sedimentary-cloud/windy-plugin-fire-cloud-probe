@@ -253,6 +253,7 @@
             return;
         }
         if (rounded >= timeMin && rounded <= timeMax) error = '';
+        showFireRays = true;
         refreshSun();
         void loadSection();
     };
@@ -568,6 +569,7 @@
         {error}
         {status}
         on:timechange={event => {
+            showFireRays = false;
             timeInput = event.detail;
             applyTimeInput();
         }}
@@ -590,6 +592,7 @@
             }
         }}
         on:azimuthchange={event => {
+            showFireRays = false;
             azimuth = event.detail;
             updateLine();
         }}
