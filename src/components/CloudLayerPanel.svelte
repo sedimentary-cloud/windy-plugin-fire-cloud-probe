@@ -505,7 +505,7 @@
 
         span {
             display: block;
-            font-size: 9px;
+            font-size: 11.25px;
             letter-spacing: 0.04em;
             text-transform: uppercase;
             opacity: 0.42;
@@ -514,9 +514,10 @@
 
         b {
             display: block;
-            font-size: 13.5px;
+            font-size: 16.875px;
             font-weight: 500;
-            white-space: nowrap;
+            white-space: normal;
+            line-height: 1.2;
         }
     }
 
@@ -527,7 +528,7 @@
     }
 
     .habit-stack-title {
-        font-size: 10.5px;
+        font-size: 12.6px;
         text-transform: uppercase;
         letter-spacing: 0.04em;
         opacity: 0.42;
@@ -562,7 +563,7 @@
 
         b {
             display: block;
-            font-size: 14px;
+            font-size: 16.8px;
             font-weight: 600;
             text-transform: capitalize;
             white-space: normal;
@@ -572,7 +573,7 @@
 
         .habit-detail {
             color: rgba(255, 255, 255, 0.5);
-            font-size: 11px;
+            font-size: 13.2px;
             font-weight: 400;
             white-space: normal;
         }
@@ -589,7 +590,7 @@
 
         span {
             display: block;
-            font-size: 10.5px;
+            font-size: 12.6px;
             line-height: 1.3;
             opacity: 0.45;
             white-space: normal;
