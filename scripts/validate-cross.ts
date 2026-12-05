@@ -40,7 +40,6 @@ import {
     aerosolOptionsFromUi,
     computeFireCloud,
     cloudExtinctionApplies,
-    cloudExtinctionGainAtTemperature,
     computeGlowSeries,
     localViewingAngleDeg,
     horizonDistanceKm,
@@ -57,6 +56,13 @@ import {
     rgbToHex,
 } from '../src/lib/color';
 import { buildFirePalette } from '../src/lib/firePalette';
+import {
+    CLOUD_OVERLAP_LIMITS,
+    DEFAULT_CLOUD_OVERLAP,
+    cloudClearTransition,
+    cloudTauIncrement,
+    resolveCloudOverlapOptions,
+} from '../src/lib/cloudOverlap';
 import { buildGlowSeriesForLayer, pickSunEvent } from '../src/lib/fireGlow';
 import { sampleHover } from '../src/lib/hover';
 import { buildSkySpectrum, transmittedSolarSpectrum } from '../src/lib/skyScattering';
@@ -479,14 +485,80 @@ console.log('Fire-cloud 0 km table');
         'm',
     );
     check('cloud extinction applies at 5 degrees local elevation', cloudExtinctionApplies(5));
+    const overlapDefaults = resolveCloudOverlapOptions(NaN, NaN);
     check(
-        'warm cloud uses the full extinction gain',
-        cloudExtinctionGainAtTemperature(-20) > cloudExtinctionGainAtTemperature(-40),
-        `${cloudExtinctionGainAtTemperature(-20)} vs ${cloudExtinctionGainAtTemperature(-40)}`,
+        'cloud overlap defaults are finite',
+        overlapDefaults.lhKm === DEFAULT_CLOUD_OVERLAP.lhKm &&
+            overlapDefaults.lvKm === DEFAULT_CLOUD_OVERLAP.lvKm,
+        JSON.stringify(overlapDefaults),
     );
+    const overlapClamped = resolveCloudOverlapOptions(0, 0);
     check(
-        'cirrus below -38 C uses reduced gain',
-        cloudExtinctionGainAtTemperature(-38.1) < cloudExtinctionGainAtTemperature(-38),
+        'cloud overlap lengths are clamped',
+        overlapClamped.lhKm === CLOUD_OVERLAP_LIMITS.lh.min &&
+            overlapClamped.lvKm === CLOUD_OVERLAP_LIMITS.lv.min,
+        JSON.stringify(overlapClamped),
+    );
+    const overlapMax = resolveCloudOverlapOptions(1e6, 1e6);
+    check(
+        'cloud overlap lengths are clamped at the upper bound',
+        overlapMax.lhKm === CLOUD_OVERLAP_LIMITS.lh.max &&
+            overlapMax.lvKm === CLOUD_OVERLAP_LIMITS.lv.max,
+        JSON.stringify(overlapMax),
+    );
+
+    const maxOverlap = cloudClearTransition(0.3, 0.6, 0, 0, {
+        lhKm: 20,
+        lvKm: 2,
+    });
+    near('max overlap alpha is 1', maxOverlap.alpha, 1, 1e-12);
+    near('max overlap joint probability is min(c)', maxOverlap.p11, 0.3, 1e-12);
+    near(
+        'max overlap clear-to-cloud transition',
+        maxOverlap.a,
+        (0.6 - 0.3) / (1 - 0.3),
+        1e-12,
+    );
+
+    const randomOverlap = cloudClearTransition(0.3, 0.6, 1e6, 0, {
+        lhKm: 20,
+        lvKm: 2,
+    });
+    check(
+        'random overlap alpha decays to zero',
+        randomOverlap.alpha < 1e-12,
+        `${randomOverlap.alpha}`,
+    );
+    near('random overlap joint probability is product(c)', randomOverlap.p11, 0.18, 1e-12);
+    near('random overlap transition equals next fraction', randomOverlap.a, 0.6, 1e-12);
+
+    const horizontal = cloudClearTransition(0.5, 0.5, 10, 0, {
+        lhKm: 10,
+        lvKm: 2,
+    });
+    const vertical = cloudClearTransition(0.5, 0.5, 0, 10_000, {
+        lhKm: 10,
+        lvKm: 2,
+    });
+    near('horizontal overlap uses Lh', horizontal.alpha, Math.exp(-1), 1e-12);
+    near('vertical overlap uses Lv', vertical.alpha, Math.exp(-5), 1e-12);
+
+    near('zero transition has zero optical depth', cloudTauIncrement(0), 0, 1e-12);
+    near('half transition optical depth', cloudTauIncrement(0.5), Math.log(2), 1e-12);
+    check(
+        'fully opaque transition is capped',
+        cloudTauIncrement(1) === 50,
+        `${cloudTauIncrement(1)}`,
+    );
+
+    const largeOverlap = computeFireCloud(fireSection, rows, 0, DEFAULT_AEROSOL, {
+        lhKm: 200,
+        lvKm: 20,
+    });
+    check(
+        'larger overlap lengths reduce opaque-cloud optical depth',
+        largeOverlap.glows[0].primary.tauCloud <= fire.glows[0].primary.tauCloud,
+        `${largeOverlap.glows[0].primary.tauCloud.toFixed(2)} vs ${fire.glows[0].primary.tauCloud.toFixed(2)}`,
     );
     near(
         'local viewing angle uses 0 km ASL ground height',

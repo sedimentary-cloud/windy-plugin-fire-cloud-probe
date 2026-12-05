@@ -16,6 +16,10 @@
     import config from './pluginConfig';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
     import {
+        DEFAULT_CLOUD_OVERLAP,
+        resolveCloudOverlapOptions,
+    } from './lib/cloudOverlap';
+    import {
         aerosolOptionsFromUi,
         computeFireCloud,
         DEFAULT_AEROSOL,
@@ -62,6 +66,8 @@
     let showFireRays = true;
     let aerosolAod = DEFAULT_AEROSOL.aod550;
     let aerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
+    let cloudLhKm = DEFAULT_CLOUD_OVERLAP.lhKm;
+    let cloudLvKm = DEFAULT_CLOUD_OVERLAP.lvKm;
     let barbProjection: 'projected' | 'direction' = 'projected';
     let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
     let error = '';
@@ -362,6 +368,7 @@
             ? solarElevation(start.lat, start.lon, new Date(lastTargetTs))
             : NaN;
     $: aerosolOptions = aerosolOptionsFromUi(aerosolAod, aerosolScaleKm);
+    $: cloudOverlap = resolveCloudOverlapOptions(cloudLhKm, cloudLvKm);
     $: cloudTable = section ? cloudTableAtOrigin(section) : [];
     $: fireCloud =
         section && cloudTable.length > 0
@@ -370,6 +377,7 @@
                   cloudTable,
                   Number.isFinite(currentSunElevation) ? currentSunElevation : 0,
                   aerosolOptions,
+                  cloudOverlap,
               )
             : null;
     $: if (fireCloud && fireCloud.glows.length > 0) {
@@ -391,6 +399,7 @@
                   event: selectedGlowEvent,
                   manualBaseZ: manualFireBaseZ,
                   aerosol: aerosolOptions,
+                  overlap: cloudOverlap,
               })
             : [];
 
@@ -461,6 +470,8 @@
         {sunEvents}
         {aerosolAod}
         {aerosolScaleKm}
+        {cloudLhKm}
+        {cloudLvKm}
         {azimuth}
         {error}
         {status}
@@ -472,6 +483,10 @@
         on:aerosolchange={event => {
             aerosolAod = event.detail.aod;
             aerosolScaleKm = event.detail.scaleKm;
+        }}
+        on:overlapchange={event => {
+            cloudLhKm = event.detail.lh;
+            cloudLvKm = event.detail.lv;
         }}
         on:azimuthchange={event => {
             azimuth = event.detail;

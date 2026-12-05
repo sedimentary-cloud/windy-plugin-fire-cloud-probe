@@ -26,7 +26,7 @@ src/
   pluginConfig.ts               Windy 插件元数据
   components/
     SectionControls             model/variable/barbs/图层开关
-    TimeControls                时间/日出日落/气溶胶/方位角/错误
+    TimeControls                时间/日出日落/气溶胶/云 overlap/方位角/错误
     CrossSectionCanvas          Canvas、hover、tooltip、点击
     CloudLayerPanel             云层卡片、GLOW、palette
     SoundingPanel               Skew-T、Hodograph、parcels、指标
@@ -41,6 +41,7 @@ src/
     cloudBands.ts               云区间
     cloudTable.ts               0 km 云层表 + habit
     habit.ts                    多方案冰晶 habit
+    cloudOverlap.ts             ER/Markov 云量→几何遮挡
     fireCloud.ts                光路、消光、光谱 → RGB
     fireGlow.ts                 太阳事件选择 + GLOW 时间序列
     firePalette.ts              火烧云调色盘

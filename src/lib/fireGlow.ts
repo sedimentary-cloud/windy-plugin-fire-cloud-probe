@@ -8,6 +8,10 @@
 import type { CloudTableRow } from './cloudTable';
 import type { CrossSection } from './crossSection';
 import {
+    DEFAULT_CLOUD_OVERLAP,
+    type CloudOverlapOptions,
+} from './cloudOverlap';
+import {
     computeGlowSeries,
     maxVertexElevationDeg,
     type AerosolOptions,
@@ -58,10 +62,12 @@ export interface GlowSeriesOptions {
     /** Clicked cloud-base height in m MSL; overrides `row.baseZ + elevation`. */
     manualBaseZ: number | null;
     aerosol: AerosolOptions;
+    overlap?: CloudOverlapOptions;
 }
 
 export const buildGlowSeriesForLayer = (options: GlowSeriesOptions): FireRay[] => {
     const { section, row, event, manualBaseZ, aerosol } = options;
+    const overlap = options.overlap ?? DEFAULT_CLOUD_OVERLAP;
     const origin = section.points.find(point => point.distanceKm <= 1);
     if (!origin) return [];
 
@@ -109,5 +115,6 @@ export const buildGlowSeriesForLayer = (options: GlowSeriesOptions): FireRay[] =
         baseZ,
         [...new Set(times)].sort((a, b) => a - b),
         aerosol,
+        overlap,
     );
 };

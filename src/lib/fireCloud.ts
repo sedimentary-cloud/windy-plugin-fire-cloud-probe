@@ -20,6 +20,12 @@ import {
 import { elevationAtDistance, fieldValueAt, type CrossSection } from './crossSection';
 import type { CloudTableRow } from './cloudTable';
 import { solarElevation } from './sun';
+import {
+    cloudClearTransition,
+    cloudTauIncrement,
+    DEFAULT_CLOUD_OVERLAP,
+    type CloudOverlapOptions,
+} from './cloudOverlap';
 
 export { linearRgbToSrgb, luminanceOfLinearRgb, rgbCss, rgbToHex, type LinearRGB, type RGB } from './color';
 
@@ -80,9 +86,6 @@ export interface FireCloudResult {
     glows: CloudGlow[];
 }
 
-export const WARM_CLOUD_GAIN = 1.0; // optical depth per km at 100 % cloud
-export const CIRRUS_TEMPERATURE_THRESHOLD_C = -38;
-export const CIRRUS_CLOUD_GAIN = 0.25; // colder cirrus: lower extinction gain
 const EARTH_RADIUS_M = 6_371_000;
 // Slight increase of the Earth radius accounts for atmospheric refraction.
 const EFFECTIVE_RADIUS_FACTOR = 1.15;
@@ -92,7 +95,9 @@ const RAYLEIGH_VERTICAL = 0.1; // optical depth at 550 nm, vertical
 const RAYLEIGH_EXP = 4.08;
 const AEROSOL_EXP = 1.2;
 export const CLOUD_EXTINCTION_MAX_ELEVATION_DEG = 5;
-const STEP_KM = 10; // extinction-path sampling
+const GEOMETRY_STEP_KM = 10; // polyline / rendering sampling
+const CLOUD_STEP_KM = 1; // cloud-overlap integration step
+const TRACE_TAU_CAP = 700;
 
 const blackbody = (lambdaNm: number): number => {
     const lambda = lambdaNm * 1e-9;
@@ -181,12 +186,6 @@ export const adaptiveSpectrumToRgb = (
 export const cloudExtinctionApplies = (localElevationDeg: number): boolean =>
     localElevationDeg <= CLOUD_EXTINCTION_MAX_ELEVATION_DEG;
 
-/** Extinction gain by cloud temperature; cirrus below -38 °C is weaker. */
-export const cloudExtinctionGainAtTemperature = (tC: number | null): number =>
-    tC !== null && Number.isFinite(tC) && tC < CIRRUS_TEMPERATURE_THRESHOLD_C
-        ? CIRRUS_CLOUD_GAIN
-        : WARM_CLOUD_GAIN;
-
 /** Local viewing angle from the 0 km ground point, accounting for ASL. */
 export const localViewingAngleDeg = (
     heightM: number,
@@ -225,6 +224,7 @@ const traceRay = (
     baseZ: number,
     elevation: number,
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
+    overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
 ): FireRay => {
     const points: Array<{ x: number; z: number }> = [];
     const groundZ = elevationAtDistance(section.points, 0) ?? 0;
@@ -232,12 +232,14 @@ const traceRay = (
     let aerosolAirmass = 0;
     let tauCloud = 0;
     let blocked = false;
-    let prev: { x: number; z: number } | null = null;
+    let prev: { x: number; z: number; cloud: number | null } | null = null;
     let exit = false;
+    let nextPointX = 0;
 
-    // Do not clamp every ray to the shortest horizon. Each parabola is
-    // sampled until its own terrain hit, top exit, or the section edge.
-    for (let x = 0; x <= section.totalKm + 1e-6; x += STEP_KM) {
+    // Geometry is sampled every 10 km for rendering; the cloud-overlap
+    // integral uses a finer 1 km step so short correlation lengths and the
+    // 5° elevation mask are not crushed by the display sampling.
+    for (let x = 0; x <= section.totalKm + 1e-6; x += CLOUD_STEP_KM) {
         const z = rayHeightM(baseZ, elevation, x);
         if (z > section.maxHeightM) {
             exit = true;
@@ -250,13 +252,17 @@ const traceRay = (
             blocked = true;
             break;
         }
-        points.push({ x, z });
+        if (x >= nextPointX - 1e-6 || x >= section.totalKm - 1e-6) {
+            points.push({ x, z });
+            nextPointX = x + GEOMETRY_STEP_KM;
+        }
+
+        const cloud = fieldValueAt(section, 'cloud', x, z);
         if (prev) {
             const dx = x - prev.x;
             const dxM = dx * 1000;
             const dzM = z - prev.z;
             const dsM = Math.hypot(dxM, dzM);
-            const dsKm = dsM / 1000;
             const density = Math.exp(-Math.max(0, z) / HEIGHT_SCALE);
             // HEIGHT_SCALE is metres: convert the path length too.
             airmass += (density * dsM) / HEIGHT_SCALE;
@@ -264,15 +270,30 @@ const traceRay = (
             const aerosolScale = Math.max(100, aerosol.scaleHeightM);
             aerosolAirmass +=
                 (Math.exp(-Math.max(0, z) / aerosolScale) * dsM) / aerosolScale;
+
             const localElevationDeg = localViewingAngleDeg(z, groundZ, x);
-            const cloud = fieldValueAt(section, 'cloud', x, z);
-            if (cloud !== null && cloudExtinctionApplies(localElevationDeg)) {
-                const temperature = fieldValueAt(section, 't', x, z);
-                const gain = cloudExtinctionGainAtTemperature(temperature);
-                tauCloud += (cloud / 100) * dsKm * gain;
+            if (
+                cloud !== null &&
+                prev.cloud !== null &&
+                cloudExtinctionApplies(localElevationDeg)
+            ) {
+                // Opaque-cloud geometric occlusion: fit an ER/Markov
+                // clear->cloud transition and convert its survival
+                // probability into an effective optical-depth increment.
+                const transition = cloudClearTransition(
+                    prev.cloud / 100,
+                    cloud / 100,
+                    dx,
+                    dzM,
+                    overlap,
+                );
+                tauCloud = Math.min(
+                    TRACE_TAU_CAP,
+                    tauCloud + cloudTauIncrement(transition.a),
+                );
             }
         }
-        prev = { x, z };
+        prev = { x, z, cloud };
     }
 
     const tauAtm = RAYLEIGH_VERTICAL * airmass;
@@ -305,6 +326,7 @@ export const computeGlowSeries = (
     baseZ: number,
     times: number[],
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
+    overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
     exposureGain = 3.5,
 ): FireRay[] => {
     const origin = section.points.find(p => p.distanceKm <= 1);
@@ -316,7 +338,7 @@ export const computeGlowSeries = (
                 origin.lon,
                 new Date(time),
             );
-            return { ...traceRay(section, baseZ, elevation, aerosol), time };
+            return { ...traceRay(section, baseZ, elevation, aerosol, overlap), time };
         })
         .filter(ray => ray.elevation >= -8)
         .sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
@@ -342,6 +364,7 @@ export const computeFireCloud = (
     rows: CloudTableRow[],
     currentElevation: number,
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
+    overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
 ): FireCloudResult => {
     const origin = section.points.find(p => p.distanceKm <= 1);
     if (!origin) return { currentElevation, glows: [] };
@@ -350,7 +373,7 @@ export const computeFireCloud = (
     );
     const glows: CloudGlow[] = rows.map((row, rowIndex) => {
         const baseZ = row.baseZ + origin.elevation;
-        const rays = elevations.map(e => traceRay(section, baseZ, e, aerosol));
+        const rays = elevations.map(e => traceRay(section, baseZ, e, aerosol, overlap));
         const primary = rays[2];
         return { rowIndex, baseZ, rays, primary, css: primary.css };
     });
