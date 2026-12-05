@@ -215,7 +215,22 @@
               })
             : '–';
 
-    const asLatLon = (point: { lat?: number; lon?: number; lng?: number } | null): LatLon | null => {
+    const asLatLon = (input: unknown): LatLon | null => {
+        if (!input || typeof input !== 'object') return null;
+        const outer = input as {
+            lat?: number;
+            lon?: number;
+            lng?: number;
+            latlng?: { lat?: number; lon?: number; lng?: number };
+            point?: { lat?: number; lon?: number; lng?: number };
+            target?: { getLatLng?: () => { lat?: number; lon?: number; lng?: number } };
+        };
+        const point =
+            outer.latlng ??
+            outer.point ??
+            (typeof outer.target?.getLatLng === 'function'
+                ? outer.target.getLatLng()
+                : outer);
         if (!point || !Number.isFinite(point.lat)) return null;
         const lon = Number.isFinite(point.lon)
             ? (point.lon as number)
@@ -698,9 +713,14 @@
         updateLine();
     };
 
-    const onMapClick = (point: { lat?: number; lon?: number; lng?: number }) => {
-        const p = asLatLon(point);
+    let lastOriginClickAt = 0;
+    const onMapClick = (input: unknown) => {
+        const p = asLatLon(input);
         if (!p) return;
+        const now = Date.now();
+        // singleclick and the map click fallback can both fire for one click.
+        if (now - lastOriginClickAt < 300) return;
+        lastOriginClickAt = now;
         start = p;
         end = null;
         selectedDistanceKm = 0;
@@ -709,6 +729,7 @@
         refreshSun();
         updateLine();
     };
+    const onMapClickFallback = (event: unknown) => onMapClick(event);
 
     const hideHover = () => {
         hover = null;
@@ -1333,6 +1354,7 @@
 
     onMount(() => {
         singleclick.on(name, onMapClick);
+        map.on('click', onMapClickFallback);
         store.on('timestamp', onTimelineChange);
         refreshCalendar();
         if (canvas) {
@@ -1344,6 +1366,7 @@
 
     onDestroy(() => {
         singleclick.off(name, onMapClick);
+        map.off('click', onMapClickFallback);
         store.off('timestamp', onTimelineChange);
         if (timelineTimer !== null) clearTimeout(timelineTimer);
         if (copyResetTimer !== null) clearTimeout(copyResetTimer);
