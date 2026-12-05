@@ -30,6 +30,13 @@
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
+    const selectLayer = (index: number) => dispatch('selectlayer', index);
+    const onCardKeydown = (event: KeyboardEvent, index: number) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        selectLayer(index);
+    };
+
     const sunEventLabel = (type: SunEventChoice['type']): string =>
         type === 'sunrise' ? '日出' : '日落';
 
@@ -123,17 +130,26 @@
                     {@const visibleHabits = row.habitTypes.filter(
                         habit => habit.broad !== 'uncertain',
                     )}
-                    <article class="cloud-card" class:selected={selectedCloudLayer === row.index}>
+                    <div
+                        class="cloud-card"
+                        class:selected={selectedCloudLayer === row.index}
+                        role="button"
+                        tabindex="0"
+                        aria-pressed={selectedCloudLayer === row.index}
+                        aria-label={`${cloudGenusLabel(row.genus)}，云量 ${row.maxCloud.toFixed(0)}%，${
+                            selectedCloudLayer === row.index ? '已选中' : '选择该层'
+                        }`}
+                        on:click={() => selectLayer(row.index)}
+                        on:keydown={event => onCardKeydown(event, row.index)}
+                    >
                         <div class="card-summary">
-                            <button
-                                type="button"
+                            <span
                                 class="layer-pick"
                                 class:on={selectedCloudLayer === row.index}
-                                aria-pressed={selectedCloudLayer === row.index}
-                                on:click={() => dispatch('selectlayer', row.index)}
+                                aria-hidden="true"
                             >
                                 {selectedCloudLayer === row.index ? '已选' : '追踪'}
-                            </button>
+                            </span>
                             <div class="card-type">
                                 <b>{cloudGenusLabel(row.genus)}</b>
                             </div>
@@ -206,7 +222,7 @@
                                 </div>
                             </div>
                         {/if}
-                    </article>
+                    </div>
                 {/each}
             </div>
 
@@ -493,6 +509,12 @@
         background: rgba(255, 255, 255, 0.035);
         padding: 7px 9px;
         min-width: 0;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid rgba(255, 207, 135, 0.75);
+            outline-offset: 1px;
+        }
 
         &.selected {
             border-color: rgba(255, 207, 135, 0.65);
@@ -502,7 +524,7 @@
 
     .card-summary {
         display: grid;
-        grid-template-columns: auto minmax(150px, 1.2fr) 76px minmax(300px, 2fr) 24px;
+        grid-template-columns: auto minmax(150px, 1.2fr) 96px minmax(300px, 2fr) 24px;
         align-items: center;
         gap: 10px;
         min-width: 0;
@@ -535,6 +557,7 @@
             text-transform: uppercase;
             letter-spacing: 0.04em;
             opacity: 0.45;
+            white-space: nowrap;
         }
     }
 
@@ -688,13 +711,15 @@
     }
 
     .layer-pick {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
         border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 9px;
         background: transparent;
         color: inherit;
         font-size: 11.25px;
         padding: 1px 6px;
-        cursor: pointer;
         opacity: 0.55;
         white-space: nowrap;
 
