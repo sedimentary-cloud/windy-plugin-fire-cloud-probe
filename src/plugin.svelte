@@ -1752,17 +1752,17 @@
                         {/each}
                     </div>
                     <div class="glow-axis">
-                        <span>{formatSunTime(new Date(glowSeries[0].time ?? 0))}</span>
-                        <span>
-                            {formatSunTime(
-                                new Date(glowSeries[Math.floor((glowSeries.length - 1) / 2)].time ?? 0),
-                            )}
-                        </span>
-                        <span>
-                            {formatSunTime(
-                                new Date(glowSeries[glowSeries.length - 1].time ?? 0),
-                            )}
-                        </span>
+                        {#each [0, 1, 2, 3, 4] as tick}
+                            <span>
+                                {formatSunTime(
+                                    new Date(
+                                        glowSeries[
+                                            Math.round((tick * (glowSeries.length - 1)) / 4)
+                                        ].time ?? 0,
+                                    ),
+                                )}
+                            </span>
+                        {/each}
                     </div>
 
                     {#if selectedGlowRay && selectedPalette}
@@ -2625,7 +2625,7 @@
         display: flex;
         justify-content: space-between;
         gap: 8px;
-        font-size: 9px;
+        font-size: 10.8px;
         text-transform: uppercase;
         letter-spacing: 0.03em;
         opacity: 0.5;
@@ -2670,7 +2670,7 @@
         margin-top: 8px;
         padding-top: 7px;
         border-top: 1px solid rgba(255, 255, 255, 0.1);
-        font-size: 10.5px;
+        font-size: 12.6px;
     }
 
     .glow-detail-head {
@@ -2682,20 +2682,20 @@
         opacity: 0.85;
 
         b {
-            font-size: 11.5px;
+            font-size: 13.8px;
             font-weight: 600;
         }
 
         .hex {
             font-family: ui-monospace, monospace;
-            font-size: 10.5px;
+            font-size: 12.6px;
             color: #ffcf87;
         }
 
         .blocked {
             color: #ff8a8a;
             text-transform: uppercase;
-            font-size: 9px;
+            font-size: 10.8px;
         }
     }
 
@@ -2718,7 +2718,7 @@
     }
 
     .detail-title {
-        font-size: 9px;
+        font-size: 10.8px;
         letter-spacing: 0.03em;
         text-transform: uppercase;
         opacity: 0.5;
@@ -2739,7 +2739,7 @@
         display: flex;
         justify-content: space-between;
         gap: 6px;
-        font-size: 8px;
+        font-size: 9.6px;
         opacity: 0.45;
         margin-top: 2px;
     }
@@ -2775,7 +2775,7 @@
         margin-top: 5px;
         padding-top: 5px;
         border-top: 1px solid rgba(255, 255, 255, 0.1);
-        font-size: 9.5px;
+        font-size: 11.4px;
     }
 
     .palette-detail-head {
@@ -2789,7 +2789,7 @@
         b {
             font-family: ui-monospace, monospace;
             color: #ffcf87;
-            font-size: 10px;
+            font-size: 12px;
         }
     }
 
@@ -2816,7 +2816,7 @@
         padding: 2px 4px;
         background: rgba(0, 0, 0, 0.58);
         color: #ffffff;
-        font-size: 9px;
+        font-size: 10.8px;
         line-height: 1.3;
         white-space: nowrap;
         overflow: hidden;
@@ -2826,14 +2826,14 @@
 
     .copy-ok {
         color: #8fe3a3;
-        font-size: 9px;
+        font-size: 10.8px;
         letter-spacing: 0.03em;
         text-transform: uppercase;
     }
 
     .palette-note {
         margin-top: 2px;
-        font-size: 8px;
+        font-size: 9.6px;
         opacity: 0.4;
     }
 
@@ -2848,7 +2848,7 @@
         justify-content: space-between;
         gap: 8px;
         margin-top: 2px;
-        font-size: 8px;
+        font-size: 9.6px;
         opacity: 0.45;
     }
 
