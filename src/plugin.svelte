@@ -556,7 +556,7 @@
         }}
     />
 
-    <SectionPanel title="云光学参数">
+    <SectionPanel title="云光学参数" prominent>
         <div class="optics-stack">
             <CloudPhaseTable
                 points={cloudPhase}
