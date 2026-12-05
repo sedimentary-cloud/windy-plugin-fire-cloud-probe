@@ -492,7 +492,8 @@
         opacity: 0.75;
 
         b {
-            font-size: 18.75px;
+            font-size: 14px;
+            font-weight: 600;
             opacity: 1;
         }
     }
@@ -637,7 +638,7 @@
     }
 
     .habit-stack-title {
-        font-size: 12.6px;
+        font-size: 12.5px;
         text-transform: uppercase;
         letter-spacing: 0.04em;
         opacity: 0.42;
@@ -834,10 +835,11 @@
     }
 
     .detail-title {
-        font-size: 10.8px;
+        font-size: 12.5px;
+        font-weight: 600;
         letter-spacing: 0.03em;
         text-transform: uppercase;
-        opacity: 0.5;
+        opacity: 0.58;
         margin-bottom: 4px;
     }
 

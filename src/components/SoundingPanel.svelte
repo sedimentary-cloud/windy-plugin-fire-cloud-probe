@@ -432,8 +432,9 @@
         align-items: baseline;
         gap: 8px;
         flex-wrap: wrap;
-        font-size: 11px;
-        opacity: 0.75;
+        font-size: 12.5px;
+        font-weight: 600;
+        opacity: 0.7;
         margin: 10px 0 2px;
     }
 

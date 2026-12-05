@@ -135,7 +135,7 @@
     .phase-editor {
         margin: -2px 0 8px;
         color: inherit;
-        font-size: 13px;
+        font-size: 12.5px;
         opacity: 0.82;
     }
 
