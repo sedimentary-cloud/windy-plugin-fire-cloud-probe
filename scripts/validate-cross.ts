@@ -32,6 +32,7 @@ import { cloudGenusLabel } from '../src/lib/cloudGenus';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
+    applyCloudGenusOverrides,
     cloudTableAtOrigin,
     iceHabitsAt,
     isMixedPhaseTemperature,
@@ -424,6 +425,13 @@ console.log('Fire-cloud 0 km table');
     check('liquid major habit above freezing', majorIceHabit(10) === 'liquid');
     check('column major habit in deep cold', majorIceHabit(-45) === 'column');
     check('major habit is never uncertain at ice saturation', majorIceHabit(-60) !== 'uncertain');
+
+    console.log('Cloud genus instability overrides');
+    check('St with 31% unstable becomes Sc', applyCloudGenusOverrides('St', 0.31) === 'Sc');
+    check('St with 61% unstable becomes Cu', applyCloudGenusOverrides('St', 0.61) === 'Cu');
+    check('St at 30% is not reclassified', applyCloudGenusOverrides('St', 0.3) === 'St');
+    check('Sc with 61% unstable becomes Cu', applyCloudGenusOverrides('Sc', 0.61) === 'Cu');
+    check('Sc with 50% unstable stays Sc', applyCloudGenusOverrides('Sc', 0.5) === 'Sc');
     check('mixed-phase range starts below freezing', isMixedPhaseTemperature(-1));
     check('mixed-phase range ends above -38 C', isMixedPhaseTemperature(-37.9));
     check('cold ice is not mixed phase', !isMixedPhaseTemperature(-40));

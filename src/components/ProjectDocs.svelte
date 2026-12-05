@@ -323,11 +323,6 @@
                             分类器还会给出置信度，但当前卡片不展示置信度。
                         </p>
                         <p>
-                            我们额外加了一条 <b>Cloud Probe 自定义规则</b>：如果分类结果是
-                            Sc，且云内不稳定厚度占比 &gt; 60 %，显示改为 Cu。
-                            这个规则不在 UI 里暴露，也不能关闭。
-                        </p>
-                        <p>
                             云量是峰值云量（%），来自上面的云带识别；中文云属名与缩写来自
                             <code>cloudGenusLabel</code>，未知类别会显示“未知”。
                         </p>
@@ -769,7 +764,6 @@
                             <tbody>
                                 <tr><td>云层卡片范围</td><td>只取 0 km 起点的一根探空</td><td>自定义</td></tr>
                                 <tr><td>云量</td><td>云带峰值云量，不是层平均</td><td>自定义阈值</td></tr>
-                                <tr><td>云属</td><td>shared classifier + Sc→Cu（不稳定 &gt;60%）覆盖</td><td>规则拼装</td></tr>
                                 <tr><td>冰晶百分比</td><td>检测厚度 / 云带厚度，可重叠</td><td>自定义</td></tr>
                                 <tr><td>云相态 κ(T)</td><td>温度键控有效消光，非实测相态</td><td>经验表</td></tr>
                                 <tr><td>云重叠 Lh/Lv</td><td>温度键控相关长度 + ER/Markov</td><td>自定义</td></tr>

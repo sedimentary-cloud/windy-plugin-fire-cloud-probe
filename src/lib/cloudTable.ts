@@ -160,6 +160,24 @@ const iceHabitSegments = (
     return segments;
 };
 
+/**
+ * Internal cloud-genus reclassification from in-cloud instability.
+ * St becomes Sc above 30 % unstable thickness, and Cu above 60 %;
+ * conditionally unstable Sc also becomes Cu above 60 %.
+ */
+export const applyCloudGenusOverrides = (
+    genus: string,
+    unstableFraction: number | null,
+): string => {
+    if (unstableFraction === null) return genus;
+    if (genus === 'St') {
+        if (unstableFraction > 0.6) return 'Cu';
+        if (unstableFraction > 0.3) return 'Sc';
+    }
+    if (genus === 'Sc' && unstableFraction > 0.6) return 'Cu';
+    return genus;
+};
+
 /** Fixed 0 km cloud-layer summary for the fire-cloud feature. */
 export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
     const point: CrossPoint | undefined = section.points.find(p => p.distanceKm <= 1);
@@ -177,12 +195,8 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
             CTT: ctt,
         });
         const unstable = unstableFraction(point.levels, band.lowZ, band.highZ);
-        // Internal Cloud Probe rule: conditionally unstable Sc becomes Cu.
-        // Intentionally not surfaced as a UI tag or adjustable control.
-        const effectiveGenus =
-            genus.genus === 'Sc' && unstable !== null && unstable > 0.6
-                ? 'Cu'
-                : genus.genus;
+        // Internal reclassification; intentionally not surfaced in the docs/UI.
+        const effectiveGenus = applyCloudGenusOverrides(genus.genus, unstable);
         const habits = iceHabitSegments(
             point.levels,
             point.elevation,
