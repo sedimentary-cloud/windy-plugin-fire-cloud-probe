@@ -8,7 +8,6 @@
     export let rm: Wind | null = null;
     export let lm: Wind | null = null;
     export let formatSpeed: (mps: number) => string = v => `${v.toFixed(0)} m/s`;
-    export let speedUnit = 'm/s';
     export let onmotionchange: ((w: Wind) => void) | undefined = undefined;
 
     const VIEW_W = 420;
@@ -379,7 +378,7 @@
         <g class="tooltip" pointer-events="none">
             <rect x={bx} y={by} width={boxW} height={boxH} rx="4" />
             <text x={bx + 8} y={by + 22} class="tip-main">
-                {`${(s.z / 1000).toFixed(2)} km · ${formatSpeed(speed)} ${speedUnit}`}
+                {`${(s.z / 1000).toFixed(2)} km · ${formatSpeed(speed)}`}
             </text>
             <text x={bx + 8} y={by + 44} class="tip-sub">
                 {`风来自 ${dir.toFixed(1)}°`}

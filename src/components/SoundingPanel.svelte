@@ -200,7 +200,6 @@
                             motion={selectedMotion}
                             rm={selectedBunkers?.rm ?? null}
                             lm={selectedBunkers?.lm ?? null}
-                            speedUnit="m/s"
                             onmotionchange={w => (manualMotion = w)}
                         />
                     </div>
