@@ -524,6 +524,8 @@
         align-items: baseline;
         gap: 4px;
         justify-self: center;
+        padding-left: 10px;
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
 
         b {
             font-size: 25px;
@@ -544,6 +546,8 @@
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         min-width: 0;
+        padding-left: 10px;
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .card-fact {
@@ -605,7 +609,9 @@
         .card-facts {
             grid-area: facts;
             padding-top: 5px;
+            padding-left: 0;
             border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 0;
         }
     }
 
