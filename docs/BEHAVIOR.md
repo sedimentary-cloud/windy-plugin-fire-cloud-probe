@@ -65,7 +65,12 @@
   按重要性展示云属/置信度、最大云量、云底–云顶、厚度、云内不稳定占比、glow 和冰晶大类型；
   内部保留 Cloud Probe 的 `Sc → Cu` 规则（不稳定厚度占比 >60%），前端不展示该规则或切换项；
 - 冰晶类型沿用 Cloud Probe 的五套 habit 方案（`habit.ts`），
-  假设云内至少冰面饱和（`si=0`），按多数方案取 plate/column/prism/equant/liquid 大类型；
+  假设云内至少冰面饱和（`si=0`），把五套方案的大类型取并集；
+  五套方案是规则近似，不是数字化相图：Nakaya/Hallett–Mason（经典实验图）、
+  Bailey & Hallett (2009, JAS 66, 2883–2899)、
+  Orikasa & Murakami (2015, JMSJ 93, 143–155)、
+  Um et al. (2015, non-anvil CPI composite)、
+  Woods et al. (2018, JGR Atmos. 123, 6053–6069)；
   每层云内部按大类型从底到顶分层，保留所有薄层；
   卡片上用每行 2 个的紧凑 grid 展示该层**检测到的全部大类型**（去重），
   每类给出高度范围与检出厚度占比，不再只显示 primary；

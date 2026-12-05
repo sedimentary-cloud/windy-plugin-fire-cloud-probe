@@ -383,6 +383,59 @@
                             同一高度可能同时被多个类型检测到，所以各行百分比可以重叠，不保证加和为 100 %。
                             括号内是 scheme 子类型；0 至 −38 °C 内检测到的类型会标“混合相”。
                         </p>
+                        <p>
+                            <b>形态来源。</b> 当前不是单一论文的解析式，也不是数字化相图；
+                            <code>habitSet</code> 同时运行五套文献方向的<b>规则近似</b>，再把结果按大类型取并集：
+                        </p>
+                        <table class="doc-table">
+                            <thead><tr><th>方案</th><th>依据</th><th>文献</th></tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td>Nakaya / Hallett–Mason</td>
+                                    <td>经典实验室 habit diagram</td>
+                                    <td>Nakaya 1954; Hallett &amp; Mason 1958</td>
+                                </tr>
+                                <tr>
+                                    <td>Bailey &amp; Hallett 2009</td>
+                                    <td>综合 habit diagram</td>
+                                    <td>
+                                        <a href="https://doi.org/10.1175/2009JAS2883.1" target="_blank" rel="noreferrer">
+                                            JAS 66, 2883–2899
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Orikasa &amp; Murakami 2015</td>
+                                    <td>中纬度卷云 HYVIS，数量频率</td>
+                                    <td>
+                                        <a href="https://doi.org/10.2151/jmsj.2015-004" target="_blank" rel="noreferrer">
+                                            J. Meteor. Soc. Japan 93, 143–155
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Um et al. 2015（non-anvil）</td>
+                                    <td>三地 CPI habit composite；假设非砧状云</td>
+                                    <td>Um et al. 2015</td>
+                                </tr>
+                                <tr>
+                                    <td>TTL cirrus (Woods 2018)</td>
+                                    <td>热带对流层顶卷云，数量频率</td>
+                                    <td>
+                                        <a href="https://doi.org/10.1029/2017JD028068" target="_blank" rel="noreferrer">
+                                            JGR Atmos. 123, 6053–6069
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p>
+                            五套方案给出的是一组“可能形态”，不是概率。不同论文的 mass/number 比例不能直接搬到
+                            单个格点探空，所以界面不显示文献百分比，只显示我们自己的检测厚度占比。
+                            Lawson et al. (2006) 的 40/55/80 % 是质量分数，因此没有作为逐粒子方案；
+                            Chen &amp; Lamb (1994)、Zhang (2012) 等 adaptive-habit 工作只作为背景，
+                            当前没有实现成闭式解析式。
+                        </p>
                     </div>
                 </details>
             </div>
@@ -929,6 +982,16 @@
 
         li {
             margin: 2px 0;
+        }
+
+        a {
+            color: #ffcf87;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255, 207, 135, 0.35);
+        }
+
+        a:hover {
+            border-bottom-color: rgba(255, 207, 135, 0.8);
         }
 
         code {
