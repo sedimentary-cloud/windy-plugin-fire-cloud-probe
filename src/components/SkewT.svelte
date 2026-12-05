@@ -385,6 +385,13 @@
 
     <!-- Everything that belongs to the plot stays inside the plot rectangle. -->
     <g clip-path={`url(#${CLIP_ID})`}>
+        <g>
+            {#each bg.mixing as d}<path {d} class="mixing" />{/each}
+            {#each bg.dry as d}<path {d} class="dry" />{/each}
+            {#each bg.moist as d}<path {d} class="moist" />{/each}
+            {#each bg.isotherms as d}<path {d} class="isotherm" />{/each}
+        </g>
+
         <g class="cloud-field" opacity="0.3" pointer-events="none" aria-hidden="true">
             {#each cloudFieldStrips as strip}
                 <rect
@@ -402,13 +409,6 @@
                     fill={stabilityOverlayColor(strip.stability, strip.cloud)}
                 />
             {/each}
-        </g>
-
-        <g>
-            {#each bg.mixing as d}<path {d} class="mixing" />{/each}
-            {#each bg.dry as d}<path {d} class="dry" />{/each}
-            {#each bg.moist as d}<path {d} class="moist" />{/each}
-            {#each bg.isotherms as d}<path {d} class="isotherm" />{/each}
         </g>
 
         <g class="grid">
