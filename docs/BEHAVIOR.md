@@ -56,7 +56,7 @@
 - Skew-T 下方保留 SB/MU/ML parcel 开关、custom parcel 信息和图例；
 - Skew-T 背景显示选中探空点的气压层云量场：每个气压层按相邻层中点形成条带，
   云量颜色复用截面的 `cloudColor()`，不稳定度橙色复用 `stabilityOverlayColor()`；
-  图层位于等值线之上、网格和曲线之下，组不透明度固定上限 30%；
+  图层位于绘图区最底层，等值线、网格和曲线均在其上；组不透明度固定上限 30%；
 - 显示 SBCAPE/SBCIN、MUCAPE/MUCIN、MLCAPE/MLCIN 和 LCL；
 - `CAPE / parcel curves` 复选框默认开启，可取消状态曲线和 LCL 线，但 CAPE 指标仍保留；
 - Skew-T 图上可 hover 读数、点击设置 custom parcel；custom parcel 有单独清除按钮；

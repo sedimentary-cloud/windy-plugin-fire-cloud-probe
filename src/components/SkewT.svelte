@@ -334,22 +334,6 @@
 
     $: cloudFieldStrips = buildCloudFieldStrips(cloudProfile);
 
-    // Temporary on-chart diagnostic for the pressure-level cloud field.
-    $: cloudDebug = (() => {
-        const valid = cloudProfile.filter(
-            sample => Number.isFinite(sample.p) && Number.isFinite(sample.cloud),
-        );
-        const values = valid.map(sample => sample.cloud);
-        const pressures = valid.map(sample => sample.p);
-        return {
-            samples: values.length,
-            strips: cloudFieldStrips.length,
-            max: values.length > 0 ? Math.max(...values) : 0,
-            pMin: pressures.length > 0 ? Math.min(...pressures) : NaN,
-            pMax: pressures.length > 0 ? Math.max(...pressures) : NaN,
-        };
-    })();
-
     // Dense model levels near the surface would overlap, so keep the lowest
     // level of each cluster and drop the rest.
     $: barbs = (() => {
@@ -395,13 +379,6 @@
 
     <!-- Everything that belongs to the plot stays inside the plot rectangle. -->
     <g clip-path={`url(#${CLIP_ID})`}>
-        <g>
-            {#each bg.mixing as d}<path {d} class="mixing" />{/each}
-            {#each bg.dry as d}<path {d} class="dry" />{/each}
-            {#each bg.moist as d}<path {d} class="moist" />{/each}
-            {#each bg.isotherms as d}<path {d} class="isotherm" />{/each}
-        </g>
-
         <g class="cloud-field" opacity="0.3" pointer-events="none" aria-hidden="true">
             {#each cloudFieldStrips as strip}
                 <rect
@@ -419,6 +396,13 @@
                     fill={stabilityOverlayColor(strip.stability, strip.cloud)}
                 />
             {/each}
+        </g>
+
+        <g>
+            {#each bg.mixing as d}<path {d} class="mixing" />{/each}
+            {#each bg.dry as d}<path {d} class="dry" />{/each}
+            {#each bg.moist as d}<path {d} class="moist" />{/each}
+            {#each bg.isotherms as d}<path {d} class="isotherm" />{/each}
         </g>
 
         <g class="grid">
@@ -522,10 +506,6 @@
     </g>
 
     <text x={M.left} y={20} class="axis-title">Skew-T · T-ln(p)</text>
-    <text x={PLOT_RIGHT} y={20} text-anchor="end" class="cloud-debug">
-        cloud {cloudDebug.samples}/{cloudDebug.strips} · max {cloudDebug.max.toFixed(0)}% ·
-        p {cloudDebug.pMin.toFixed(0)}–{cloudDebug.pMax.toFixed(0)}
-    </text>
 
     {#if activeHover}
         {@const l = activeHover.level}
@@ -610,13 +590,6 @@
     .axis-title {
         font-size: 13.5px;
         opacity: 0.5;
-    }
-
-    .cloud-debug {
-        fill: #ff6b5b;
-        font-size: 11px;
-        font-weight: 600;
-        opacity: 0.9;
     }
 
     .temperature {
