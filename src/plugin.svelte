@@ -10,6 +10,8 @@
 
     import CloudLayerPanel from './components/CloudLayerPanel.svelte';
     import CrossSectionCanvas from './components/CrossSectionCanvas.svelte';
+    import SectionControls from './components/SectionControls.svelte';
+    import TimeControls from './components/TimeControls.svelte';
     import SoundingPanel from './components/SoundingPanel.svelte';
     import config from './pluginConfig';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
@@ -26,10 +28,6 @@
         type SunEventChoice,
     } from './lib/fireGlow';
     import {
-        formatSunDate,
-        formatSunDateShort,
-        formatSunJump,
-        formatSunJumpTime,
         toInputValue,
         toLocalLabel,
     } from './lib/format';
@@ -57,13 +55,6 @@
     } from './lib/crossSection';
 
     const { title, name } = config;
-    const MODELS = ['ecmwf', 'icon', 'gfs'];
-    const VARIABLES = [
-        { id: 't', label: 'temperature °C' },
-        { id: 'rh', label: 'relative humidity %' },
-        { id: 'cloud', label: 'cloud cover %' },
-    ] as const;
-
     let model = 'ecmwf';
     let variable: CrossVariable = 'cloud';
     let showClouds = false;
@@ -442,156 +433,49 @@
         <div class="plugin__title__subtitle">{CROSS_POINTS}-point cross-section</div>
     </div>
 
-    <div class="controls">
-        <div class="control-left">
-            <select bind:value={model} on:change={updateLine} aria-label="model">
-                {#each MODELS as m}
-                    <option value={m}>{m}</option>
-                {/each}
-            </select>
-            <select bind:value={variable} aria-label="element">
-                {#each VARIABLES as v}
-                    <option value={v.id}>{v.label}</option>
-                {/each}
-            </select>
-            <select
-                bind:value={barbProjection}
-                disabled={!showBarbs}
-                        title="wind barb projection"
-                aria-label="wind barb projection"
-            >
-                <option value="projected">barbs: in section</option>
-                <option value="direction">barbs: true direction</option>
-            </select>
-        </div>
-        <div class="toggle-group">
-            <button
-                type="button"
-                class="chip"
-                class:on={showClouds}
-                aria-pressed={showClouds}
-                on:click={() => {
-                    showClouds = !showClouds;
-                            }}
-            >
-                clouds
-            </button>
-            <button
-                type="button"
-                class="chip"
-                class:on={showBarbs}
-                aria-pressed={showBarbs}
-                on:click={() => {
-                    showBarbs = !showBarbs;
-                            }}
-            >
-                wind barbs
-            </button>
-            <button
-                type="button"
-                class="chip"
-                class:on={showFireRays}
-                aria-pressed={showFireRays}
-                on:click={() => {
-                    showFireRays = !showFireRays;
-                            }}
-            >
-                fire rays
-            </button>
-        </div>
-    </div>
+    <SectionControls
+        {model}
+        {variable}
+        {barbProjection}
+        {showClouds}
+        {showBarbs}
+        {showFireRays}
+        on:modelchange={event => {
+            model = event.detail;
+            updateLine();
+        }}
+        on:variablechange={event => (variable = event.detail)}
+        on:barbprojectionchange={event => (barbProjection = event.detail)}
+        on:toggleclouds={event => (showClouds = event.detail)}
+        on:togglebarbs={event => (showBarbs = event.detail)}
+        on:togglefirerays={event => (showFireRays = event.detail)}
+    />
 
-    <div class="time-row">
-        <div class="time-control">
-            <label>
-                <span>time</span>
-                <input
-                    type="datetime-local"
-                    bind:value={timeInput}
-                    min={timeMinInput}
-                    max={timeMaxInput}
-                    step="3600"
-                    on:change={applyTimeInput}
-                />
-            </label>
-            <span class="dim">{tierLabel}</span>
-        </div>
-        <div class="sun-buttons">
-            <button
-                class="btn"
-                disabled={!sunEvents?.sunrise}
-                title={sunEvents?.sunrise
-                    ? `sunrise ${formatSunDate(sunEvents.sunrise.time)} ${formatSunJump(
-                          sunEvents.sunrise.time,
-                      )} · solar azimuth ${sunEvents.sunrise.azimuth.toFixed(0)}°`
-                    : 'sunrise unavailable'}
-                on:click={() => useSunEvent(sunEvents?.sunrise ?? null)}
-            >
-                sunrise {formatSunDateShort(sunEvents?.sunrise?.time)}
-                {formatSunJumpTime(sunEvents?.sunrise?.time)} · az
-                {sunEvents?.sunrise ? `${sunEvents.sunrise.azimuth.toFixed(0)}°` : '—'}
-            </button>
-            <button
-                class="btn"
-                disabled={!sunEvents?.sunset}
-                title={sunEvents?.sunset
-                    ? `sunset ${formatSunDate(sunEvents.sunset.time)} ${formatSunJump(
-                          sunEvents.sunset.time,
-                      )} · solar azimuth ${sunEvents.sunset.azimuth.toFixed(0)}°`
-                    : 'sunset unavailable'}
-                on:click={() => useSunEvent(sunEvents?.sunset ?? null)}
-            >
-                sunset {formatSunDateShort(sunEvents?.sunset?.time)}
-                {formatSunJumpTime(sunEvents?.sunset?.time)} · az
-                {sunEvents?.sunset ? `${sunEvents.sunset.azimuth.toFixed(0)}°` : '—'}
-            </button>
-            {#if sunEvents?.polar}
-                <span class="dim">polar {sunEvents.polar}</span>
-            {/if}
-        </div>
-    </div>
-    <div class="aerosol-row">
-        <span class="aerosol-label">aerosol</span>
-        <label>
-            AOD<sub>550</sub>
-            <input
-                type="number"
-                min="0"
-                step="0.05"
-                bind:value={aerosolAod}
-                aria-label="aerosol optical depth at 550 nm"
-            />
-        </label>
-        <label>
-            H
-            <input
-                type="number"
-                min="0.2"
-                step="0.5"
-                bind:value={aerosolScaleKm}
-                aria-label="aerosol scale height in km"
-            />
-            km
-        </label>
-    </div>
-    {#if error && status !== 'error'}
-        <p class="note error">{error}</p>
-    {/if}
-
-    <div class="azimuth">
-        <div class="azimuth-label">
-            <b>azimuth {azimuth}°</b>
-            <span>0 = N · 90 = E</span>
-        </div>
-        <input
-            type="range"
-            min="0"
-            max="359"
-            step="1"
-            bind:value={azimuth}
-            on:change={updateLine}
-        />
-    </div>
+    <TimeControls
+        {timeInput}
+        {timeMinInput}
+        {timeMaxInput}
+        {tierLabel}
+        {sunEvents}
+        {aerosolAod}
+        {aerosolScaleKm}
+        {azimuth}
+        {error}
+        {status}
+        on:timechange={event => {
+            timeInput = event.detail;
+            applyTimeInput();
+        }}
+        on:sunpick={event => useSunEvent(event.detail)}
+        on:aerosolchange={event => {
+            aerosolAod = event.detail.aod;
+            aerosolScaleKm = event.detail.scaleKm;
+        }}
+        on:azimuthchange={event => {
+            azimuth = event.detail;
+            updateLine();
+        }}
+    />
 
     <p class="note small valid-line">
         {#if status === 'loading'}
@@ -675,193 +559,6 @@
         margin-top: 2px;
     }
 
-    .controls {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 8px;
-        align-items: center;
-        margin-bottom: 6px;
-
-        select {
-            background: #23272e;
-            color: inherit;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 4px;
-            padding: 3px 5px;
-            font-size: 15.8125px;
-        }
-    }
-
-    .control-left {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-    }
-
-    .toggle-group {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        align-items: center;
-    }
-
-    .chip {
-        background: transparent;
-        color: inherit;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 12px;
-        padding: 3px 10px;
-        font-size: 14.375px;
-        cursor: pointer;
-        opacity: 0.55;
-        transition:
-            opacity 0.12s ease,
-            border-color 0.12s ease,
-            background 0.12s ease;
-
-        &:hover {
-            opacity: 0.85;
-        }
-
-        &.on {
-            opacity: 1;
-            color: #ffcf87;
-            border-color: #ffcf87;
-            background: rgba(255, 207, 135, 0.14);
-        }
-    }
-
-    .time-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        margin: 6px 0 8px;
-    }
-
-    .sun-buttons {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-        margin: 0;
-        flex: 1 1 auto;
-
-        .btn {
-            white-space: nowrap;
-        }
-    }
-
-    .btn:disabled {
-        opacity: 0.35;
-        cursor: not-allowed;
-    }
-
-    .btn {
-        background: #2a2e35;
-        color: inherit;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 4px;
-        padding: 4px 8px;
-        font-size: 14.375px;
-        cursor: pointer;
-    }
-
-    .time-control {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        margin: 0;
-        flex: 0 1 auto;
-
-        label {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 14.375px;
-        }
-
-        input {
-            background: #23272e;
-            color: inherit;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 4px;
-            padding: 3px 5px;
-            font-size: 14.375px;
-            color-scheme: dark;
-            max-width: 230px;
-        }
-
-        .dim {
-            font-size: 12.65px;
-            opacity: 0.5;
-        }
-    }
-
-    .aerosol-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        margin: -2px 0 8px;
-        font-size: 15.4px;
-        opacity: 0.8;
-
-        .aerosol-label {
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            opacity: 0.5;
-        }
-
-        label {
-            display: inline-flex;
-            align-items: baseline;
-            gap: 4px;
-        }
-
-        input {
-            width: 54px;
-            background: #23272e;
-            color: inherit;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 3px;
-            padding: 2px 4px;
-            font-size: 15.4px;
-            color-scheme: dark;
-        }
-
-        sub {
-            font-size: 11.2px;
-        }
-    }
-
-    .azimuth {
-        margin: 6px 0 8px;
-
-        input {
-            width: 100%;
-            accent-color: #ffcf87;
-        }
-    }
-
-    .azimuth-label {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        font-size: 12.5px;
-
-        b {
-            font-size: 15px;
-        }
-
-        span {
-            opacity: 0.5;
-        }
-    }
-
     .valid-line {
         margin: 4px 0 7px;
 
@@ -880,11 +577,6 @@
     .note {
         line-height: 1.5;
         opacity: 0.8;
-
-        &.error {
-            color: #ff8a8a;
-            opacity: 1;
-        }
 
         &.small {
             font-size: 12.5px;
