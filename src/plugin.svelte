@@ -191,6 +191,8 @@
     let glowSeries: FireRay[] = [];
     let selectedGlowIndex: number | null = null;
     let selectedPaletteIndex: number | null = null;
+    let copiedPaletteHex = '';
+    let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
     let selectedIndex: number | null = null;
     let showSb = true;
     let showMu = true;
@@ -327,6 +329,37 @@
                     ).toFixed(1)}`,
             )
             .join(' ');
+    };
+
+    const copyPaletteColor = (hex: string, index: number) => {
+        selectedPaletteIndex = index;
+        const done = () => {
+            copiedPaletteHex = hex;
+            if (copyResetTimer !== null) clearTimeout(copyResetTimer);
+            copyResetTimer = setTimeout(() => {
+                copiedPaletteHex = '';
+                copyResetTimer = null;
+            }, 1600);
+        };
+        const fallback = () => {
+            const area = document.createElement('textarea');
+            area.value = hex;
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            try {
+                document.execCommand('copy');
+                done();
+            } finally {
+                area.remove();
+            }
+        };
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(hex).then(done).catch(fallback);
+        } else {
+            fallback();
+        }
     };
 
     const toInputValue = (ts: number): string => {
@@ -1091,6 +1124,7 @@
         refreshSun();
         if (ts === lastTargetTs) return;
         if (timelineTimer !== null) clearTimeout(timelineTimer);
+        if (copyResetTimer !== null) clearTimeout(copyResetTimer);
         timelineTimer = setTimeout(() => {
             timelineTimer = null;
             if (!start) return;
@@ -1292,6 +1326,7 @@
         singleclick.off(name, onMapClick);
         store.off('timestamp', onTimelineChange);
         if (timelineTimer !== null) clearTimeout(timelineTimer);
+        if (copyResetTimer !== null) clearTimeout(copyResetTimer);
         resizeObserver?.disconnect();
         abortController?.abort();
         hideHover();
@@ -1727,8 +1762,8 @@
                                                 class:selected={selectedPaletteIndex === index}
                                                 style="background:{cell.css}"
                                                 aria-label={`palette cell ${cell.hex}`}
-                                                title={`sun ${((1 - cell.skyMix) * 100).toFixed(0)}% / sky ${(cell.skyMix * 100).toFixed(0)}% · haze ${(cell.haze * 100).toFixed(0)}% · ${cell.hex}`}
-                                                on:click={() => (selectedPaletteIndex = index)}
+                                                title={`sun ${((1 - cell.skyMix) * 100).toFixed(0)}% / sky ${(cell.skyMix * 100).toFixed(0)}% · haze ${(cell.haze * 100).toFixed(0)}% · ${cell.hex} · click to copy`}
+                                                on:click={() => copyPaletteColor(cell.hex, index)}
                                             ></button>
                                         {/each}
                                     </div>
@@ -1751,6 +1786,9 @@
                                                     {(selectedPaletteCell.skyMix * 100).toFixed(0)}%
                                                 </span>
                                                 <span>haze {(selectedPaletteCell.haze * 100).toFixed(0)}%</span>
+                                                {#if copiedPaletteHex === selectedPaletteCell.hex}
+                                                    <span class="copy-ok">copied</span>
+                                                {/if}
                                             </div>
                                             <svg viewBox="0 0 280 52" preserveAspectRatio="none">
                                                 {#each [0, 0.5, 1] as f}
@@ -2557,6 +2595,13 @@
         height: 52px;
         background: rgba(0, 0, 0, 0.22);
         border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .copy-ok {
+        color: #8fe3a3;
+        font-size: 9px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
     }
 
     .palette-note {

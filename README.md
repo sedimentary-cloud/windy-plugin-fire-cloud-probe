@@ -135,7 +135,8 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
     `r = sqrt(L)/L` → RGB × r；亮度自适应，但保留 RGB 比例；
   - 天空亮度直接使用单次散射积分结果，不再乘 0.12；色度仍采用校准的蓝色形状；
   - 霾用同亮度的平光谱近似，混入后再 dim；每个色块的最终光谱都单独走一遍自适应曝光；
-  - 点击任意调色盘色块，会在下方显示该格最终的 400–700 nm 光谱、hex、sun/sky 比例和 haze 比例；
+  - 点击任意调色盘色块，会复制该格 `#RRGGBB` 并显示 `copied`，
+    同时在下方展开该格最终的 400–700 nm 光谱、sun/sky 比例和 haze 比例；
   - 接触表预览：![fire palette check](docs/fire-palette-check.png)
   - sun/sky 混合比例使用有界的 sky share（0–100%），不会出现巨大的 sky/sun 比率；
   - 阳光光谱保持真实：没有直射光时允许纯黑；钠光/城市灯光谱只作为调色盘内部的兜底，不加到云底阳光光谱上。
