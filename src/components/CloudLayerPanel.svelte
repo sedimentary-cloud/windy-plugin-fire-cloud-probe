@@ -530,8 +530,9 @@
         border-left: 1px solid rgba(255, 255, 255, 0.08);
 
         b {
-            font-size: 25px;
-            line-height: 1;
+            font-size: 16.875px;
+            font-weight: 700;
+            line-height: 1.2;
             color: #ffcf87;
         }
 
