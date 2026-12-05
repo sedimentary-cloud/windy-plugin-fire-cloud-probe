@@ -11,7 +11,6 @@
     export let timeInput = '';
     export let timeMinInput = '';
     export let timeMaxInput = '';
-    export let tierLabel = '';
     export let sunEvents: SunEvents | null = null;
     export let aerosolAod = 0.1;
     export let aerosolScaleKm = 2;
@@ -42,7 +41,6 @@
                 on:change={() => dispatch('timechange', timeInput)}
             />
         </label>
-        {#if tierLabel}<span class="tier-pill" title={tierLabel}>{tierLabel}</span>{/if}
     </div>
 
     <div class="sun-buttons">

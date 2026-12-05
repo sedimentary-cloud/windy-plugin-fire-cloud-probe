@@ -104,7 +104,6 @@
     let timeMax = 0;
     let timeMinInput = '';
     let timeMaxInput = '';
-    let tierLabel = '';
     let lastTargetTs = 0;
     let timelineTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -200,7 +199,6 @@
         timeMax = range.max;
         timeMinInput = toInputValue(timeMin);
         timeMaxInput = toInputValue(timeMax);
-        tierLabel = range.tierLabel;
         syncTimeInput();
     };
 
@@ -525,7 +523,6 @@
         {timeInput}
         {timeMinInput}
         {timeMaxInput}
-        {tierLabel}
         {sunEvents}
         {aerosolAod}
         {aerosolScaleKm}
