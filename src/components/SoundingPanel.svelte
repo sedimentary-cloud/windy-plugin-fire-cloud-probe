@@ -61,6 +61,14 @@
         section && selectedIndex !== null
             ? profileFromCrossPoint(section.points[selectedIndex])
             : null;
+    $: selectedCloudBands =
+        section && selectedIndex !== null
+            ? (section.points[selectedIndex].cloudBands ?? []).map(band => ({
+                  lowZ: Math.max(0, band.lowZ - section.points[selectedIndex].elevation),
+                  highZ: Math.max(0, band.highZ - section.points[selectedIndex].elevation),
+                  peakCloud: band.peakCloud,
+              }))
+            : [];
     $: selectedParcels =
         selectedProfile && selectedProfile.levels.length >= 3
             ? computeParcels(selectedProfile.levels)
@@ -125,6 +133,7 @@
                             parcels={selectedParcels}
                             visible={parcelVisibility}
                             customParcel={customParcel}
+                            cloudBands={selectedCloudBands}
                             onpick={pick => (customPick = pick)}
                         />
                     </div>

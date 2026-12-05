@@ -54,6 +54,8 @@
 - 下方采用 Sounding Lab 风格的双栏布局：**Skew-T 左 55%**，**Hodograph 右 45% 并保持正方形**，
   CAPE/LCL/shear 等指标放在右下方的剩余空间；
 - Skew-T 下方保留 SB/MU/ML parcel 开关、custom parcel 信息和图例；
+- Skew-T 背景用灰色半透明矩形标出选中探空点的云带，z-order 在等值线/曲线之下，
+  不透明度最高 30%（按峰值云量 10–30%）；
 - 显示 SBCAPE/SBCIN、MUCAPE/MUCIN、MLCAPE/MLCIN 和 LCL；
 - `CAPE / parcel curves` 复选框默认开启，可取消状态曲线和 LCL 线，但 CAPE 指标仍保留；
 - Skew-T 图上可 hover 读数、点击设置 custom parcel；custom parcel 有单独清除按钮；

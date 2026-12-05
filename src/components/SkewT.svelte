@@ -12,7 +12,11 @@
     } from '../lib/skewt';
     import { buildBarb } from '../lib/barbs';
     import { nearestLevelByPressure } from '../lib/interaction';
-    import { heightAtPressure, standardHeight } from '../lib/thermo';
+    import {
+        heightAtPressure,
+        pressureAtHeight,
+        standardHeight,
+    } from '../lib/thermo';
 
     import type { Profile } from '../lib/profile';
     import { onDestroy } from 'svelte';
@@ -29,6 +33,7 @@
     export let parcels: ParcelResult[] = [];
     export let visible: Record<'SB' | 'MU' | 'ML', boolean> = { SB: true, MU: true, ML: true };
     export let customParcel: CustomParcel | null = null;
+    export let cloudBands: Array<{ lowZ: number; highZ: number; peakCloud: number }> = [];
     export let onpick: ((pick: { p: number; t: number }) => void) | undefined = undefined;
 
     let svgEl: SVGSVGElement;
@@ -279,6 +284,28 @@
             : '';
     $: lclY = lclP && Number.isFinite(lclP) ? py(lclP) : null;
 
+    // Cloud-band shading sits behind all background lines. Opacity is capped
+    // at 30 % so it stays a background cue rather than a foreground layer.
+    $: cloudLayerRects = cloudBands
+        .map(band => {
+            const lowZ = Math.max(0, Math.min(band.lowZ, band.highZ));
+            const highZ = Math.max(lowZ, Math.max(band.lowZ, band.highZ));
+            const pLow = pressureAtHeight(profile.levels, lowZ);
+            const pHigh = pressureAtHeight(profile.levels, highZ);
+            if (!Number.isFinite(pLow) || !Number.isFinite(pHigh)) return null;
+            const top = Math.max(M.top, py(Math.min(pLow, pHigh)));
+            const bottom = Math.min(VIEW_H - M.bottom, py(Math.max(pLow, pHigh)));
+            const height = Math.max(0, bottom - top);
+            if (height <= 0.5) return null;
+            const peak = Math.max(0, Math.min(100, band.peakCloud));
+            return {
+                y: top,
+                height,
+                opacity: Math.min(0.3, 0.1 + 0.2 * (peak / 100)),
+            };
+        })
+        .filter((band): band is { y: number; height: number; opacity: number } => band !== null);
+
     // Dense model levels near the surface would overlap, so keep the lowest
     // level of each cluster and drop the rest.
     $: barbs = (() => {
@@ -324,6 +351,19 @@
 
     <!-- Everything that belongs to the plot stays inside the plot rectangle. -->
     <g clip-path={`url(#${CLIP_ID})`}>
+        <g class="cloud-layers" pointer-events="none" aria-hidden="true">
+            {#each cloudLayerRects as band}
+                <rect
+                    x={M.left}
+                    y={band.y}
+                    width={plotW}
+                    height={band.height}
+                    fill="#cbd5e1"
+                    fill-opacity={band.opacity}
+                />
+            {/each}
+        </g>
+
         <g>
             {#each bg.mixing as d}<path {d} class="mixing" />{/each}
             {#each bg.dry as d}<path {d} class="dry" />{/each}
@@ -467,6 +507,10 @@
     path {
         fill: none;
         stroke-linecap: round;
+    }
+
+    .cloud-layers rect {
+        shape-rendering: crispEdges;
     }
 
     .isotherm {
