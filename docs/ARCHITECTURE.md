@@ -109,7 +109,8 @@ src/
 
 - `CloudLayerPanel.svelte` 仍较大（云层卡片 + GLOW + palette），可再拆子组件。
 - `@sedimentary-cloud/cloud-genus` 是 `workspace:*`，npm 不支持；干净安装/发布
-  需要先确定 monorepo 包管理器或共享包发布方式。
+  需要先确定 monorepo 包管理器或共享包发布方式。共享包已 publish-ready，
+  发布步骤见 [workspace PUBLISHING.md](../../docs/PUBLISHING.md)。
 - `SkewT.svelte`、`Hodograph.svelte`、`thermo.ts` 等与 `sounding-lab` 仍有逐字重复；
   共享包抽取是独立项目。
 - `.ssh/` 私钥仍在工程目录内（已被 gitignore，未进历史），发布前应移出。
