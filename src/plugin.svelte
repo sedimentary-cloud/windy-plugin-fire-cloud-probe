@@ -1644,6 +1644,10 @@
                                 <b>{row.genus}</b>
                                 <span>{row.confidence.toFixed(0)}% confidence</span>
                             </div>
+                            <div class="card-cloud">
+                                <b>{row.maxCloud.toFixed(0)}%</b>
+                                <span>cloud</span>
+                            </div>
                             <span
                                 class="glow-swatch"
                                 style="background:{glow?.css ?? '#222'}"
@@ -1651,26 +1655,26 @@
                             ></span>
                         </div>
 
-                        <div class="card-cloud">
-                            <b>{row.maxCloud.toFixed(0)}%</b>
-                            <span>cloud cover</span>
-                        </div>
-
-                        <div class="card-range">
-                            <b>{(row.baseZ / 1000).toFixed(2)}–{(row.topZ / 1000).toFixed(2)} km AGL</b>
-                            <span>base–top</span>
-                        </div>
-
-                        <div class="card-metrics">
-                            <span>thickness <b>{row.thickness.toFixed(0)} m</b></span>
-                            <span>
-                                unstable
+                        <div class="card-facts">
+                            <div class="card-fact">
+                                <span>base–top</span>
+                                <b>
+                                    {(row.baseZ / 1000).toFixed(2)}–
+                                    {(row.topZ / 1000).toFixed(2)} km AGL
+                                </b>
+                            </div>
+                            <div class="card-fact">
+                                <span>thickness</span>
+                                <b>{row.thickness.toFixed(0)} m</b>
+                            </div>
+                            <div class="card-fact">
+                                <span>unstable</span>
                                 <b>
                                     {row.unstableFraction === null
                                         ? '–'
                                         : `${(row.unstableFraction * 100).toFixed(0)}%`}
                                 </b>
-                            </span>
+                            </div>
                         </div>
 
                         {#if visibleHabits.length > 0}
@@ -2439,37 +2443,38 @@
     }
 
     .cloud-card-top {
-        display: flex;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
         align-items: center;
         gap: 8px;
-        margin-bottom: 7px;
+        margin-bottom: 5px;
     }
 
     .card-type {
-        flex: 1 1 auto;
         min-width: 0;
 
         b {
             display: block;
-            font-size: 19px;
-            line-height: 1.1;
+            font-size: 22px;
+            line-height: 1;
         }
 
         span {
             display: block;
-            font-size: 10px;
+            font-size: 11px;
             opacity: 0.45;
-            margin-top: 2px;
+            margin-top: 3px;
         }
     }
 
     .card-cloud {
         display: flex;
         align-items: baseline;
-        gap: 6px;
+        gap: 4px;
+        justify-self: end;
 
         b {
-            font-size: 24px;
+            font-size: 26px;
             line-height: 1;
             color: #ffcf87;
         }
@@ -2482,29 +2487,33 @@
         }
     }
 
-    .card-range {
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-        margin-top: 5px;
-        font-size: 12px;
-
-        span {
-            font-size: 9px;
-            opacity: 0.45;
-        }
+    .card-facts {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 0.8fr;
+        gap: 8px;
+        margin-top: 4px;
+        padding: 5px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .card-metrics {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px 14px;
-        margin-top: 5px;
-        font-size: 10.5px;
-        opacity: 0.85;
+    .card-fact {
+        min-width: 0;
+
+        span {
+            display: block;
+            font-size: 9px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            opacity: 0.42;
+            margin-bottom: 2px;
+        }
 
         b {
+            display: block;
+            font-size: 13.5px;
             font-weight: 500;
+            white-space: nowrap;
         }
     }
 
@@ -2515,10 +2524,10 @@
     }
 
     .habit-stack-title {
-        font-size: 8px;
+        font-size: 9px;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        opacity: 0.4;
+        opacity: 0.42;
         margin-bottom: 4px;
     }
 
@@ -2550,14 +2559,14 @@
 
         b {
             display: block;
-            font-size: 10.5px;
+            font-size: 11.5px;
             font-weight: 600;
             text-transform: capitalize;
         }
 
         span {
             display: block;
-            font-size: 8px;
+            font-size: 8.5px;
             line-height: 1.25;
             opacity: 0.45;
             white-space: nowrap;
