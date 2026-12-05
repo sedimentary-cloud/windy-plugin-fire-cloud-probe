@@ -9,8 +9,7 @@
     import { onDestroy, onMount, tick } from 'svelte';
 
     import HabitIcon from './components/HabitIcon.svelte';
-    import Hodograph from './components/Hodograph.svelte';
-    import SkewT from './components/SkewT.svelte';
+    import SoundingPanel from './components/SoundingPanel.svelte';
     import config from './pluginConfig';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
     import {
@@ -33,22 +32,27 @@
     } from './lib/hover';
     import { rgbToHex } from './lib/color';
     import { buildFirePalette } from './lib/firePalette';
-    import { profileFromCrossPoint } from './lib/profileFromPoint';
+    import {
+        formatFullTime,
+        formatLat,
+        formatLon,
+        formatSunDate,
+        formatSunDateShort,
+        formatSunJump,
+        formatSunJumpTime,
+        formatSunTime,
+        formatValue,
+        formatWind,
+        spectrumPolyline,
+        toInputValue,
+        toLocalLabel,
+    } from './lib/format';
     import { PLOT_MARGIN, renderCrossSection } from './render/crossSection';
     import { resolveCalendar, selectCalendar, type CalendarLike } from './windy/calendar';
     import { drawMapLine, removeMapLine } from './windy/mapOverlay';
     import { fetchPointForecast } from './windy/pointForecast';
     import { SectionCache } from './windy/sectionCache';
     import { SectionLoader } from './windy/sectionLoader';
-    import {
-        buildCustomParcel,
-        bunkersMotion,
-        computeParcels,
-        deriveMetrics,
-        heightAtPressure,
-        toSpeedDir,
-        type Wind,
-    } from './lib/thermo';
     import {
         computeSunEvents,
         roundToLocalHour,
@@ -63,7 +67,6 @@
         positionAtDistance,
         sampleGreatCircle,
         TARGET_KM,
-        type CrossPoint,
         type CrossSection,
         type CrossVariable,
         type LatLon,
@@ -142,22 +145,6 @@
     let hoveredPaletteIndex: number | null = null;
     let copiedPaletteHex = '';
     let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
-    let selectedIndex: number | null = null;
-    let showSb = true;
-    let showMu = true;
-    let showMl = true;
-    let customPick: { p: number; t: number } | null = null;
-    let manualMotion: Wind | null = null;
-
-    const toLocalLabel = (ts: number): string =>
-        Number.isFinite(ts)
-            ? new Date(ts).toLocaleString(undefined, {
-                  month: 'short',
-                  day: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-              })
-            : '–';
 
     const asLatLon = (input: unknown): LatLon | null => {
         if (!input || typeof input !== 'object') return null;
@@ -185,38 +172,6 @@
         return { lat: point.lat as number, lon };
     };
 
-    const formatLat = (lat: number): string =>
-        `${Math.abs(lat).toFixed(3)}°${lat >= 0 ? 'N' : 'S'}`;
-    const formatLon = (lon: number): string =>
-        `${Math.abs(lon).toFixed(3)}°${lon >= 0 ? 'E' : 'W'}`;
-
-    const formatValue = (value: number | null, digits: number, unit: string): string =>
-        value === null ? '–' : `${value.toFixed(digits)} ${unit}`;
-
-    const nearestPointIndex = (points: CrossPoint[], distanceKm: number): number | null => {
-        if (points.length === 0) return null;
-        let best = 0;
-        let diff = Number.POSITIVE_INFINITY;
-        for (let i = 0; i < points.length; i++) {
-            const d = Math.abs(points[i].distanceKm - distanceKm);
-            if (d < diff) {
-                diff = d;
-                best = i;
-            }
-        }
-        return best;
-    };
-
-    const fmt = (value: number | undefined | null, digits = 0): string =>
-        value !== undefined && value !== null && Number.isFinite(value)
-            ? value.toFixed(digits)
-            : '–';
-
-    const formatWind = (speed: number | null, direction: number | null): string =>
-        speed === null || direction === null
-            ? '–'
-            : `${speed.toFixed(1)} m/s · ${Math.round(direction)}°`;
-
     const positionHover = () => {
         if (!canvas || !hover || !hoverInfoEl) return;
         const wrap = canvas.parentElement;
@@ -232,11 +187,6 @@
         hoverTop = Math.max(4, Math.min(top, rect.height - h - 4));
     };
 
-    const formatSunTime = (date: Date | null | undefined): string =>
-        date
-            ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            : '—';
-
     const refreshSun = () => {
         if (!start) {
             sunEvents = null;
@@ -244,53 +194,6 @@
         }
         const ts = Number(store.get('timestamp')) || Date.now();
         sunEvents = computeSunEvents(start.lat, start.lon, new Date(ts));
-    };
-
-    const formatSunJump = (date: Date | null | undefined): string => {
-        if (!date) return '—';
-        const rounded = roundToLocalHour(date);
-        const actual = formatSunTime(date);
-        const target = formatSunTime(rounded);
-        return actual === target ? actual : `${actual} → ${target}`;
-    };
-
-    const formatSunDate = (date: Date | null | undefined): string =>
-        date
-            ? date.toLocaleDateString([], { month: 'short', day: '2-digit' })
-            : '—';
-
-    const formatSunDateShort = (date: Date | null | undefined): string => {
-        if (!date) return '—';
-        const pad = (n: number) => String(n).padStart(2, '0');
-        return `${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
-    };
-
-    const formatSunJumpTime = (date: Date | null | undefined): string =>
-        date ? formatSunTime(roundToLocalHour(date)) : '—';
-
-    const formatFullTime = (time: number | null): string =>
-        time
-            ? new Date(time).toLocaleString([], {
-                  year: 'numeric',
-                  month: '2-digit',
-                  day: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-              })
-            : '—';
-
-    const spectrumPolyline = (spectrum: number[], width = 280, height = 64): string => {
-        const max = Math.max(...spectrum, 1e-9);
-        return spectrum
-            .map(
-                (value, i) =>
-                    `${((i / Math.max(1, spectrum.length - 1)) * width).toFixed(1)},${(
-                        height -
-                        (Math.max(0, value) / max) * height
-                    ).toFixed(1)}`,
-            )
-            .join(' ');
     };
 
     const copyPaletteColor = (hex: string, index: number) => {
@@ -322,15 +225,6 @@
         } else {
             fallback();
         }
-    };
-
-    const toInputValue = (ts: number): string => {
-        const d = new Date(ts);
-        if (!Number.isFinite(d.getTime())) return '';
-        const pad = (n: number) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-            d.getHours(),
-        )}:${pad(d.getMinutes())}`;
     };
 
     const syncTimeInput = () => {
@@ -457,8 +351,6 @@
         } else {
             selectedDistanceKm = Math.max(0, Math.min(section.totalKm, selectedDistanceKm));
         }
-        customPick = null;
-        manualMotion = null;
         status = 'ready';
         await tick();
         drawCanvas();
@@ -591,8 +483,6 @@
         }
         const f = (x - PLOT_MARGIN.left) / plotW;
         selectedDistanceKm = Math.max(0, Math.min(section.totalKm, f * section.totalKm));
-        customPick = null;
-        manualMotion = null;
         drawCanvas();
     };
 
@@ -636,38 +526,6 @@
     $: hoverValues =
         hover && section ? sampleHover(section, hover.distanceKm, hover.z) : EMPTY_HOVER_VALUES;
 
-    $: selectedIndex =
-        section && selectedDistanceKm !== null
-            ? nearestPointIndex(section.points, selectedDistanceKm)
-            : null;
-    $: selectedProfile =
-        section && selectedIndex !== null
-            ? profileFromCrossPoint(section.points[selectedIndex])
-            : null;
-    $: selectedParcels =
-        selectedProfile && selectedProfile.levels.length >= 3
-            ? computeParcels(selectedProfile.levels)
-            : [];
-    $: selectedLclP = selectedParcels[0]?.lcl;
-    $: selectedLclZ =
-        selectedProfile && Number.isFinite(selectedLclP)
-            ? heightAtPressure(selectedProfile.levels, selectedLclP as number)
-            : NaN;
-    $: customParcel =
-        selectedProfile && customPick
-            ? buildCustomParcel(selectedProfile.levels, customPick.p, customPick.t)
-            : null;
-    $: parcelVisibility = { SB: showSb, MU: showMu, ML: showMl };
-    $: selectedBunkers =
-        selectedProfile && selectedProfile.levels.length > 1
-            ? bunkersMotion(selectedProfile.levels)
-            : null;
-    $: selectedMotion = manualMotion ?? selectedBunkers?.rm ?? { u: 0, v: 0 };
-    $: selectedDerived =
-        selectedProfile && selectedProfile.levels.length >= 3
-            ? deriveMetrics(selectedProfile.levels, selectedMotion)
-            : null;
-    $: selectedMotionDir = toSpeedDir(selectedMotion.u, selectedMotion.v);
     $: currentSunElevation =
         start && lastTargetTs
             ? solarElevation(start.lat, start.lon, new Date(lastTargetTs))
@@ -1305,192 +1163,12 @@
         </div>
     {/if}
 
-    {#if selectedProfile && selectedProfile.levels.length > 1}
-        <div class="skewt-panel">
-            <p class="note small valid-line">
-                <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
-                {#if selectedIndex !== null && section}
-                    · selected {formatLat(section.points[selectedIndex].lat)}
-                    {formatLon(section.points[selectedIndex].lon)} ·
-                    {section.points[selectedIndex].distanceKm.toFixed(0)} km
-                {/if}
-            </p>
-
-            <div class="profile-grid">
-                <div class="skewt-col">
-                    <div class="skewt-wrap">
-                        <SkewT
-                            profile={selectedProfile}
-                            lclP={selectedLclP}
-                            parcels={selectedParcels}
-                            visible={parcelVisibility}
-                            customParcel={customParcel}
-                            onpick={pick => (customPick = pick)}
-                        />
-                    </div>
-
-                    {#if selectedParcels.length === 3}
-                        <div class="parcel-toggles">
-                            <span class="toggle-label">Parcels</span>
-                            <button
-                                type="button"
-                                class="parcel-toggle sb"
-                                class:on={showSb}
-                                aria-pressed={showSb}
-                                title="show or hide the SB parcel curve"
-                                on:click={() => (showSb = !showSb)}
-                            >
-                                SB
-                            </button>
-                            <button
-                                type="button"
-                                class="parcel-toggle mu"
-                                class:on={showMu}
-                                aria-pressed={showMu}
-                                title="show or hide the MU parcel curve"
-                                on:click={() => (showMu = !showMu)}
-                            >
-                                MU
-                            </button>
-                            <button
-                                type="button"
-                                class="parcel-toggle ml"
-                                class:on={showMl}
-                                aria-pressed={showMl}
-                                title="show or hide the ML parcel curve"
-                                on:click={() => (showMl = !showMl)}
-                            >
-                                ML
-                            </button>
-                        </div>
-                    {/if}
-
-                    {#if customParcel}
-                        <div class="custom-parcel">
-                            <div class="cp-head">
-                                <b>
-                                    custom parcel @ {customParcel.p.toFixed(0)} hPa ·
-                                    {customParcel.t.toFixed(1)}°C
-                                </b>
-                                <button class="reset" on:click={() => (customPick = null)}>
-                                    clear
-                                </button>
-                            </div>
-                            <div class="cp-body">
-                                surface T {customParcel.surfaceT.toFixed(1)}°C · Td
-                                {customParcel.surfaceTd.toFixed(1)}°C · RH
-                                {customParcel.surfaceRh.toFixed(0)}%
-                            </div>
-                            <div class="cp-note">
-                                T from the click; moisture from the environmental Td. Mixing-ratio
-                                line ends at the LCL ({customParcel.lcl.toFixed(0)} hPa).
-                            </div>
-                        </div>
-                    {/if}
-
-                    <p class="note small">
-                        Parcels: <span class="p-sb">SB</span> · <span class="p-mu">MU</span> ·
-                        <span class="p-ml">ML</span> ·
-                        <span class="tw-key">Tw (gray dashed)</span> · wind barbs 4/2/20 m/s (CMA)
-                    </p>
-                </div>
-
-                <div class="hodo-col">
-                    <div class="hodo-wrap">
-                        <Hodograph
-                            levels={selectedProfile.levels}
-                            motion={selectedMotion}
-                            rm={selectedBunkers?.rm ?? null}
-                            lm={selectedBunkers?.lm ?? null}
-                            speedUnit="m/s"
-                            onmotionchange={w => (manualMotion = w)}
-                        />
-                    </div>
-
-                    {#if manualMotion}
-                        <button class="reset wide" on:click={() => (manualMotion = null)}>
-                            reset storm motion to Bunkers
-                        </button>
-                    {/if}
-
-                    <div class="right-metrics">
-                        <div class="metrics-header"><span>Indices &amp; parameters</span></div>
-
-                        {#if selectedParcels.length === 3 && (showSb || showMu || showMl)}
-                            <div class="metric-group">
-                                <div class="group-title">CAPE / CIN</div>
-                                <div class="metrics">
-                                    {#if showSb}
-                                        <div><span>SBCAPE</span><b>{fmt(selectedParcels[0].cape)} J/kg</b></div>
-                                        <div><span>SBCIN</span><b>{fmt(selectedParcels[0].cin)} J/kg</b></div>
-                                    {/if}
-                                    {#if showMu}
-                                        <div><span>MUCAPE</span><b>{fmt(selectedParcels[1].cape)} J/kg</b></div>
-                                        <div><span>MUCIN</span><b>{fmt(selectedParcels[1].cin)} J/kg</b></div>
-                                    {/if}
-                                    {#if showMl}
-                                        <div><span>MLCAPE</span><b>{fmt(selectedParcels[2].cape)} J/kg</b></div>
-                                        <div><span>MLCIN</span><b>{fmt(selectedParcels[2].cin)} J/kg</b></div>
-                                    {/if}
-                                </div>
-                            </div>
-                        {/if}
-
-                        <div class="metric-group">
-                            <div class="group-title">Levels &amp; moisture</div>
-                            <div class="metrics">
-                                <div>
-                                    <span>Surface p</span>
-                                    <b>{fmt(selectedProfile.surfacePressure)} hPa</b>
-                                </div>
-                                {#if selectedParcels.length === 3}
-                                    <div>
-                                        <span>LCL</span>
-                                        <b>{fmt(selectedLclZ / 1000, 2)} km / {fmt(selectedLclP)} hPa</b>
-                                    </div>
-                                {/if}
-                            </div>
-                        </div>
-
-                        {#if selectedDerived}
-                            <div class="metric-group">
-                                <div class="group-title">Wind &amp; shear</div>
-                                <div class="metrics">
-                                    <div>
-                                        <span>0–6 km shear</span>
-                                        <b>{fmt(selectedDerived.shear06Mag, 1)} m/s</b>
-                                    </div>
-                                    <div>
-                                        <span>0–1 km shear</span>
-                                        <b>{fmt(selectedDerived.shear01Mag, 1)} m/s</b>
-                                    </div>
-                                    <div>
-                                        <span>SRH 0–1 km</span>
-                                        <b>{fmt(selectedDerived.srh01)} m²/s²</b>
-                                    </div>
-                                    <div>
-                                        <span>SRH 0–3 km</span>
-                                        <b>{fmt(selectedDerived.srh03)} m²/s²</b>
-                                    </div>
-                                    <div>
-                                        <span>Storm motion</span>
-                                        <b>
-                                            {fmt(selectedMotionDir.speed, 1)} m/s @
-                                            {fmt(selectedMotionDir.dir)}°
-                                        </b>
-                                    </div>
-                                    <div>
-                                        <span>Critical angle</span>
-                                        <b>{fmt(selectedDerived.criticalAngle)}°</b>
-                                    </div>
-                                </div>
-                            </div>
-                        {/if}
-                    </div>
-                </div>
-            </div>
-        </div>
-    {/if}
+    <SoundingPanel
+        {section}
+        {selectedDistanceKm}
+        {validDateLabel}
+        {validTimeLabel}
+    />
 </section>
 
 <style lang="less">
@@ -2253,207 +1931,6 @@
         border-radius: 2px;
         border: 1px solid rgba(255, 255, 255, 0.25);
         vertical-align: middle;
-    }
-
-    .skewt-panel {
-        margin-top: 14px;
-        padding-top: 10px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .profile-grid {
-        display: grid;
-        grid-template-columns: 55fr 45fr;
-        gap: 10px;
-        align-items: start;
-    }
-
-    .skewt-col,
-    .hodo-col {
-        min-width: 0;
-    }
-
-    .skewt-wrap,
-    .hodo-wrap {
-        width: 100%;
-        border-radius: 6px;
-        overflow: hidden;
-        background: #1c1f24;
-    }
-
-    .hodo-wrap {
-        aspect-ratio: 1 / 1;
-    }
-
-    .right-metrics {
-        margin-top: 8px;
-    }
-
-    .custom-parcel {
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 5px;
-        padding: 6px 8px;
-        margin: 6px 0 8px;
-        font-size: 11px;
-        background: rgba(255, 255, 255, 0.03);
-
-        .cp-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-
-        .cp-body {
-            margin-top: 3px;
-            opacity: 0.85;
-        }
-
-        .cp-note {
-            margin-top: 2px;
-            font-size: 9px;
-            opacity: 0.5;
-        }
-    }
-
-    .parcel-toggles {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin: 6px 0 8px;
-
-        .toggle-label {
-            font-size: 10px;
-            letter-spacing: 0.02em;
-            text-transform: uppercase;
-            opacity: 0.5;
-            margin-right: 2px;
-        }
-
-        .parcel-toggle {
-            font: inherit;
-            font-size: 11px;
-            font-weight: 600;
-            padding: 2px 11px;
-            border-radius: 11px;
-            cursor: pointer;
-            background: transparent;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            color: inherit;
-            opacity: 0.42;
-            transition:
-                opacity 0.12s ease,
-                border-color 0.12s ease,
-                background 0.12s ease;
-
-            &:hover {
-                opacity: 0.8;
-            }
-
-            &.on {
-                opacity: 1;
-            }
-
-            &.sb.on {
-                border-color: #ffb84d;
-                background: rgba(255, 184, 77, 0.14);
-                color: #ffd08a;
-            }
-
-            &.mu.on {
-                border-color: #d17bff;
-                background: rgba(209, 123, 255, 0.14);
-                color: #e2b3ff;
-            }
-
-            &.ml.on {
-                border-color: #7ee787;
-                background: rgba(126, 231, 135, 0.13);
-                color: #b6f2bc;
-            }
-        }
-    }
-
-    .p-sb {
-        color: #ffb84d;
-    }
-
-    .p-mu {
-        color: #d17bff;
-    }
-
-    .p-ml {
-        color: #7ee787;
-    }
-
-    .tw-key {
-        color: #9aa0a6;
-    }
-
-    .metrics-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 8px;
-        flex-wrap: wrap;
-        font-size: 11px;
-        opacity: 0.75;
-        margin: 10px 0 2px;
-    }
-
-    .metric-group {
-        margin-top: 6px;
-    }
-
-    .group-title {
-        font-size: 10px;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
-        opacity: 0.45;
-        margin-bottom: 1px;
-    }
-
-    .metrics {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 4px 14px;
-        font-size: 11px;
-        margin: 2px 0 6px;
-
-        div {
-            display: flex;
-            justify-content: space-between;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-            padding: 2px 0;
-        }
-
-        span {
-            opacity: 0.6;
-        }
-
-        b {
-            font-weight: 500;
-            white-space: nowrap;
-        }
-    }
-
-    .reset {
-        background: transparent;
-        color: #8fd8fb;
-        border: 1px solid rgba(143, 216, 251, 0.4);
-        border-radius: 3px;
-        font-size: 10px;
-        padding: 2px 6px;
-        cursor: pointer;
-
-        &.wide {
-            display: block;
-            width: 100%;
-            margin: 6px 0 10px;
-            padding: 6px 8px;
-            font-size: 11px;
-            text-align: center;
-        }
     }
 
     .valid-line {
