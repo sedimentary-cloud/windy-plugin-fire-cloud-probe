@@ -83,7 +83,11 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
 - 冰晶类型沿用 Cloud Probe 的五套 habit 方案（`habit.ts`），
   假设云内至少冰面饱和（`si=0`），按多数方案取 plate/column/prism/equant/liquid 大类型；
   每层云按大类型从底到顶分层，保留所有薄层；
-- 每种冰晶类型配一个小 SVG：液滴、六角板、六棱柱、棱柱、等轴晶等；
+- 每种冰晶类型配一个小 SVG：
+  - liquid：圆形液滴；
+  - plate / prism / column：同一六棱柱的不同长宽比；
+  - equant：带上下锥面的六棱柱（示意 {1,0,-1,1} 类晶面）；
+  - uncertain 类型不显示；
 - `fire rays` 高亮按钮控制是否绘制光路，默认开启；
 - fire rays 开启时，点击截面图会把抛物线族云底切换到点击处的**高度**（x 固定为 0），
   即时重算光路、光谱和调色盘；点击表格里的层会恢复该层云底；

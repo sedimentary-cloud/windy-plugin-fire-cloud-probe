@@ -1608,6 +1608,9 @@
             <div class="cloud-cards">
                 {#each cloudTable as row}
                     {@const glow = fireCloud?.glows.find(g => g.rowIndex === row.index)}
+                    {@const visibleHabits = row.habits.filter(
+                        habit => habit.broad !== 'uncertain',
+                    )}
                     <article class="cloud-card" class:selected={selectedCloudLayer === row.index}>
                         <div class="cloud-card-top">
                             <button
@@ -1656,10 +1659,10 @@
                             </span>
                         </div>
 
-                        {#if row.habits.length > 0}
+                        {#if visibleHabits.length > 0}
                             <div class="habit-stack">
                                 <div class="habit-stack-title">major ice habit · bottom → top</div>
-                                {#each row.habits as habit}
+                                {#each visibleHabits as habit}
                                     <div
                                         class="habit-seg"
                                         title={`${habit.broad} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}% of layer`}

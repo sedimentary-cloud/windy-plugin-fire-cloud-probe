@@ -1,5 +1,42 @@
 <script lang="ts">
-    export let broad: string = 'uncertain';
+    export let broad: string = 'liquid';
+
+    const hexPoints = (cx: number, cy: number, rx: number, ry: number): string =>
+        [
+            [cx, cy - ry],
+            [cx + rx, cy - ry / 2],
+            [cx + rx, cy + ry / 2],
+            [cx, cy + ry],
+            [cx - rx, cy + ry / 2],
+            [cx - rx, cy - ry / 2],
+        ]
+            .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
+            .join(' ');
+
+    $: prism =
+        broad === 'plate'
+            ? { rx: 15, ry: 5.5, topY: 19, h: 5 }
+            : broad === 'column'
+              ? { rx: 7, ry: 3, topY: 7, h: 31 }
+              : broad === 'prism'
+                ? { rx: 10.5, ry: 4.2, topY: 12, h: 18 }
+                : null;
+    $: prismTop = prism ? hexPoints(24, prism.topY, prism.rx, prism.ry) : '';
+    $: prismBottomY = prism ? prism.topY + prism.h : 0;
+    $: prismBottom = prism
+        ? hexPoints(24, prismBottomY, prism.rx, prism.ry)
+        : '';
+    $: prismBody = prism
+        ? [
+              [24 - prism.rx, prism.topY + prism.ry / 2],
+              [24 + prism.rx, prism.topY + prism.ry / 2],
+              [24 + prism.rx, prismBottomY + prism.ry / 2],
+              [24, prismBottomY + prism.ry],
+              [24 - prism.rx, prismBottomY + prism.ry / 2],
+          ]
+              .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
+              .join(' ')
+        : '';
 </script>
 
 <svg
@@ -9,47 +46,29 @@
     aria-label={`${broad} ice crystal`}
 >
     {#if broad === 'liquid'}
+        <circle cx="24" cy="24" r="16" fill="#65bdf2" />
+        <circle cx="19" cy="18" r="5" fill="#eefaff" opacity="0.55" />
+    {:else if prism}
+        <!-- Different aspect ratios of the same hexagonal prism. -->
+        <polygon points={prismBody} fill="#7fa8cd" />
+        <polygon points={prismBottom} fill="#6b95bb" />
+        <polygon points={prismTop} fill="#c6ddf2" />
         <path
-            d="M24 5 C18 14 12 20 12 28 C12 35 17 41 24 41 C31 41 36 35 36 28 C36 20 30 14 24 5 Z"
-            fill="#65bdf2"
-        />
-        <path d="M18 28 C19 33 22 36 26 38" fill="none" stroke="#d9f3ff" stroke-width="2" />
-    {:else if broad === 'plate'}
-        <polygon
-            points="24,7 38,15 38,31 24,39 10,31 10,15"
-            fill="#c6ddf2"
-            stroke="#eef8ff"
-            stroke-width="1.5"
-        />
-        <polygon
-            points="24,12 33,17 33,28 24,33 15,28 15,17"
+            d={`M${24 - prism.rx},${prism.topY + prism.ry / 2} L${24 - prism.rx},${prismBottomY + prism.ry / 2} M${24 + prism.rx},${prism.topY + prism.ry / 2} L${24 + prism.rx},${prismBottomY + prism.ry / 2}`}
+            stroke="#e8f5ff"
+            stroke-width="1.1"
             fill="none"
-            stroke="#7da8cc"
-            stroke-width="1"
-            opacity="0.7"
         />
-    {:else if broad === 'column'}
-        <polygon points="16,8 32,8 38,14 32,20 16,20 10,14" fill="#b7d4ee" />
-        <polygon points="16,28 32,28 38,34 32,40 16,40 10,34" fill="#8fb8dc" />
-        <path d="M16 8 L16 28 M32 8 L32 28 M38 14 L38 34 M10 14 L10 34" stroke="#dcefff" stroke-width="1.2" />
-    {:else if broad === 'prism'}
-        <polygon points="18,9 34,9 40,15 34,21 18,21 12,15" fill="#a9c7e4" />
-        <polygon points="18,23 34,23 40,29 34,35 18,35 12,29" fill="#7fa8cd" />
-        <path d="M18 9 L18 23 M34 9 L34 23 M40 15 L40 29 M12 15 L12 29" stroke="#e8f5ff" stroke-width="1.1" />
-        <path d="M18 21 L18 23 M34 21 L34 23" stroke="#6f93b8" stroke-width="1" />
     {:else if broad === 'equant'}
-        <circle cx="24" cy="24" r="16" fill="#b9c7d8" />
-        <circle cx="19" cy="19" r="5" fill="#eef5ff" opacity="0.55" />
-        <path d="M14 31 C19 36 29 36 34 31" fill="none" stroke="#7d8fa4" stroke-width="1.2" opacity="0.65" />
-    {:else}
-        <polygon
-            points="24,8 38,16 38,32 24,40 10,32 10,16"
-            fill="none"
-            stroke="#8c96a4"
-            stroke-width="1.5"
-            stroke-dasharray="3 3"
-        />
-        <text x="24" y="29" text-anchor="middle" fill="#8c96a4" font-size="12">?</text>
+        <!-- Hexagonal prism capped by pyramidal {1,0,-1,1}-like faces. -->
+        <polygon points="24,3 34,14 14,14" fill="#b7c9db" />
+        <polygon points="24,3 14,14 24,18" fill="#94aec8" />
+        <polygon points="24,3 34,14 24,18" fill="#d4e2f0" />
+        <polygon points="14,14 34,14 34,31 24,35 14,31" fill="#8fa8c1" />
+        <polygon points="14,31 24,35 24,45" fill="#728ba4" />
+        <polygon points="34,31 24,35 24,45" fill="#a9bfd4" />
+        <polygon points="14,14 34,14 34,31 24,35 14,31" fill="none" stroke="#e3f1ff" stroke-width="1" />
+        <path d="M14 14 L14 31 M34 14 L34 31" stroke="#e3f1ff" stroke-width="1" opacity="0.75" />
     {/if}
 </svg>
 
