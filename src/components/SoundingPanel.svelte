@@ -189,8 +189,6 @@
                     {/if}
 
                     <p class="note small">
-                        气块：<span class="p-sb">SB</span> · <span class="p-mu">MU</span> ·
-                        <span class="p-ml">ML</span> ·
                         <span class="tw-key">Tw（灰虚线）</span> · 风羽 4/2/20 m/s（CMA）
                     </p>
                 </div>
@@ -408,18 +406,6 @@
                 color: #b6f2bc;
             }
         }
-    }
-
-    .p-sb {
-        color: #ffb84d;
-    }
-
-    .p-mu {
-        color: #d17bff;
-    }
-
-    .p-ml {
-        color: #7ee787;
     }
 
     .tw-key {
