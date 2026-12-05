@@ -372,16 +372,16 @@
         {@const s = activeHover.sample}
         {@const speed = Math.hypot(s.u, s.v)}
         {@const dir = toSpeedDir(s.u, s.v).dir}
-        {@const boxW = 200}
-        {@const boxH = 44}
+        {@const boxW = 260}
+        {@const boxH = 58}
         {@const bx = Math.min(Math.max(activeHover.x + 12, 8), VIEW_W - boxW - 8)}
         {@const by = Math.min(Math.max(activeHover.y - boxH - 10, 8), VIEW_H - boxH - 8)}
         <g class="tooltip" pointer-events="none">
             <rect x={bx} y={by} width={boxW} height={boxH} rx="4" />
-            <text x={bx + 8} y={by + 17} class="tip-main">
+            <text x={bx + 8} y={by + 22} class="tip-main">
                 {`${(s.z / 1000).toFixed(2)} km · ${formatSpeed(speed)} ${speedUnit}`}
             </text>
-            <text x={bx + 8} y={by + 34} class="tip-sub">
+            <text x={bx + 8} y={by + 44} class="tip-sub">
                 {`风来自 ${dir.toFixed(1)}°`}
             </text>
         </g>
@@ -502,7 +502,7 @@
         stroke-width: 0.8;
     }
     .tooltip text {
-        font-size: 12px;
+        font-size: 16px;
     }
     .tip-main {
         fill: #e6e9ef;

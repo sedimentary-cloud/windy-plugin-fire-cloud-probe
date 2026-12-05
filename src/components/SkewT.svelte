@@ -434,16 +434,16 @@
 
     {#if activeHover}
         {@const l = activeHover.level}
-        {@const boxW = 250}
-        {@const boxH = 46}
+        {@const boxW = 330}
+        {@const boxH = 62}
         {@const bx = Math.min(Math.max(activeHover.x + 14, M.left + 4), PLOT_RIGHT - boxW - 4)}
         {@const by = Math.min(Math.max(activeHover.y - boxH - 10, M.top + 4), VIEW_H - M.bottom - boxH - 4)}
         <g class="tooltip" pointer-events="none">
             <rect x={bx} y={by} width={boxW} height={boxH} rx="4" />
-            <text x={bx + 8} y={by + 17} class="tip-main">
+            <text x={bx + 8} y={by + 22} class="tip-main">
                 {`${l.p.toFixed(0)} hPa · ${(l.z / 1000).toFixed(2)} km`}
             </text>
-            <text x={bx + 8} y={by + 35} class="tip-sub">
+            <text x={bx + 8} y={by + 46} class="tip-sub">
                 {`T ${l.t.toFixed(1)}°  Td ${l.td.toFixed(1)}°  RH ${
                     Number.isFinite(l.rh) ? l.rh.toFixed(0) : '–'
                 }%`}
@@ -605,7 +605,7 @@
         stroke-width: 0.8;
     }
     .tooltip text {
-        font-size: 12px;
+        font-size: 16px;
     }
     .tip-main {
         fill: #e6e9ef;
