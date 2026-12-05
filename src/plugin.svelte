@@ -191,6 +191,7 @@
     let glowSeries: FireRay[] = [];
     let selectedGlowIndex: number | null = null;
     let selectedPaletteIndex: number | null = null;
+    let hoveredPaletteIndex: number | null = null;
     let copiedPaletteHex = '';
     let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
     let selectedIndex: number | null = null;
@@ -1310,6 +1311,10 @@
         selectedPalette && selectedPaletteIndex !== null
             ? (selectedPalette.cells[selectedPaletteIndex] ?? null)
             : null;
+    $: hoveredPaletteCell =
+        selectedPalette && hoveredPaletteIndex !== null
+            ? (selectedPalette.cells[hoveredPaletteIndex] ?? null)
+            : null;
 
     onMount(() => {
         singleclick.on(name, onMapClick);
@@ -1764,6 +1769,8 @@
                                                 aria-label={`palette cell ${cell.hex}`}
                                                 title={`sun ${((1 - cell.skyMix) * 100).toFixed(0)}% / sky ${(cell.skyMix * 100).toFixed(0)}% · haze ${(cell.haze * 100).toFixed(0)}% · ${cell.hex} · click to copy`}
                                                 on:click={() => copyPaletteColor(cell.hex, index)}
+                                                on:mouseenter={() => (hoveredPaletteIndex = index)}
+                                                on:mouseleave={() => (hoveredPaletteIndex = null)}
                                             ></button>
                                         {/each}
                                     </div>
@@ -1771,6 +1778,17 @@
                                         <span>pure sun</span><span>sky</span>
                                         <span>haze ↓</span>
                                     </div>
+
+                                    {#if hoveredPaletteCell}
+                                        <div class="palette-hover-preview" style="background:{hoveredPaletteCell.css}">
+                                            <span class="preview-label">
+                                                {hoveredPaletteCell.hex} · sun
+                                                {((1 - hoveredPaletteCell.skyMix) * 100).toFixed(0)}%
+                                                · sky {(hoveredPaletteCell.skyMix * 100).toFixed(0)}%
+                                                · haze {(hoveredPaletteCell.haze * 100).toFixed(0)}%
+                                            </span>
+                                        </div>
+                                    {/if}
 
                                     {#if selectedPaletteCell}
                                         <div class="palette-detail">
@@ -2595,6 +2613,29 @@
         height: 52px;
         background: rgba(0, 0, 0, 0.22);
         border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .palette-hover-preview {
+        display: flex;
+        align-items: flex-end;
+        width: 100%;
+        height: 40px;
+        margin-top: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background-clip: padding-box;
+    }
+
+    .preview-label {
+        margin: 3px;
+        padding: 2px 4px;
+        background: rgba(0, 0, 0, 0.58);
+        color: #ffffff;
+        font-size: 9px;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: calc(100% - 6px);
     }
 
     .copy-ok {
