@@ -27,6 +27,7 @@ import { humidityColor, temperatureColor } from '../src/render/colors';
 import { detectCloudBands } from '../src/lib/cloudBands';
 import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
+import { cloudGenusLabel } from '../src/lib/cloudGenus';
 import {
     cloudTableAtOrigin,
     iceHabitsAt,
@@ -371,6 +372,13 @@ console.log('Fire-cloud 0 km table');
     );
     const rows = cloudTableAtOrigin(fireSection);
     check('0 km cloud table has rows', rows.length > 0, `${rows.length}`);
+    check(
+        'cloud genus labels use Chinese names and abbreviations',
+        cloudGenusLabel('Sc') === '层积云（Sc）' &&
+            cloudGenusLabel('DD') === '钻石尘（DD）' &&
+            cloudGenusLabel('Ns') === '雨层云（Ns）' &&
+            cloudGenusLabel('??') === '未知（??）',
+    );
     if (rows.length > 0) {
         check('cloud type is classified', rows[0].genus.length > 0, rows[0].genus);
         check(

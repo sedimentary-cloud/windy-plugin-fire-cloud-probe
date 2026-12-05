@@ -3,6 +3,7 @@
     import HabitIcon from './HabitIcon.svelte';
     import { rgbToHex } from '../lib/color';
     import type { CloudTableRow } from '../lib/cloudTable';
+    import { cloudGenusLabel } from '../lib/cloudGenus';
     import { buildFirePalette } from '../lib/firePalette';
     import {
         rayVertexKm,
@@ -140,8 +141,7 @@
                                 {selectedCloudLayer === row.index ? '已选' : '追踪'}
                             </button>
                             <div class="card-type">
-                                <b>{row.genus}</b>
-                                <span>{row.confidence.toFixed(0)}% 置信度</span>
+                                <b>{cloudGenusLabel(row.genus)}</b>
                             </div>
                             <div class="card-cloud">
                                 <b>{row.maxCloud.toFixed(0)}%</b>
@@ -468,13 +468,6 @@
             display: block;
             font-size: 22px;
             line-height: 1;
-        }
-
-        span {
-            display: block;
-            font-size: 11px;
-            opacity: 0.45;
-            margin-top: 3px;
         }
     }
 
