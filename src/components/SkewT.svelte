@@ -342,13 +342,17 @@
 
     // Temporary on-chart diagnostic for the pressure-level cloud field.
     $: cloudDebug = (() => {
-        const values = cloudProfile
-            .map(sample => sample.cloud)
-            .filter(value => Number.isFinite(value));
+        const valid = cloudProfile.filter(
+            sample => Number.isFinite(sample.p) && Number.isFinite(sample.cloud),
+        );
+        const values = valid.map(sample => sample.cloud);
+        const pressures = valid.map(sample => sample.p);
         return {
             samples: values.length,
             strips: cloudFieldStrips.length,
             max: values.length > 0 ? Math.max(...values) : 0,
+            pMin: pressures.length > 0 ? Math.min(...pressures) : NaN,
+            pMax: pressures.length > 0 ? Math.max(...pressures) : NaN,
         };
     })();
 
@@ -525,7 +529,8 @@
 
     <text x={M.left} y={20} class="axis-title">Skew-T · T-ln(p)</text>
     <text x={PLOT_RIGHT} y={20} text-anchor="end" class="cloud-debug">
-        cloud {cloudDebug.samples}/{cloudDebug.strips} · max {cloudDebug.max.toFixed(0)}%
+        cloud {cloudDebug.samples}/{cloudDebug.strips} · max {cloudDebug.max.toFixed(0)}% ·
+        p {cloudDebug.pMin.toFixed(0)}–{cloudDebug.pMax.toFixed(0)}
     </text>
 
     {#if activeHover}
