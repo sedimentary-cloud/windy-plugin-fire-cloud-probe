@@ -90,9 +90,9 @@
 </div>
 </SectionPanel>
 
-<SectionPanel title="气溶胶与方位角" prominent>
+<div class="parameter-sections">
+<SectionPanel title="气溶胶" prominent>
 <div class="aerosol-row">
-    <span class="group-label">气溶胶</span>
     <div class="aerosol-group">
         <label class="aerosol-part">
             <span class="mini-label">AOD<sub>550</sub></span>
@@ -137,10 +137,12 @@
         </button>
     </div>
 </div>
+</SectionPanel>
 
+<SectionPanel title="方位角" prominent>
 <div class="azimuth">
     <div class="azimuth-label">
-        <b>方位角 {azimuth}°</b>
+        <b>{azimuth}°</b>
         <span>0 = 北 · 90 = 东</span>
     </div>
     <input
@@ -154,6 +156,7 @@
     />
 </div>
 </SectionPanel>
+</div>
 
 {#if error && status !== 'error'}
     <p class="note error">{error}</p>
@@ -296,16 +299,23 @@
         }
     }
 
+    .parameter-sections {
+        display: grid;
+        grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+        gap: 8px;
+        align-items: start;
+        margin-bottom: 8px;
+    }
+
+    .parameter-sections :global(.section) {
+        margin-bottom: 0;
+    }
+
     .aerosol-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 6px;
-        margin: 0 0 8px;
-    }
-
-    .aerosol-row .group-label {
-        margin-right: 2px;
     }
 
     .aerosol-group {
@@ -425,7 +435,7 @@
         display: flex;
         flex-direction: column;
         gap: 5px;
-        margin: 0 0 4px;
+        margin: 0;
 
         .azimuth-label {
             display: flex;
@@ -502,6 +512,10 @@
         }
     }
     @media (max-width: 680px) {
+        .parameter-sections {
+            grid-template-columns: 1fr;
+        }
+
         .time-row {
             grid-template-columns: 1fr;
             gap: 10px;
