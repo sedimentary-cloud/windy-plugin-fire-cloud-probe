@@ -9,6 +9,7 @@
 
     import { onDestroy, onMount, tick } from 'svelte';
 
+    import HabitIcon from './components/HabitIcon.svelte';
     import Hodograph from './components/Hodograph.svelte';
     import SkewT from './components/SkewT.svelte';
     import config from './pluginConfig';
@@ -1604,60 +1605,80 @@
                         : '—'}
                 </span>
             </div>
-            <div class="table-scroll">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ray</th>
-                            <th>#</th>
-                            <th>base–top km</th>
-                            <th>thk m</th>
-                            <th>cloud</th>
-                            <th>type</th>
-                            <th>unstable</th>
-                            <th>glow</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {#each cloudTable as row}
-                            {@const glow = fireCloud?.glows.find(g => g.rowIndex === row.index)}
-                            <tr class:selected={selectedCloudLayer === row.index}>
-                                <td>
-                                    <button
-                                        type="button"
-                                        class="layer-pick"
-                                        class:on={selectedCloudLayer === row.index}
-                                        aria-pressed={selectedCloudLayer === row.index}
-                                        on:click={() => {
-                                            manualFireBaseZ = null;
-                                            selectedCloudLayer = row.index;
-                                            drawCanvas();
-                                        }}
-                                    >
-                                        {selectedCloudLayer === row.index ? 'selected' : 'trace'}
-                                    </button>
-                                </td>
-                                <td>{row.index + 1}</td>
-                                <td>{(row.baseZ / 1000).toFixed(1)}–{(row.topZ / 1000).toFixed(1)}</td>
-                                <td>{row.thickness.toFixed(0)}</td>
-                                <td>{row.maxCloud.toFixed(0)}%</td>
-                                <td>{row.genus} <span class="dim">{row.confidence.toFixed(0)}%</span></td>
-                                <td>
+            <div class="cloud-cards">
+                {#each cloudTable as row}
+                    {@const glow = fireCloud?.glows.find(g => g.rowIndex === row.index)}
+                    <article class="cloud-card" class:selected={selectedCloudLayer === row.index}>
+                        <div class="cloud-card-top">
+                            <button
+                                type="button"
+                                class="layer-pick"
+                                class:on={selectedCloudLayer === row.index}
+                                aria-pressed={selectedCloudLayer === row.index}
+                                on:click={() => {
+                                    manualFireBaseZ = null;
+                                    selectedCloudLayer = row.index;
+                                    drawCanvas();
+                                }}
+                            >
+                                {selectedCloudLayer === row.index ? 'selected' : 'trace'}
+                            </button>
+                            <div class="card-type">
+                                <b>{row.genus}</b>
+                                <span>{row.confidence.toFixed(0)}% confidence</span>
+                            </div>
+                            <span
+                                class="glow-swatch"
+                                style="background:{glow?.css ?? '#222'}"
+                                title={glow?.primary.blocked ? 'ray blocked by terrain' : 'cloud-base light'}
+                            ></span>
+                        </div>
+
+                        <div class="card-cloud">
+                            <b>{row.maxCloud.toFixed(0)}%</b>
+                            <span>cloud cover</span>
+                        </div>
+
+                        <div class="card-range">
+                            <b>{(row.baseZ / 1000).toFixed(2)}–{(row.topZ / 1000).toFixed(2)} km AGL</b>
+                            <span>base–top</span>
+                        </div>
+
+                        <div class="card-metrics">
+                            <span>thickness <b>{row.thickness.toFixed(0)} m</b></span>
+                            <span>
+                                unstable
+                                <b>
                                     {row.unstableFraction === null
                                         ? '–'
                                         : `${(row.unstableFraction * 100).toFixed(0)}%`}
-                                </td>
-                                <td>
-                                    <span
-                                        class="glow-swatch"
-                                        style="background:{glow?.css ?? '#222'}"
-                                        title={glow?.primary.blocked ? 'ray blocked by terrain' : 'cloud-base light'}
-                                    ></span>
-                                </td>
-                            </tr>
-                        {/each}
-                    </tbody>
-                </table>
+                                </b>
+                            </span>
+                        </div>
+
+                        {#if row.habits.length > 0}
+                            <div class="habit-stack">
+                                <div class="habit-stack-title">major ice habit · bottom → top</div>
+                                {#each row.habits as habit}
+                                    <div
+                                        class="habit-seg"
+                                        title={`${habit.broad} · ${habit.lowZ.toFixed(0)}–${habit.highZ.toFixed(0)} m AGL · ${(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}% of layer`}
+                                    >
+                                        <HabitIcon broad={habit.broad} />
+                                        <div>
+                                            <b>{habit.broad}</b>
+                                            <span>
+                                                {(habit.lowZ / 1000).toFixed(2)}–
+                                                {(habit.highZ / 1000).toFixed(2)} km
+                                                · {(habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0)}%
+                                            </span>
+                                        </div>
+                                    </div>
+                                {/each}
+                            </div>
+                        {/if}
+                    </article>
+                {/each}
             </div>
 
             {#if glowSeries.length > 0}
@@ -2377,34 +2398,125 @@
         }
     }
 
-    .table-scroll {
-        overflow-x: auto;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 5px;
+    .cloud-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 8px;
+    }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 16.40625px;
-            white-space: nowrap;
+    .cloud-card {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.035);
+        padding: 8px;
+        min-width: 0;
+
+        &.selected {
+            border-color: rgba(255, 207, 135, 0.65);
+            background: rgba(255, 207, 135, 0.06);
+        }
+    }
+
+    .cloud-card-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 7px;
+    }
+
+    .card-type {
+        flex: 1 1 auto;
+        min-width: 0;
+
+        b {
+            display: block;
+            font-size: 19px;
+            line-height: 1.1;
         }
 
-        th,
-        td {
-            padding: 3px 7px;
-            text-align: left;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        span {
+            display: block;
+            font-size: 10px;
+            opacity: 0.45;
+            margin-top: 2px;
+        }
+    }
+
+    .card-cloud {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+
+        b {
+            font-size: 24px;
+            line-height: 1;
+            color: #ffcf87;
         }
 
-        th {
-            font-size: 13.28125px;
+        span {
+            font-size: 9px;
             text-transform: uppercase;
-            letter-spacing: 0.03em;
-            opacity: 0.5;
+            letter-spacing: 0.04em;
+            opacity: 0.45;
+        }
+    }
+
+    .card-range {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin-top: 5px;
+        font-size: 12px;
+
+        span {
+            font-size: 9px;
+            opacity: 0.45;
+        }
+    }
+
+    .card-metrics {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px 14px;
+        margin-top: 5px;
+        font-size: 10.5px;
+        opacity: 0.85;
+
+        b {
             font-weight: 500;
         }
+    }
 
-        .dim {
+    .habit-stack {
+        margin-top: 7px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .habit-stack-title {
+        font-size: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.4;
+        margin-bottom: 4px;
+    }
+
+    .habit-seg {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 2px 0;
+
+        b {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        span {
+            display: block;
+            font-size: 8.5px;
             opacity: 0.45;
         }
     }
@@ -2418,6 +2530,7 @@
         padding: 1px 6px;
         cursor: pointer;
         opacity: 0.55;
+        white-space: nowrap;
 
         &.on {
             opacity: 1;
@@ -2425,10 +2538,6 @@
             background: rgba(255, 207, 135, 0.15);
             color: #ffcf87;
         }
-    }
-
-    .table-scroll tr.selected {
-        background: rgba(255, 207, 135, 0.06);
     }
 
     .glow-series {

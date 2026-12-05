@@ -78,9 +78,12 @@ HTTP fallback：<http://localhost:9992/plugin.js>。
 
 ## 火烧云 / 云底光谱
 
-- 在截面和 Skew-T 之间插入固定的 **0 km 云层表**：
-  云底/云顶、厚度、最大云量、云属（沿用 Cloud Probe 决策树）、云内不稳定占比；
-  标题和表格字号已整体放大 25%；
+- 在截面和 Skew-T 之间插入固定的 **0 km 云层卡片**：
+  按重要性展示云属/置信度、最大云量、云底–云顶、厚度、云内不稳定占比、glow 和冰晶大类型；
+- 冰晶类型沿用 Cloud Probe 的五套 habit 方案（`habit.ts`），
+  假设云内至少冰面饱和（`si=0`），按多数方案取 plate/column/prism/equant/liquid 大类型；
+  每层云按大类型从底到顶分层，保留所有薄层；
+- 每种冰晶类型配一个小 SVG：液滴、六角板、六棱柱、棱柱、等轴晶等；
 - `fire rays` 高亮按钮控制是否绘制光路，默认开启；
 - fire rays 开启时，点击截面图会把抛物线族云底切换到点击处的**高度**（x 固定为 0），
   即时重算光路、光谱和调色盘；点击表格里的层会恢复该层云底；
@@ -201,7 +204,7 @@ z = h + tan(elevation) · x + x² / (2 · R_eff)
 ## 测试
 
 ```bash
-npm test        # 152 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
+npm test        # 157 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
 npm run verify
 ```
 

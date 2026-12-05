@@ -23,7 +23,7 @@ import { buildBarb } from '../src/lib/barbs';
 import { detectCloudBands } from '../src/lib/cloudBands';
 import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
-import { cloudTableAtOrigin } from '../src/lib/cloudTable';
+import { cloudTableAtOrigin, majorIceHabit } from '../src/lib/cloudTable';
 import {
     SOLAR_SPECTRUM,
     WAVELENGTHS,
@@ -314,7 +314,15 @@ console.log('Fire-cloud 0 km table');
     if (rows.length > 0) {
         check('cloud type is classified', rows[0].genus.length > 0, rows[0].genus);
         check('cloud uncertain fraction is valid', rows[0].unstableFraction !== null);
+        check('cloud layer has ice habit segments', rows[0].habits.length > 0, `${rows[0].habits.length}`);
+        check(
+            'ice habit segments are not uncertain under assumed saturation',
+            rows[0].habits.every(habit => habit.broad !== 'uncertain'),
+        );
     }
+    check('liquid major habit above freezing', majorIceHabit(10) === 'liquid');
+    check('column major habit in deep cold', majorIceHabit(-45) === 'column');
+    check('major habit is never uncertain at ice saturation', majorIceHabit(-60) !== 'uncertain');
     const clearPoint: CrossPoint = {
         ...firePoint,
         levels: firePoint.levels.map(level => ({ ...level, cloud: 0 })),
