@@ -109,7 +109,7 @@
                         habit => habit.broad !== 'uncertain',
                     )}
                     <article class="cloud-card" class:selected={selectedCloudLayer === row.index}>
-                        <div class="cloud-card-top">
+                        <div class="card-summary">
                             <button
                                 type="button"
                                 class="layer-pick"
@@ -126,33 +126,32 @@
                                 <b>{row.maxCloud.toFixed(0)}%</b>
                                 <span>云量</span>
                             </div>
+                            <div class="card-facts">
+                                <div class="card-fact">
+                                    <span>云底–云顶</span>
+                                    <b>
+                                        {(row.baseZ / 1000).toFixed(2)}–
+                                        {(row.topZ / 1000).toFixed(2)} km AGL
+                                    </b>
+                                </div>
+                                <div class="card-fact">
+                                    <span>厚度</span>
+                                    <b>{row.thickness.toFixed(0)} m</b>
+                                </div>
+                                <div class="card-fact">
+                                    <span>不稳定</span>
+                                    <b>
+                                        {row.unstableFraction === null
+                                            ? '–'
+                                            : `${(row.unstableFraction * 100).toFixed(0)}%`}
+                                    </b>
+                                </div>
+                            </div>
                             <span
                                 class="glow-swatch"
                                 style="background:{glow?.css ?? '#222'}"
                                 title={glow?.primary.blocked ? '光路被地形遮挡' : '云底光'}
                             ></span>
-                        </div>
-
-                        <div class="card-facts">
-                            <div class="card-fact">
-                                <span>云底–云顶</span>
-                                <b>
-                                    {(row.baseZ / 1000).toFixed(2)}–
-                                    {(row.topZ / 1000).toFixed(2)} km AGL
-                                </b>
-                            </div>
-                            <div class="card-fact">
-                                <span>厚度</span>
-                                <b>{row.thickness.toFixed(0)} m</b>
-                            </div>
-                            <div class="card-fact">
-                                <span>不稳定</span>
-                                <b>
-                                    {row.unstableFraction === null
-                                        ? '–'
-                                        : `${(row.unstableFraction * 100).toFixed(0)}%`}
-                                </b>
-                            </div>
                         </div>
 
                         {#if selectedCloudLayer === row.index && visibleHabits.length > 0}
@@ -464,17 +463,16 @@
     }
 
     .cloud-cards {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        align-items: start;
-        gap: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
     }
 
     .cloud-card {
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 6px;
         background: rgba(255, 255, 255, 0.035);
-        padding: 8px;
+        padding: 7px 9px;
         min-width: 0;
 
         &.selected {
@@ -483,12 +481,12 @@
         }
     }
 
-    .cloud-card-top {
+    .card-summary {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        grid-template-columns: auto minmax(150px, 1.2fr) 76px minmax(300px, 2fr) 24px;
         align-items: center;
-        gap: 8px;
-        margin-bottom: 5px;
+        gap: 10px;
+        min-width: 0;
     }
 
     .card-type {
@@ -496,8 +494,8 @@
 
         b {
             display: block;
-            font-size: 22px;
-            line-height: 1;
+            font-size: 21px;
+            line-height: 1.1;
         }
     }
 
@@ -505,10 +503,10 @@
         display: flex;
         align-items: baseline;
         gap: 4px;
-        justify-self: end;
+        justify-self: center;
 
         b {
-            font-size: 26px;
+            font-size: 25px;
             line-height: 1;
             color: #ffcf87;
         }
@@ -523,16 +521,19 @@
 
     .card-facts {
         display: grid;
-        grid-template-columns: 1.5fr 1fr 0.8fr;
-        gap: 8px;
-        margin-top: 4px;
-        padding: 5px 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        min-width: 0;
     }
 
     .card-fact {
         min-width: 0;
+        padding: 0 10px;
+        text-align: center;
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+
+        &:first-child {
+            border-left: 0;
+        }
 
         span {
             display: block;
@@ -540,7 +541,8 @@
             letter-spacing: 0.04em;
             text-transform: uppercase;
             opacity: 0.42;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
+            text-align: center;
         }
 
         b {
@@ -549,6 +551,40 @@
             font-weight: 500;
             white-space: normal;
             line-height: 1.2;
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 720px) {
+        .card-summary {
+            grid-template-columns: auto minmax(0, 1fr) auto auto;
+            grid-template-areas:
+                'pick type cloud swatch'
+                'facts facts facts facts';
+            gap: 4px 8px;
+        }
+
+        .layer-pick {
+            grid-area: pick;
+        }
+
+        .card-type {
+            grid-area: type;
+        }
+
+        .card-cloud {
+            grid-area: cloud;
+        }
+
+        .glow-swatch {
+            grid-area: swatch;
+            justify-self: end;
+        }
+
+        .card-facts {
+            grid-area: facts;
+            padding-top: 5px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
         }
     }
 
@@ -620,13 +656,14 @@
     .habit-range {
         color: rgba(255, 255, 255, 0.45);
         font-size: 12.6px;
+        text-align: center;
         white-space: nowrap;
     }
 
     .habit-percent {
         color: rgba(255, 255, 255, 0.6);
         font-size: 12.6px;
-        text-align: right;
+        text-align: center;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
