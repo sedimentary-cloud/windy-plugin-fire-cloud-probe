@@ -22,10 +22,11 @@ import type { CloudTableRow } from './cloudTable';
 import { solarElevation } from './sun';
 import {
     cloudClearTransition,
+    cloudOverlapAt,
     cloudPhaseTransmission,
-    DEFAULT_CLOUD_OVERLAP,
+    DEFAULT_CLOUD_OVERLAP_POINTS,
     DEFAULT_CLOUD_PHASE_POINTS,
-    type CloudOverlapOptions,
+    type CloudOverlapPoint,
     type CloudPhasePoint,
 } from './cloudOverlap';
 
@@ -226,7 +227,7 @@ const traceRay = (
     baseZ: number,
     elevation: number,
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
-    overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
+    overlap: readonly CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS,
     phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
 ): FireRay => {
     const points: Array<{ x: number; z: number }> = [];
@@ -285,17 +286,17 @@ const traceRay = (
                 // Opaque-cloud geometric occlusion: fit an ER/Markov
                 // clear->cloud transition and convert its survival
                 // probability into an effective optical-depth increment.
+                const temperature = fieldValueAt(section, 't', x, z);
                 const transition = cloudClearTransition(
                     prev.cloud / 100,
                     cloud / 100,
                     dx,
                     dzM,
-                    overlap,
+                    cloudOverlapAt(overlap, temperature),
                 );
                 // Two-state clear/cloud transfer. Cloudy paths are attenuated
                 // by the temperature-dependent phase extinction; clear paths
                 // are not. The opaque limit is transmission=0.
-                const temperature = fieldValueAt(section, 't', x, z);
                 const transmission = cloudPhaseTransmission(phase, temperature, dsKm);
                 const nextClear =
                     pClear * (1 - transition.a) + pCloudTransmitted * transition.b;
@@ -345,7 +346,7 @@ export const computeGlowSeries = (
     baseZ: number,
     times: number[],
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
-    overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
+    overlap: readonly CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS,
     phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
     exposureGain = 3.5,
 ): FireRay[] => {
@@ -384,7 +385,7 @@ export const computeFireCloud = (
     rows: CloudTableRow[],
     currentElevation: number,
     aerosol: AerosolOptions = DEFAULT_AEROSOL,
-    overlap: CloudOverlapOptions = DEFAULT_CLOUD_OVERLAP,
+    overlap: readonly CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS,
     phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
 ): FireCloudResult => {
     const origin = section.points.find(p => p.distanceKm <= 1);

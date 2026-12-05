@@ -61,12 +61,13 @@ import {
     CLOUD_LIQUID_EXTINCTION_PER_KM,
     CLOUD_OVERLAP_LIMITS,
     CLOUD_PHASE_LIMITS,
-    DEFAULT_CLOUD_OVERLAP,
+    DEFAULT_CLOUD_OVERLAP_POINTS,
     DEFAULT_CLOUD_PHASE_POINTS,
     cloudClearTransition,
     cloudExtinctionPerKm,
+    cloudOverlapAt,
     cloudPhaseTransmission,
-    resolveCloudOverlapOptions,
+    resolveCloudOverlapPoints,
     resolveCloudPhasePoints,
 } from '../src/lib/cloudOverlap';
 import { buildGlowSeriesForLayer, pickSunEvent } from '../src/lib/fireGlow';
@@ -491,27 +492,41 @@ console.log('Fire-cloud 0 km table');
         'm',
     );
     check('cloud extinction applies at 5 degrees local elevation', cloudExtinctionApplies(5));
-    const overlapDefaults = resolveCloudOverlapOptions(NaN, NaN);
+    const overlapDefaults = resolveCloudOverlapPoints(DEFAULT_CLOUD_OVERLAP_POINTS);
     check(
-        'cloud overlap defaults are finite',
-        overlapDefaults.lhKm === DEFAULT_CLOUD_OVERLAP.lhKm &&
-            overlapDefaults.lvKm === DEFAULT_CLOUD_OVERLAP.lvKm,
+        'cloud overlap defaults are flat 20/2',
+        overlapDefaults.length === DEFAULT_CLOUD_OVERLAP_POINTS.length &&
+            overlapDefaults.every(
+                point => point.lhKm === 20 && point.lvKm === 2,
+            ),
         JSON.stringify(overlapDefaults),
     );
-    const overlapClamped = resolveCloudOverlapOptions(0, 0);
+    const overlapEdited = resolveCloudOverlapPoints([
+        { tempC: 0, lhKm: 30, lvKm: 3 },
+        { tempC: -40, lhKm: 10, lvKm: 1 },
+        { tempC: -40, lhKm: 12, lvKm: 1.5 },
+        { tempC: CLOUD_PHASE_LIMITS.tempC.min - 50, lhKm: 0, lvKm: 0 },
+    ]);
     check(
-        'cloud overlap lengths are clamped',
-        overlapClamped.lhKm === CLOUD_OVERLAP_LIMITS.lh.min &&
-            overlapClamped.lvKm === CLOUD_OVERLAP_LIMITS.lv.min,
-        JSON.stringify(overlapClamped),
+        'overlap points are sorted, clamped and de-duplicated',
+        overlapEdited.length === 3 &&
+            overlapEdited[0].tempC === CLOUD_PHASE_LIMITS.tempC.min &&
+            overlapEdited[0].lhKm === CLOUD_OVERLAP_LIMITS.lh.min &&
+            overlapEdited[0].lvKm === CLOUD_OVERLAP_LIMITS.lv.min &&
+            overlapEdited[1].tempC === -40 &&
+            overlapEdited[1].lhKm === 12 &&
+            overlapEdited[1].lvKm === 1.5 &&
+            overlapEdited[2].tempC === 0,
+        JSON.stringify(overlapEdited),
     );
-    const overlapMax = resolveCloudOverlapOptions(1e6, 1e6);
-    check(
-        'cloud overlap lengths are clamped at the upper bound',
-        overlapMax.lhKm === CLOUD_OVERLAP_LIMITS.lh.max &&
-            overlapMax.lvKm === CLOUD_OVERLAP_LIMITS.lv.max,
-        JSON.stringify(overlapMax),
-    );
+    const overlapProfile = resolveCloudOverlapPoints([
+        { tempC: -40, lhKm: 10, lvKm: 1 },
+        { tempC: 0, lhKm: 30, lvKm: 3 },
+    ]);
+    near('overlap Lh interpolates in temperature', cloudOverlapAt(overlapProfile, -20).lhKm, 20, 1e-12);
+    near('overlap Lv interpolates in temperature', cloudOverlapAt(overlapProfile, -20).lvKm, 2, 1e-12);
+    near('overlap Lh clamps below the first point', cloudOverlapAt(overlapProfile, -60).lhKm, 10, 1e-12);
+    near('overlap Lv clamps above the last point', cloudOverlapAt(overlapProfile, 20).lvKm, 3, 1e-12);
 
     const maxOverlap = cloudClearTransition(0.3, 0.6, 0, 0, {
         lhKm: 20,
@@ -611,10 +626,17 @@ console.log('Fire-cloud 0 km table');
         JSON.stringify(editedPhase),
     );
 
-    const largeOverlap = computeFireCloud(fireSection, rows, 0, DEFAULT_AEROSOL, {
-        lhKm: 200,
-        lvKm: 20,
-    });
+    const largeOverlapPoints = resolveCloudOverlapPoints([
+        { tempC: -100, lhKm: 200, lvKm: 20 },
+        { tempC: 20, lhKm: 200, lvKm: 20 },
+    ]);
+    const largeOverlap = computeFireCloud(
+        fireSection,
+        rows,
+        0,
+        DEFAULT_AEROSOL,
+        largeOverlapPoints,
+    );
     check(
         'overlap and phase options change the ray optical depth',
         largeOverlap.glows[0].primary.tauCloud !== fire.glows[0].primary.tauCloud,

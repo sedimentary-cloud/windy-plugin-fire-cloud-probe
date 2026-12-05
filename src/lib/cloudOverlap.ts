@@ -86,6 +86,95 @@ export const cloudClearTransition = (
     return { alpha, p11, a, b };
 };
 
+export interface CloudOverlapPoint {
+    /** Temperature, °C. */
+    tempC: number;
+    /** Horizontal decorrelation length at this temperature, km. */
+    lhKm: number;
+    /** Vertical decorrelation length at this temperature, km. */
+    lvKm: number;
+}
+
+/**
+ * Defaults are flat: the current 20 / 2 km behaviour is preserved until the
+ * user edits the table. Interpolation is piecewise-linear in temperature.
+ */
+export const DEFAULT_CLOUD_OVERLAP_POINTS: readonly CloudOverlapPoint[] = [
+    { tempC: -80, lhKm: 20, lvKm: 2 },
+    { tempC: -38, lhKm: 20, lvKm: 2 },
+    { tempC: 0, lhKm: 20, lvKm: 2 },
+    { tempC: 10, lhKm: 20, lvKm: 2 },
+];
+
+const cloneOverlapPoints = (
+    points: readonly CloudOverlapPoint[],
+): CloudOverlapPoint[] => points.map(point => ({ ...point }));
+
+/** Clamp, sort and de-duplicate user-editable overlap points. */
+export const resolveCloudOverlapPoints = (
+    points: readonly CloudOverlapPoint[] | null | undefined,
+): CloudOverlapPoint[] => {
+    const source =
+        points && points.length > 0 ? points : DEFAULT_CLOUD_OVERLAP_POINTS;
+    const byTemp = new Map<number, CloudOverlapPoint>();
+    for (const point of source) {
+        if (
+            !Number.isFinite(point.tempC) ||
+            !Number.isFinite(point.lhKm) ||
+            !Number.isFinite(point.lvKm)
+        ) {
+            continue;
+        }
+        const tempC = Math.min(
+            CLOUD_PHASE_LIMITS.tempC.max,
+            Math.max(CLOUD_PHASE_LIMITS.tempC.min, point.tempC),
+        );
+        const lhKm = Math.min(
+            CLOUD_OVERLAP_LIMITS.lh.max,
+            Math.max(CLOUD_OVERLAP_LIMITS.lh.min, point.lhKm),
+        );
+        const lvKm = Math.min(
+            CLOUD_OVERLAP_LIMITS.lv.max,
+            Math.max(CLOUD_OVERLAP_LIMITS.lv.min, point.lvKm),
+        );
+        byTemp.set(tempC, { tempC, lhKm, lvKm });
+    }
+    if (byTemp.size === 0) return cloneOverlapPoints(DEFAULT_CLOUD_OVERLAP_POINTS);
+    return [...byTemp.values()].sort((a, b) => a.tempC - b.tempC);
+};
+
+/**
+ * Piecewise-linear Lh/Lv at a local temperature. `points` must be resolved
+ * (use `resolveCloudOverlapPoints`) to keep the ray loop cheap.
+ */
+export const cloudOverlapAt = (
+    points: readonly CloudOverlapPoint[],
+    tC: number | null,
+): CloudOverlapOptions => {
+    if (points.length === 0) return DEFAULT_CLOUD_OVERLAP;
+    const tempC =
+        tC === null || !Number.isFinite(tC) ? CLOUD_MISSING_TEMP_C : tC;
+    if (tempC <= points[0].tempC) {
+        return { lhKm: points[0].lhKm, lvKm: points[0].lvKm };
+    }
+    const last = points[points.length - 1];
+    if (tempC >= last.tempC) return { lhKm: last.lhKm, lvKm: last.lvKm };
+    for (let i = 0; i < points.length - 1; i++) {
+        const lo = points[i];
+        const hi = points[i + 1];
+        if (tempC <= hi.tempC) {
+            const span = hi.tempC - lo.tempC;
+            if (span <= 0) return { lhKm: hi.lhKm, lvKm: hi.lvKm };
+            const f = (tempC - lo.tempC) / span;
+            return {
+                lhKm: lo.lhKm + f * (hi.lhKm - lo.lhKm),
+                lvKm: lo.lvKm + f * (hi.lvKm - lo.lvKm),
+            };
+        }
+    }
+    return { lhKm: last.lhKm, lvKm: last.lvKm };
+};
+
 export interface CloudPhasePoint {
     /** Temperature, °C. */
     tempC: number;

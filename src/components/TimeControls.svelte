@@ -7,10 +7,6 @@
         formatSunJumpTime,
     } from '../lib/format';
     import type { SunEvent, SunEvents } from '../lib/sun';
-    import {
-        CLOUD_OVERLAP_LIMITS,
-        DEFAULT_CLOUD_OVERLAP,
-    } from '../lib/cloudOverlap';
 
     export let timeInput = '';
     export let timeMinInput = '';
@@ -19,8 +15,6 @@
     export let sunEvents: SunEvents | null = null;
     export let aerosolAod = 0.1;
     export let aerosolScaleKm = 2;
-    export let cloudLhKm = DEFAULT_CLOUD_OVERLAP.lhKm;
-    export let cloudLvKm = DEFAULT_CLOUD_OVERLAP.lvKm;
     export let azimuth = 90;
     export let error = '';
     export let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
@@ -29,7 +23,6 @@
         timechange: string;
         sunpick: SunEvent | null;
         aerosolchange: { aod: number; scaleKm: number };
-        overlapchange: { lh: number; lv: number };
         azimuthchange: number;
     }>();
 </script>
@@ -107,41 +100,6 @@
             aria-label="aerosol scale height in km"
         />
         km
-    </label>
-</div>
-<div class="overlap-row">
-    <span class="overlap-label">cloud overlap</span>
-    <label class="overlap-slider">
-        <span>L<sub>h</sub></span>
-        <input
-            type="range"
-            min={CLOUD_OVERLAP_LIMITS.lh.min}
-            max={CLOUD_OVERLAP_LIMITS.lh.max}
-            step={CLOUD_OVERLAP_LIMITS.lh.step}
-            value={cloudLhKm}
-            on:input={event => {
-                cloudLhKm = event.currentTarget.valueAsNumber;
-                dispatch('overlapchange', { lh: cloudLhKm, lv: cloudLvKm });
-            }}
-            aria-label="horizontal cloud overlap decorrelation length"
-        />
-        <b>{cloudLhKm.toFixed(0)} km</b>
-    </label>
-    <label class="overlap-slider">
-        <span>L<sub>v</sub></span>
-        <input
-            type="range"
-            min={CLOUD_OVERLAP_LIMITS.lv.min}
-            max={CLOUD_OVERLAP_LIMITS.lv.max}
-            step={CLOUD_OVERLAP_LIMITS.lv.step}
-            value={cloudLvKm}
-            on:input={event => {
-                cloudLvKm = event.currentTarget.valueAsNumber;
-                dispatch('overlapchange', { lh: cloudLhKm, lv: cloudLvKm });
-            }}
-            aria-label="vertical cloud overlap decorrelation length"
-        />
-        <b>{cloudLvKm.toFixed(1)} km</b>
     </label>
 </div>
 {#if error && status !== 'error'}
@@ -266,45 +224,6 @@
 
         sub {
             font-size: 11.2px;
-        }
-    }
-
-    .overlap-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 14px;
-        margin: -2px 0 8px;
-        font-size: 13px;
-        opacity: 0.8;
-
-        .overlap-label {
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            opacity: 0.5;
-        }
-
-        .overlap-slider {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            min-width: 0;
-
-            span {
-                opacity: 0.65;
-                white-space: nowrap;
-            }
-
-            input {
-                width: 96px;
-                accent-color: #ffcf87;
-            }
-
-            b {
-                min-width: 46px;
-                font-weight: 500;
-                white-space: nowrap;
-            }
         }
     }
 

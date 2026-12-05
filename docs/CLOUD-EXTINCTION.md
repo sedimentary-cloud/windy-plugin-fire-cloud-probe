@@ -93,11 +93,26 @@ Lv：垂直相关长度（默认 2 km）
 
 - 低太阳、近水平的光路由 `Lh` 主导；
 - 垂直方向主要由 `Lv` 主导；
-- 前端新增两个滑杆：
-  - `Lh`：1–200 km，步长 1
-  - `Lv`：0.5–20 km，步长 0.5
+`Lh/Lv` 现在是 **温度 T 的函数**，由一组可编辑的 `(T, Lh, Lv)` 控制点
+分段线性插值。默认曲线是平的，保持当前 `20 / 2 km`：
 
-当前是固定常数，不根据风切变/湿度/稳定度诊断；后续会替换为诊断值。
+| T (°C) | Lh (km) | Lv (km) |
+|---:|---:|---:|
+| −80 | 20 | 2 |
+| −38 | 20 | 2 |
+| 0 | 20 | 2 |
+| +10 | 20 | 2 |
+
+- 控制点可排序、去重、clamp；
+- T 范围：−100 … +20°C；
+- Lh 范围：1 … 200 km；
+- Lv 范围：0.5 … 20 km；
+- 温度缺测按 −19°C 插值。
+
+前端 **cloud overlap L(T)** 表格放在 **phase κ(T)** 下面，默认收起；
+每行编辑 T/Lh/Lv，支持 `+ point`、`×`、`reset`。
+
+当前仍不根据风切变/湿度/稳定度诊断；后续会把表格替换为诊断曲线。
 
 ## 4. 采样与 5° 过滤
 
@@ -210,7 +225,8 @@ t_i = exp(−κ(T_i) · Δs_km)
 ## 9. 代码与测试
 
 - `src/lib/cloudOverlap.ts`
-  - `resolveCloudOverlapOptions`
+  - `resolveCloudOverlapPoints`
+  - `cloudOverlapAt`
   - `cloudClearTransition`（`a` 和 `b`）
   - `resolveCloudPhasePoints`
   - `cloudExtinctionPerKm`
@@ -218,8 +234,9 @@ t_i = exp(−κ(T_i) · Δs_km)
 - `src/lib/fireCloud.ts`
   - `traceRay()`：1 km 云积分 + 10 km 折线采样 + clear/cloud 两态传输
   - `computeGlowSeries()` / `computeFireCloud()`：传入 overlap + phase 选项
-- `src/components/TimeControls.svelte`：`Lh/Lv` 滑杆
+- `src/components/TimeControls.svelte`：时间/气溶胶/方位角
 - `src/components/CloudPhaseTable.svelte`：可编辑 `κ(T)` 控制点
+- `src/components/CloudOverlapTable.svelte`：可编辑 `Lh/Lv(T)` 控制点
 - `scripts/validate-cross.ts`
   - α→1 / α→0 极限
   - `Lh/Lv` 各向异性
