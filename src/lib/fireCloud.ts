@@ -61,7 +61,9 @@ export interface FireCloudResult {
     glows: CloudGlow[];
 }
 
-const CLOUD_GAIN = 1.0; // optical depth per km at 100 % cloud
+export const WARM_CLOUD_GAIN = 1.0; // optical depth per km at 100 % cloud
+export const CIRRUS_TEMPERATURE_THRESHOLD_C = -38;
+export const CIRRUS_CLOUD_GAIN = 0.25; // colder cirrus: lower extinction gain
 const EARTH_RADIUS_M = 6_371_000;
 // Slight increase of the Earth radius accounts for atmospheric refraction.
 const EFFECTIVE_RADIUS_FACTOR = 1.15;
@@ -211,6 +213,12 @@ export const rgbCss = (rgb: RGB): string => `rgb(${rgb.r},${rgb.g},${rgb.b})`;
 export const cloudExtinctionApplies = (localElevationDeg: number): boolean =>
     localElevationDeg <= CLOUD_EXTINCTION_MAX_ELEVATION_DEG;
 
+/** Extinction gain by cloud temperature; cirrus below -38 °C is weaker. */
+export const cloudExtinctionGainAtTemperature = (tC: number | null): number =>
+    tC !== null && Number.isFinite(tC) && tC < CIRRUS_TEMPERATURE_THRESHOLD_C
+        ? CIRRUS_CLOUD_GAIN
+        : WARM_CLOUD_GAIN;
+
 /** Local viewing angle from the 0 km ground point, accounting for ASL. */
 export const localViewingAngleDeg = (
     heightM: number,
@@ -291,7 +299,9 @@ const traceRay = (
             const localElevationDeg = localViewingAngleDeg(z, groundZ, x);
             const cloud = fieldValueAt(section, 'cloud', x, z);
             if (cloud !== null && cloudExtinctionApplies(localElevationDeg)) {
-                tauCloud += (cloud / 100) * dsKm * CLOUD_GAIN;
+                const temperature = fieldValueAt(section, 't', x, z);
+                const gain = cloudExtinctionGainAtTemperature(temperature);
+                tauCloud += (cloud / 100) * dsKm * gain;
             }
         }
         prev = { x, z };

@@ -34,6 +34,7 @@ import {
     WAVELENGTHS,
     computeFireCloud,
     cloudExtinctionApplies,
+    cloudExtinctionGainAtTemperature,
     computeGlowSeries,
     localViewingAngleDeg,
     horizonDistanceKm,
@@ -442,6 +443,15 @@ console.log('Fire-cloud 0 km table');
         'm',
     );
     check('cloud extinction applies at 5 degrees local elevation', cloudExtinctionApplies(5));
+    check(
+        'warm cloud uses the full extinction gain',
+        cloudExtinctionGainAtTemperature(-20) > cloudExtinctionGainAtTemperature(-40),
+        `${cloudExtinctionGainAtTemperature(-20)} vs ${cloudExtinctionGainAtTemperature(-40)}`,
+    );
+    check(
+        'cirrus below -38 C uses reduced gain',
+        cloudExtinctionGainAtTemperature(-38.1) < cloudExtinctionGainAtTemperature(-38),
+    );
     near(
         'local viewing angle uses 0 km ASL ground height',
         localViewingAngleDeg(3000, 2000, 100),

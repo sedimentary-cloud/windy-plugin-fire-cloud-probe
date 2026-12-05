@@ -213,7 +213,7 @@ z = h + tan(elevation) · x + x² / (2 · R_eff)
 ## 测试
 
 ```bash
-npm test        # 164 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
+npm test        # 166 项：大圆/方位角/21 点/位势高度/几何高度/zero hold/地形 mask/云区间/sunrise-sunset/RH 色标/hover 数值/截面网格
 npm run verify
 ```
 

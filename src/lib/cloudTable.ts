@@ -1,26 +1,40 @@
 import { detectCloudBands } from './cloudBands';
 import { stabilityMarginKPerKm } from './stability';
-import { CLOUD_TREE } from './cloudTree';
 import { habitSet, type HabitBroad } from './habit';
+import { classifyGenus } from '@sedimentary-cloud/cloud-genus';
 import type { CrossSection, CrossPoint, Level } from './crossSection';
 
-interface TreeNode {
-    leaf?: boolean;
-    feature?: string;
-    threshold?: number;
-    left?: TreeNode;
-    right?: TreeNode;
-    class?: string;
-    proba?: readonly number[];
-    n?: number;
-}
+const tempAtZ = (levels: Level[], z: number): number => {
+    const valid = levels
+        .filter(l => Number.isFinite(l.t) && Number.isFinite(l.z))
+        .sort((a, b) => a.z - b.z);
+    if (valid.length === 0) return NaN;
+    if (z <= valid[0].z) return valid[0].t;
+    const last = valid[valid.length - 1];
+    if (z >= last.z) return last.t;
+    for (let i = 0; i < valid.length - 1; i++) {
+        const a = valid[i];
+        const b = valid[i + 1];
+        if (z >= a.z && z <= b.z) {
+            const span = b.z - a.z;
+            return span > 0 ? a.t + (b.t - a.t) * ((z - a.z) / span) : a.t;
+        }
+    }
+    return last.t;
+};
 
-interface GenusFeatures {
-    CB: number;
-    THK: number;
-    CBT: number;
-    CTT: number;
-}
+const unstableFraction = (levels: Level[], lowZ: number, highZ: number): number | null => {
+    let total = 0;
+    let unstable = 0;
+    for (let z = lowZ; z < highZ; z += 100) {
+        const margin = stabilityMarginKPerKm(levels, z);
+        if (margin === null) continue;
+        total++;
+        if (margin < 0) unstable++;
+    }
+    return total > 0 ? unstable / total : null;
+};
+
 
 export interface IceHabitSegment {
     broad: HabitBroad;
@@ -63,11 +77,6 @@ const HABIT_ORDER: HabitBroad[] = ['plate', 'column', 'prism', 'equant', 'liquid
 /** Cloud Probe's potential mixed-phase range: below freezing but above -38 °C. */
 export const isMixedPhaseTemperature = (tC: number): boolean => tC < 0 && tC > -38;
 
-/**
- * Major habit under the explicit assumption that cloud interiors are at
- * least ice-saturated. This avoids the cloud-probe "uncertain / sublimating"
- * branch for dry grid cells.
- */
 export const iceHabitsAt = (tC: number): HabitBroad[] =>
     habitSet(tC, 0).groups
         .filter(group => group.broad !== 'uncertain')
@@ -141,50 +150,6 @@ const iceHabitSegments = (
         start = i;
     }
     return segments;
-};
-
-const classifyGenus = (features: GenusFeatures): { genus: string; confidence: number } => {
-    let node = CLOUD_TREE.tree as unknown as TreeNode;
-    while (!node.leaf) {
-        const feature = node.feature as keyof GenusFeatures;
-        const threshold = node.threshold ?? 0;
-        node = (features[feature] <= threshold ? node.left : node.right) as TreeNode;
-    }
-    const genus = node.class ?? '?';
-    const confidence =
-        (node.proba?.[(CLOUD_TREE.classes as readonly string[]).indexOf(genus)] ?? 0) * 100;
-    return { genus, confidence };
-};
-
-const tempAtZ = (levels: Level[], z: number): number => {
-    const valid = levels
-        .filter(l => Number.isFinite(l.t) && Number.isFinite(l.z))
-        .sort((a, b) => a.z - b.z);
-    if (valid.length === 0) return NaN;
-    if (z <= valid[0].z) return valid[0].t;
-    const last = valid[valid.length - 1];
-    if (z >= last.z) return last.t;
-    for (let i = 0; i < valid.length - 1; i++) {
-        const a = valid[i];
-        const b = valid[i + 1];
-        if (z >= a.z && z <= b.z) {
-            const span = b.z - a.z;
-            return span > 0 ? a.t + (b.t - a.t) * ((z - a.z) / span) : a.t;
-        }
-    }
-    return last.t;
-};
-
-const unstableFraction = (levels: Level[], lowZ: number, highZ: number): number | null => {
-    let total = 0;
-    let unstable = 0;
-    for (let z = lowZ; z < highZ; z += 100) {
-        const margin = stabilityMarginKPerKm(levels, z);
-        if (margin === null) continue;
-        total++;
-        if (margin < 0) unstable++;
-    }
-    return total > 0 ? unstable / total : null;
 };
 
 /** Fixed 0 km cloud-layer summary for the fire-cloud feature. */
