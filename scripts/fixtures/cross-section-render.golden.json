@@ -6,7 +6,7 @@
       "width": 900,
       "height": 500,
       "callCount": 2218,
-      "sha256": "bf197420fee2b23820ad55b3fad196cb8826e7763212b278825f75ef0f0507c5"
+      "sha256": "076fe2efd8c2fe89da74d6e73cfe02c158ee6d2e491340d60c3e8bccf8af894b"
     },
     {
       "name": "temperature-no-overlays",
@@ -20,7 +20,7 @@
       "width": 820,
       "height": 460,
       "callCount": 1917,
-      "sha256": "91a944af144a6a25022321b970aeb560fc414c120543f2a06d7b28713281c070"
+      "sha256": "10441518b7311b20983d709528226cb61bea3719082abc05749ca7bd4c722008"
     }
   ]
 }

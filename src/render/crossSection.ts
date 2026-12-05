@@ -9,7 +9,7 @@
 
 import { buildBarb } from '../lib/barbs';
 import type { CrossSection, CrossVariable } from '../lib/crossSection';
-import type { FireCloudResult, FireRay } from '../lib/fireCloud';
+import type { FireCloudResult, FireRay, RGB } from '../lib/fireCloud';
 import { stabilityOverlayColor } from '../lib/stability';
 import { cloudColor, humidityColor, temperatureColor } from './colors';
 import { VIEW_ANGLES_DEG, viewHeightM } from '../lib/viewGeometry';
@@ -24,6 +24,16 @@ export interface PlotMargin {
 export const PLOT_MARGIN: PlotMargin = { left: 52, right: 64, top: 24, bottom: 34 };
 
 export type BarbProjection = 'projected' | 'direction';
+
+/**
+ * Fire-ray opacity from displayed sRGB brightness. Black is fully transparent;
+ * orange/red rays keep a visible stroke. The last (selected) ray is emphasised.
+ */
+export const rayDisplayAlpha = (rgb: RGB, latest = false): number => {
+    const luminance = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+    const clamped = Math.max(0, Math.min(1, luminance));
+    return clamped * (latest ? 1 : 0.8);
+};
 
 export interface CrossSectionRenderState {
     section: CrossSection;
@@ -339,9 +349,9 @@ export const drawCrossSection = (
             for (let i = 0; i < rays.length; i++) {
                 const ray = rays[i];
                 const latest = i === rays.length - 1;
-                ctx.globalAlpha = latest ? 0.95 : 0.45;
+                ctx.globalAlpha = rayDisplayAlpha(ray.rgb, latest);
                 ctx.strokeStyle = ray.css;
-                ctx.lineWidth = latest ? 1.6 : 1;
+                ctx.lineWidth = (latest ? 1.6 : 1) * 1.2;
                 ctx.beginPath();
                 ray.points.forEach((point, j) => {
                     const x = xOf(point.x);

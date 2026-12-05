@@ -112,6 +112,7 @@ import {
     makeSoundingPayload,
 } from './test/windyFixture';
 import { buildRenderGolden, buildRenderSnapshot } from './test/renderFixture';
+import { rayDisplayAlpha } from '../src/render/crossSection';
 
 let passed = 0;
 let failed = 0;
@@ -1630,6 +1631,17 @@ console.log('Stored cloud bands');
         `${rows.length}/${rows[0]?.baseZ}/${rows[0]?.topZ}`,
     );
 }
+console.log('Fire ray rendering');
+{
+    check('black ray is fully transparent', rayDisplayAlpha({ r: 0, g: 0, b: 0 }) === 0);
+    const orange = rayDisplayAlpha({ r: 255, g: 100, b: 0 });
+    check('orange ray remains visible', orange > 0.3, `${orange.toFixed(3)}`);
+    check(
+        'selected ray is more opaque than background rays',
+        rayDisplayAlpha({ r: 255, g: 100, b: 0 }, true) > orange,
+    );
+}
+
 console.log('Canvas renderer');
 {
     const { readFileSync, writeFileSync } = require('node:fs');
