@@ -7,6 +7,7 @@
         formatSunJumpTime,
     } from '../lib/format';
     import type { SunEvent, SunEvents } from '../lib/sun';
+    import SectionPanel from './SectionPanel.svelte';
 
     export let timeInput = '';
     export let timeMinInput = '';
@@ -28,6 +29,7 @@
     }>();
 </script>
 
+<SectionPanel title="时间与太阳">
 <div class="time-row">
     <div class="group time-group">
         <span class="group-label">时间</span>
@@ -86,7 +88,9 @@
         {/if}
     </div>
 </div>
+</SectionPanel>
 
+<SectionPanel title="气溶胶与方位角">
 <div class="aerosol-row">
     <span class="group-label">气溶胶</span>
     <div class="aerosol-group">
@@ -134,10 +138,6 @@
     </div>
 </div>
 
-{#if error && status !== 'error'}
-    <p class="note error">{error}</p>
-{/if}
-
 <div class="azimuth">
     <div class="azimuth-label">
         <b>方位角 {azimuth}°</b>
@@ -153,6 +153,11 @@
         aria-label="方位角"
     />
 </div>
+</SectionPanel>
+
+{#if error && status !== 'error'}
+    <p class="note error">{error}</p>
+{/if}
 
 <style lang="less">
     .time-row {

@@ -1,6 +1,7 @@
 <script lang="ts">
     import Hodograph from './Hodograph.svelte';
     import SkewT from './SkewT.svelte';
+    import SectionPanel from './SectionPanel.svelte';
     import { fmt, formatLat, formatLon } from '../lib/format';
     import { profileFromCrossPoint } from '../lib/profileFromPoint';
     import {
@@ -104,6 +105,7 @@
 </script>
 
     {#if selectedProfile && selectedProfile.levels.length > 1}
+        <SectionPanel title="探空与指标" variant="content">
         <div class="skewt-panel">
             <p class="note small valid-line">
                 <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
@@ -287,13 +289,12 @@
                 </div>
             </div>
         </div>
+        </SectionPanel>
     {/if}
 
 <style lang="less">
     .skewt-panel {
-        margin-top: 14px;
-        padding-top: 10px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        min-width: 0;
     }
 
     .profile-grid {

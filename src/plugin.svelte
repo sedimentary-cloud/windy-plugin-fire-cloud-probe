@@ -14,6 +14,7 @@
     import CloudOverlapTable from './components/CloudOverlapTable.svelte';
     import CrossSectionCanvas from './components/CrossSectionCanvas.svelte';
     import SectionControls from './components/SectionControls.svelte';
+    import SectionPanel from './components/SectionPanel.svelte';
     import TimeControls from './components/TimeControls.svelte';
     import SoundingPanel from './components/SoundingPanel.svelte';
     import config from './pluginConfig';
@@ -501,23 +502,25 @@
         <div class="plugin__title__subtitle">{author}</div>
     </div>
 
-    <SectionControls
-        {model}
-        {variable}
-        {barbProjection}
-        {showClouds}
-        {showBarbs}
-        {showFireRays}
-        on:modelchange={event => {
-            model = event.detail;
-            updateLine();
-        }}
-        on:variablechange={event => (variable = event.detail)}
-        on:barbprojectionchange={event => (barbProjection = event.detail)}
-        on:toggleclouds={event => (showClouds = event.detail)}
-        on:togglebarbs={event => (showBarbs = event.detail)}
-        on:togglefirerays={event => (showFireRays = event.detail)}
-    />
+    <SectionPanel title="数据与显示">
+        <SectionControls
+            {model}
+            {variable}
+            {barbProjection}
+            {showClouds}
+            {showBarbs}
+            {showFireRays}
+            on:modelchange={event => {
+                model = event.detail;
+                updateLine();
+            }}
+            on:variablechange={event => (variable = event.detail)}
+            on:barbprojectionchange={event => (barbProjection = event.detail)}
+            on:toggleclouds={event => (showClouds = event.detail)}
+            on:togglebarbs={event => (showBarbs = event.detail)}
+            on:togglefirerays={event => (showFireRays = event.detail)}
+        />
+    </SectionPanel>
 
     <TimeControls
         {timeInput}
@@ -553,15 +556,18 @@
         }}
     />
 
-    <CloudPhaseTable
-        points={cloudPhase}
-        on:phasechange={event => (cloudPhasePoints = event.detail)}
-    />
-
-    <CloudOverlapTable
-        points={cloudOverlap}
-        on:overlapchange={event => (cloudOverlapPoints = event.detail)}
-    />
+    <SectionPanel title="云光学参数">
+        <div class="optics-stack">
+            <CloudPhaseTable
+                points={cloudPhase}
+                on:phasechange={event => (cloudPhasePoints = event.detail)}
+            />
+            <CloudOverlapTable
+                points={cloudOverlap}
+                on:overlapchange={event => (cloudOverlapPoints = event.detail)}
+            />
+        </div>
+    </SectionPanel>
 
     <p class="note small valid-line">
         {#if status === 'loading'}
@@ -660,6 +666,12 @@
             font-size: 10.5px;
             opacity: 0.5;
         }
+    }
+
+    .optics-stack :global(.overlap-editor) {
+        margin-top: 0;
+        padding-top: 7px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .note {

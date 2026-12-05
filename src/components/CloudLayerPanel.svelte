@@ -1,6 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher, onDestroy } from 'svelte';
     import HabitIcon from './HabitIcon.svelte';
+    import SectionPanel from './SectionPanel.svelte';
     import { rgbToHex } from '../lib/color';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
@@ -43,13 +44,25 @@
     }
     $: selectedGlowRay =
         selectedGlowIndex !== null ? (glowSeries[selectedGlowIndex] ?? null) : null;
-    $: selectedPalette = selectedGlowRay
-        ? buildFirePalette(
-              // Directly use the cloud-base spectrum of the clicked GLOW block.
-              selectedGlowRay.spectrum,
-              selectedGlowRay.elevation,
-              aerosol,
-          )
+    $: selectedCloudRow =
+        selectedCloudLayer !== null
+            ? (cloudTable.find(row => row.index === selectedCloudLayer) ?? null)
+            : null;
+    // GLOW selection wins; otherwise use the selected layer's primary ray.
+    // This fallback also covers a cloud-free manual ray (rowIndex -1).
+    $: detailRay =
+        selectedGlowRay ??
+        fireCloud?.glows.find(glow => glow.rowIndex === selectedCloudLayer)?.primary ??
+        fireCloud?.glows[0]?.primary ??
+        null;
+    $: detailLabel =
+        cloudTable.length === 0
+            ? '手动光路'
+            : selectedCloudRow
+              ? cloudGenusLabel(selectedCloudRow.genus)
+              : '';
+    $: selectedPalette = detailRay
+        ? buildFirePalette(detailRay.spectrum, detailRay.elevation, aerosol)
         : null;
     $: if (!selectedPalette) selectedPaletteIndex = null;
     $: selectedPaletteCell =
@@ -97,11 +110,13 @@
     });
 </script>
 
-    {#if cloudTable.length > 0}
+    {#if cloudTable.length > 0 || detailRay}
         <div class="fire-table">
-            <div class="fire-table-head">
-                <b>火烧云云底光</b>
-            </div>
+            {#if cloudTable.length > 0}
+                <div class="fire-table-head">
+                    <b>火烧云云底光</b>
+                </div>
+            {/if}
             <div class="cloud-cards">
                 {#each cloudTable as row}
                     {@const glow = fireCloud?.glows.find(g => g.rowIndex === row.index)}
@@ -195,8 +210,10 @@
                 {/each}
             </div>
 
-            {#if glowSeries.length > 0}
+            {#if glowSeries.length > 0 || (detailRay && selectedPalette)}
+                <SectionPanel title="光路详情" subtitle={detailLabel} variant="content">
                 <div class="glow-series">
+                    {#if glowSeries.length > 0}
                     <div class="glow-series-head">
                         <span>GLOW 时间序列 · {selectedGlowEvent ? sunEventLabel(selectedGlowEvent.type) : '—'}</span>
                         <span>
@@ -230,22 +247,23 @@
                             </span>
                         {/each}
                     </div>
+                    {/if}
 
-                    {#if selectedGlowRay && selectedPalette}
-                        {@const selectedHex = rgbToHex(selectedGlowRay.rgb)}
+                    {#if detailRay && selectedPalette}
+                        {@const selectedHex = rgbToHex(detailRay.rgb)}
                         <div class="glow-detail">
                             <div class="glow-detail-head">
                                 <span
                                     class="detail-swatch"
-                                    style="background:{selectedGlowRay.css}"
+                                    style="background:{detailRay.css}"
                                 ></span>
-                                <b>{formatFullTime(selectedGlowRay.time)}</b>
+                                <b>{detailRay.time !== null ? formatFullTime(detailRay.time) : '手动光路'}</b>
                                 <span class="hex">#{selectedHex}</span>
-                                <span>0 km 太阳高度角 {selectedGlowRay.elevation.toFixed(1)}°</span>
-                                <span>顶点 {rayVertexKm(selectedGlowRay.elevation).toFixed(0)} km</span>
-                                <span>τc {selectedGlowRay.tauCloud.toFixed(2)}</span>
-                                <span>τa {selectedGlowRay.tauAerosol.toFixed(2)}</span>
-                                {#if selectedGlowRay.blocked}
+                                <span>0 km 太阳高度角 {detailRay.elevation.toFixed(1)}°</span>
+                                <span>顶点 {rayVertexKm(detailRay.elevation).toFixed(0)} km</span>
+                                <span>τc {detailRay.tauCloud.toFixed(2)}</span>
+                                <span>τa {detailRay.tauAerosol.toFixed(2)}</span>
+                                {#if detailRay.blocked}
                                     <span class="blocked">被遮挡</span>
                                 {/if}
                             </div>
@@ -274,7 +292,7 @@
                                             </linearGradient>
                                         </defs>
                                         <path
-                                            d={spectrumAreaPath(selectedGlowRay.spectrum)}
+                                            d={spectrumAreaPath(detailRay.spectrum)}
                                             fill="url(#cloud-spectrum-rainbow)"
                                             opacity="0.28"
                                         />
@@ -299,7 +317,7 @@
                                             />
                                         {/each}
                                         <polyline
-                                            points={spectrumPolyline(selectedGlowRay.spectrum)}
+                                            points={spectrumPolyline(detailRay.spectrum)}
                                             fill="none"
                                             stroke="#ffcf87"
                                             stroke-width="1.3"
@@ -434,6 +452,7 @@
                         </div>
                     {/if}
                 </div>
+                </SectionPanel>
             {/if}
         </div>
     {/if}
