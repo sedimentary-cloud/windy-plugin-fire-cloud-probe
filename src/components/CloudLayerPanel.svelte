@@ -119,11 +119,6 @@
 
     {#if cloudTable.length > 0 || detailRay}
         <div class="fire-table">
-            {#if cloudTable.length > 0}
-                <div class="fire-table-head">
-                    <b>火烧云云底光</b>
-                </div>
-            {/if}
             <div class="cloud-cards">
                 {#each cloudTable as row}
                     {@const glow = fireCloud?.glows.find(g => g.rowIndex === row.index)}
@@ -479,23 +474,6 @@
         margin-top: 12px;
         padding-top: 8px;
         border-top: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .fire-table-head {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 6px;
-        align-items: baseline;
-        margin-bottom: 5px;
-        font-size: 13.125px;
-        opacity: 0.75;
-
-        b {
-            font-size: 14px;
-            font-weight: 600;
-            opacity: 1;
-        }
     }
 
     .cloud-cards {
