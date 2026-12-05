@@ -28,7 +28,7 @@ import { detectCloudBands } from '../src/lib/cloudBands';
 import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
 import { cloudGenusLabel } from '../src/lib/cloudGenus';
-import { habitLabel } from '../src/lib/habitLabel';
+import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
     cloudTableAtOrigin,
     iceHabitsAt,
@@ -387,6 +387,13 @@ console.log('Fire-cloud 0 km table');
             habitLabel('equant') === '锥晶/球状/紧凑多晶' &&
             habitLabel('liquid') === '液态',
     );
+    check(
+        'habit sub-labels are translated',
+        habitSubLabel('single bullet') === '单子弹晶' &&
+            habitSubLabel('bullet rosette') === '子弹晶簇' &&
+            habitSubLabel('hollow column') === '空心柱' &&
+            habitSubLabel('??') === '??',
+    );
     if (rows.length > 0) {
         check('cloud type is classified', rows[0].genus.length > 0, rows[0].genus);
         check(
@@ -433,6 +440,11 @@ console.log('Fire-cloud 0 km table');
     check(
         'mixed-phase habit flag is present in a cold layer',
         coldRows.some(row => row.habitTypes.some(habit => habit.mixedPhase)),
+    );
+    check(
+        'cold cloud layers carry habit sub-details',
+        coldRows.some(row => row.habitTypes.some(habit => habit.subs.length > 0)),
+        JSON.stringify(coldRows.map(row => row.habitTypes.map(habit => habit.subs))),
     );
     check(
         'multiple habit detections are retained',

@@ -4,7 +4,7 @@
     import { rgbToHex } from '../lib/color';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
-    import { habitLabel } from '../lib/habitLabel';
+    import { habitLabel, habitSubLabel } from '../lib/habitLabel';
     import { buildFirePalette } from '../lib/firePalette';
     import {
         rayVertexKm,
@@ -181,6 +181,13 @@
                                             <div class="habit-copy">
                                                 <b>
                                                     {habitLabel(habit.broad)}
+                                                    {#if habit.subs.length > 0}
+                                                        <span class="habit-detail">
+                                                            （{habit.subs
+                                                                .map(habitSubLabel)
+                                                                .join('、')}）
+                                                        </span>
+                                                    {/if}
                                                     {#if habit.mixedPhase}
                                                         <span class="mixed">（混合相）</span>
                                                     {/if}
@@ -561,6 +568,13 @@
             white-space: normal;
             overflow-wrap: anywhere;
             line-height: 1.2;
+        }
+
+        .habit-detail {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 11px;
+            font-weight: 400;
+            white-space: normal;
         }
 
         .mixed {

@@ -26,6 +26,8 @@ const unstableFraction = (levels: Level[], lowZ: number, highZ: number): number 
 export interface IceHabitSegment {
     broad: HabitBroad;
     detected: HabitBroad[];
+    /** Scheme-level sub-types keyed by broad class. */
+    subs: Partial<Record<HabitBroad, string[]>>;
     /** Types detected somewhere in the 0..-38 °C mixed-phase range. */
     mixedDetected: HabitBroad[];
     mixedPhase: boolean;
@@ -36,6 +38,8 @@ export interface IceHabitSegment {
 
 export interface HabitTypePresence {
     broad: HabitBroad;
+    /** Scheme-level sub-types aggregated over this layer. */
+    subs: string[];
     lowZ: number;
     highZ: number;
     /** Summed thickness in which this type was detected. */
@@ -91,16 +95,23 @@ const iceHabitSegments = (
         z: number;
         habit: HabitBroad;
         detected: HabitBroad[];
+        subs: Partial<Record<HabitBroad, string[]>>;
         mixed: boolean;
     }> = [];
     for (let i = 0; i <= count; i++) {
         const z = lowZ + (thickness * i) / count;
         const t = tempAtZ(levels, z + elevation);
         const detected = iceHabitsAt(t);
+        const subs: Partial<Record<HabitBroad, string[]>> = {};
+        for (const group of habitSet(t, 0).groups) {
+            const details = group.subs.filter(sub => sub !== group.broad);
+            if (details.length > 0) subs[group.broad] = details;
+        }
         samples.push({
             z,
             habit: detected[0] ?? 'uncertain',
             detected,
+            subs,
             mixed: isMixedPhaseTemperature(t),
         });
     }
@@ -124,9 +135,20 @@ const iceHabitSegments = (
                     .flatMap(sample => sample.detected),
             ),
         );
+        const subs: Partial<Record<HabitBroad, string[]>> = {};
+        for (const sample of segSamples) {
+            for (const broad of sample.detected) {
+                const details = sample.subs[broad];
+                if (!details) continue;
+                const current = new Set(subs[broad] ?? []);
+                for (const sub of details) current.add(sub);
+                subs[broad] = Array.from(current);
+            }
+        }
         segments.push({
             broad: samples[start].habit,
             detected,
+            subs,
             mixedDetected,
             mixedPhase: mixedDetected.length > 0,
             lowZ: low,
@@ -174,6 +196,7 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
                 highZ: number;
                 thickness: number;
                 mixedPhase: boolean;
+                subs: string[];
             }
         >();
         for (const segment of habits) {
@@ -185,12 +208,16 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
                     entry.highZ = Math.max(entry.highZ, segment.highZ);
                     entry.thickness += segment.thickness;
                     entry.mixedPhase = entry.mixedPhase || mixed;
+                    for (const sub of segment.subs[broad] ?? []) {
+                        if (!entry.subs.includes(sub)) entry.subs.push(sub);
+                    }
                 } else {
                     presence.set(broad, {
                         lowZ: segment.lowZ,
                         highZ: segment.highZ,
                         thickness: segment.thickness,
                         mixedPhase: mixed,
+                        subs: [...(segment.subs[broad] ?? [])],
                     });
                 }
             }
