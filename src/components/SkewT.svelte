@@ -284,8 +284,8 @@
             : '';
     $: lclY = lclP && Number.isFinite(lclP) ? py(lclP) : null;
 
-    // Cloud-band shading sits behind all background lines. Opacity is capped
-    // at 30 % so it stays a background cue rather than a foreground layer.
+    // Cloud-band shading is temporarily drawn on top of the plot so its
+    // visibility can be verified; opacity stays capped at 30 %.
     $: cloudLayerRects = cloudBands
         .map(band => {
             const lowZ = Math.max(0, Math.min(band.lowZ, band.highZ));
@@ -351,19 +351,6 @@
 
     <!-- Everything that belongs to the plot stays inside the plot rectangle. -->
     <g clip-path={`url(#${CLIP_ID})`}>
-        <g class="cloud-layers" pointer-events="none" aria-hidden="true">
-            {#each cloudLayerRects as band}
-                <rect
-                    x={M.left}
-                    y={band.y}
-                    width={plotW}
-                    height={band.height}
-                    fill="#cbd5e1"
-                    fill-opacity={band.opacity}
-                />
-            {/each}
-        </g>
-
         <g>
             {#each bg.mixing as d}<path {d} class="mixing" />{/each}
             {#each bg.dry as d}<path {d} class="dry" />{/each}
@@ -446,6 +433,19 @@
             <line x1={M.left} x2={PLOT_RIGHT} y1={lclY} y2={lclY} class="lcl" />
             <text x={M.left + 4} y={lclY - 4} class="lcl-label">LCL</text>
         {/if}
+
+        <g class="cloud-layers" pointer-events="none" aria-hidden="true">
+            {#each cloudLayerRects as band}
+                <rect
+                    x={M.left}
+                    y={band.y}
+                    width={plotW}
+                    height={band.height}
+                    fill="#cbd5e1"
+                    fill-opacity={band.opacity}
+                />
+            {/each}
+        </g>
     </g>
 
     <g class="axis">
