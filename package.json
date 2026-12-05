@@ -1,6 +1,6 @@
 {
     "name": "windy-plugin-fire-cloud-probe",
-    "version": "0.2.4",
+    "version": "0.2.5",
     "description": "Fire-cloud probe: atmospheric cross-section, cloud layers, light paths and sunset spectra.",
     "main": "dist/plugin.min.js",
     "type": "module",
