@@ -212,25 +212,6 @@ export const heightAtPressure = (levels: ProfileLevel[], pHpa: number): number =
     return top.z;
 };
 
-/** Pressure (hPa) at an AGL height, linearly interpolated between profile levels. */
-export const pressureAtHeight = (levels: ProfileLevel[], z: number): number => {
-    if (levels.length === 0) return NaN;
-    const sorted = [...levels].sort((a, b) => a.z - b.z);
-    if (z <= sorted[0].z) return sorted[0].p;
-    const top = sorted[sorted.length - 1];
-    if (z >= top.z) return top.p;
-    for (let i = 0; i < sorted.length - 1; i++) {
-        const a = sorted[i];
-        const b = sorted[i + 1];
-        if (z >= a.z && z <= b.z) {
-            const span = b.z - a.z;
-            const f = span > 0 ? (z - a.z) / span : 0;
-            return a.p + (b.p - a.p) * f;
-        }
-    }
-    return top.p;
-};
-
 /** Height-weighted mean wind between two heights. */
 export const meanWind = (levels: ProfileLevel[], z0: number, z1: number): Wind => {
     const samples = 24;

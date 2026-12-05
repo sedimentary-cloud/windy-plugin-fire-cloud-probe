@@ -4,6 +4,7 @@
     import SectionPanel from './SectionPanel.svelte';
     import { fmt, formatLat, formatLon } from '../lib/format';
     import { profileFromCrossPoint } from '../lib/profileFromPoint';
+    import { stabilityMarginKPerKm } from '../lib/stability';
     import {
         buildCustomParcel,
         bunkersMotion,
@@ -61,13 +62,18 @@
         section && selectedIndex !== null
             ? profileFromCrossPoint(section.points[selectedIndex])
             : null;
-    $: selectedCloudBands =
+    $: selectedCloudProfile =
         section && selectedIndex !== null
-            ? (section.points[selectedIndex].cloudBands ?? []).map(band => ({
-                  lowZ: Math.max(0, band.lowZ - section.points[selectedIndex].elevation),
-                  highZ: Math.max(0, band.highZ - section.points[selectedIndex].elevation),
-                  peakCloud: band.peakCloud,
-              }))
+            ? section.points[selectedIndex].levels
+                  .filter(level => Number.isFinite(level.p) && Number.isFinite(level.cloud))
+                  .map(level => ({
+                      p: level.p,
+                      cloud: level.cloud,
+                      stability: stabilityMarginKPerKm(
+                          section.points[selectedIndex].levels,
+                          level.z,
+                      ),
+                  }))
             : [];
     $: selectedParcels =
         selectedProfile && selectedProfile.levels.length >= 3
@@ -133,7 +139,7 @@
                             parcels={selectedParcels}
                             visible={parcelVisibility}
                             customParcel={customParcel}
-                            cloudBands={selectedCloudBands}
+                            cloudProfile={selectedCloudProfile}
                             onpick={pick => (customPick = pick)}
                         />
                     </div>

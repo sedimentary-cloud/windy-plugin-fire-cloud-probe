@@ -91,7 +91,6 @@ import {
     bunkersMotion,
     computeParcels,
     moistLapseRateKPerM,
-    pressureAtHeight,
     satVapourPressureHpa,
 } from '../src/lib/thermo';
 import { fitHodographView } from '../src/lib/hodograph';
@@ -304,13 +303,6 @@ console.log('Skew-T profile');
     check('profile has five levels', profile.levels.length === 5, `${profile.levels.length}`);
     near('profile uses AGL heights', profile.levels[0].z, 0, 1e-9, 'm');
     near('profile surface pressure', profile.surfacePressure, 900, 1e-9, 'hPa');
-    near(
-        'height-to-pressure interpolation for cloud shading',
-        pressureAtHeight(profile.levels, 300),
-        875,
-        1e-9,
-        'hPa',
-    );
     check('profile wind components exist', Number.isFinite(profile.levels[0].u) && Number.isFinite(profile.levels[0].v));
     const parcels = computeParcels(profile.levels);
     check('three parcels computed', parcels.length === 3, `${parcels.length}`);

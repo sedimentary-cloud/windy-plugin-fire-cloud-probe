@@ -12,11 +12,9 @@
     } from '../lib/skewt';
     import { buildBarb } from '../lib/barbs';
     import { nearestLevelByPressure } from '../lib/interaction';
-    import {
-        heightAtPressure,
-        pressureAtHeight,
-        standardHeight,
-    } from '../lib/thermo';
+    import { heightAtPressure, standardHeight } from '../lib/thermo';
+    import { cloudColor } from '../render/colors';
+    import { stabilityOverlayColor } from '../lib/stability';
 
     import type { Profile } from '../lib/profile';
     import { onDestroy } from 'svelte';
@@ -33,7 +31,7 @@
     export let parcels: ParcelResult[] = [];
     export let visible: Record<'SB' | 'MU' | 'ML', boolean> = { SB: true, MU: true, ML: true };
     export let customParcel: CustomParcel | null = null;
-    export let cloudBands: Array<{ lowZ: number; highZ: number; peakCloud: number }> = [];
+    export let cloudProfile: Array<{ p: number; cloud: number; stability: number | null }> = [];
     export let onpick: ((pick: { p: number; t: number }) => void) | undefined = undefined;
 
     let svgEl: SVGSVGElement;
@@ -284,27 +282,63 @@
             : '';
     $: lclY = lclP && Number.isFinite(lclP) ? py(lclP) : null;
 
-    // Cloud-band shading is temporarily drawn on top of the plot so its
-    // visibility can be verified; opacity stays capped at 30 %.
-    $: cloudLayerRects = cloudBands
-        .map(band => {
-            const lowZ = Math.max(0, Math.min(band.lowZ, band.highZ));
-            const highZ = Math.max(lowZ, Math.max(band.lowZ, band.highZ));
-            const pLow = pressureAtHeight(profile.levels, lowZ);
-            const pHigh = pressureAtHeight(profile.levels, highZ);
-            if (!Number.isFinite(pLow) || !Number.isFinite(pHigh)) return null;
-            const top = Math.max(M.top, py(Math.min(pLow, pHigh)));
-            const bottom = Math.min(VIEW_H - M.bottom, py(Math.max(pLow, pHigh)));
-            const height = Math.max(0, bottom - top);
-            if (height <= 0.5) return null;
-            const peak = Math.max(0, Math.min(100, band.peakCloud));
+    // Pressure-level cloud field: linearly interpolate the selected point's
+    // cloud amount and stability onto a 10 hPa grid. Colors are the same
+    // presentation functions used by the cross-section raster.
+    const CLOUD_PRESSURE_STEP_HPA = 10;
+    $: cloudFieldStrips = (() => {
+        const samples = cloudProfile
+            .filter(sample => Number.isFinite(sample.p) && Number.isFinite(sample.cloud))
+            .sort((a, b) => a.p - b.p);
+        if (samples.length < 2) return [];
+
+        const sampleAt = (p: number) => {
+            let a = samples[0];
+            let b = samples[samples.length - 1];
+            if (p <= a.p) return a;
+            if (p >= b.p) return b;
+            for (let i = 0; i < samples.length - 1; i++) {
+                if (p >= samples[i].p && p <= samples[i + 1].p) {
+                    a = samples[i];
+                    b = samples[i + 1];
+                    break;
+                }
+            }
+            const span = b.p - a.p;
+            const f = span > 0 ? (p - a.p) / span : 0;
             return {
-                y: top,
-                height,
-                opacity: Math.min(0.3, 0.1 + 0.2 * (peak / 100)),
+                p,
+                cloud: a.cloud + (b.cloud - a.cloud) * f,
+                stability:
+                    a.stability !== null && b.stability !== null
+                        ? a.stability + (b.stability - a.stability) * f
+                        : (a.stability ?? b.stability),
             };
-        })
-        .filter((band): band is { y: number; height: number; opacity: number } => band !== null);
+        };
+
+        const strips: Array<{
+            y: number;
+            height: number;
+            cloud: number;
+            stability: number | null;
+        }> = [];
+        for (let p = P_BOTTOM; p > P_TOP; p -= CLOUD_PRESSURE_STEP_HPA) {
+            const pTop = Math.max(P_TOP, p - CLOUD_PRESSURE_STEP_HPA);
+            const sample = sampleAt((p + pTop) / 2);
+            if (sample.cloud < 1) continue;
+            const yTop = py(p);
+            const yBottom = py(pTop);
+            const height = Math.max(0, yBottom - yTop);
+            if (height <= 0.5) continue;
+            strips.push({
+                y: yTop,
+                height,
+                cloud: sample.cloud,
+                stability: sample.stability,
+            });
+        }
+        return strips;
+    })();
 
     // Dense model levels near the surface would overlap, so keep the lowest
     // level of each cluster and drop the rest.
@@ -356,6 +390,25 @@
             {#each bg.dry as d}<path {d} class="dry" />{/each}
             {#each bg.moist as d}<path {d} class="moist" />{/each}
             {#each bg.isotherms as d}<path {d} class="isotherm" />{/each}
+        </g>
+
+        <g class="cloud-field" opacity="0.3" pointer-events="none" aria-hidden="true">
+            {#each cloudFieldStrips as strip}
+                <rect
+                    x={M.left}
+                    y={strip.y}
+                    width={plotW}
+                    height={strip.height}
+                    fill={cloudColor(strip.cloud)}
+                />
+                <rect
+                    x={M.left}
+                    y={strip.y}
+                    width={plotW}
+                    height={strip.height}
+                    fill={stabilityOverlayColor(strip.stability, strip.cloud)}
+                />
+            {/each}
         </g>
 
         <g class="grid">
@@ -434,18 +487,6 @@
             <text x={M.left + 4} y={lclY - 4} class="lcl-label">LCL</text>
         {/if}
 
-        <g class="cloud-layers" pointer-events="none" aria-hidden="true">
-            {#each cloudLayerRects as band}
-                <rect
-                    x={M.left}
-                    y={band.y}
-                    width={plotW}
-                    height={band.height}
-                    fill="#cbd5e1"
-                    fill-opacity={band.opacity}
-                />
-            {/each}
-        </g>
     </g>
 
     <g class="axis">
@@ -509,7 +550,7 @@
         stroke-linecap: round;
     }
 
-    .cloud-layers rect {
+    .cloud-field rect {
         shape-rendering: crispEdges;
     }
 
