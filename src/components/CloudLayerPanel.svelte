@@ -27,6 +27,7 @@
     export let selectedCloudLayer: number | null = null;
     export let selectedGlowEvent: SunEventChoice | null = null;
     export let aerosol: AerosolOptions;
+    export let showFireRays = true;
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
@@ -117,7 +118,7 @@
     });
 </script>
 
-    {#if cloudTable.length > 0 || detailRay}
+    {#if cloudTable.length > 0 || (showFireRays && detailRay)}
         <div class="fire-table">
             <div class="cloud-cards">
                 {#each cloudTable as row}
@@ -222,7 +223,7 @@
                 {/each}
             </div>
 
-            {#if glowSeries.length > 0 || (detailRay && selectedPalette)}
+            {#if showFireRays && (glowSeries.length > 0 || (detailRay && selectedPalette))}
                 <SectionPanel title="光路详情" subtitle={detailLabel} variant="content" prominent>
                 <div class="glow-series">
                     {#if glowSeries.length > 0}

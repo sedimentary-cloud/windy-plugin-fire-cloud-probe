@@ -661,6 +661,7 @@
         {glowSeries}
         {selectedCloudLayer}
         {selectedGlowEvent}
+        {showFireRays}
         aerosol={aerosolOptions}
         on:selectlayer={onSelectCloudLayer}
     />
