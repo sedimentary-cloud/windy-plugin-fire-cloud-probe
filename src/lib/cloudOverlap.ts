@@ -32,6 +32,8 @@ export interface CloudTransition {
     p11: number;
     /** P(cloud at next | clear at previous). */
     a: number;
+    /** P(clear at next | cloud at previous). */
+    b: number;
 }
 
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
@@ -80,17 +82,32 @@ export const cloudClearTransition = (
     // If the previous point is certainly cloudy, a clear state does not exist;
     // the path is already blocked.
     const a = c0 >= 1 - 1e-9 ? 1 : clamp01((c1 - p11) / (1 - c0));
-    return { alpha, p11, a };
+    const b = c0 <= 1e-9 ? 0 : clamp01((c0 - p11) / c0);
+    return { alpha, p11, a, b };
 };
 
 /**
- * Convert a clear -> cloud transition probability into an effective optical
- * depth increment. The cap keeps a fully opaque segment finite for exp(-tau).
+ * Effective cloud extinction from temperature, per km of cloud path.
+ *
+ * This is deliberately a bulk approximation until LWP/IWP and effective
+ * radius are available. Liquid clouds are much more opaque per unit path than
+ * cold ice clouds; the mixed-phase range is a linear liquid fraction.
  */
-export const CLOUD_TAU_CAP = 50;
+export const CLOUD_LIQUID_EXTINCTION_PER_KM = 15;
+export const CLOUD_ICE_EXTINCTION_PER_KM = 1.5;
+export const CLOUD_WARM_C = 0;
+export const CLOUD_COLD_C = -38;
 
-export const cloudTauIncrement = (a: number): number => {
-    if (!(a > 0)) return 0;
-    if (a >= 1 - 1e-9) return CLOUD_TAU_CAP;
-    return Math.min(CLOUD_TAU_CAP, -Math.log(1 - a));
+export const cloudLiquidFraction = (tC: number | null): number => {
+    if (tC === null || !Number.isFinite(tC)) return 0.5;
+    return clamp01((tC - CLOUD_COLD_C) / (CLOUD_WARM_C - CLOUD_COLD_C));
 };
+
+export const cloudExtinctionPerKm = (tC: number | null): number =>
+    CLOUD_ICE_EXTINCTION_PER_KM +
+    (CLOUD_LIQUID_EXTINCTION_PER_KM - CLOUD_ICE_EXTINCTION_PER_KM) *
+        cloudLiquidFraction(tC);
+
+/** Transmission through a cloud segment of length dsKm. */
+export const cloudPhaseTransmission = (tC: number | null, dsKm: number): number =>
+    Math.exp(-cloudExtinctionPerKm(tC) * Math.max(0, dsKm));

@@ -22,7 +22,7 @@ import type { CloudTableRow } from './cloudTable';
 import { solarElevation } from './sun';
 import {
     cloudClearTransition,
-    cloudTauIncrement,
+    cloudPhaseTransmission,
     DEFAULT_CLOUD_OVERLAP,
     type CloudOverlapOptions,
 } from './cloudOverlap';
@@ -230,7 +230,8 @@ const traceRay = (
     const groundZ = elevationAtDistance(section.points, 0) ?? 0;
     let airmass = 0;
     let aerosolAirmass = 0;
-    let tauCloud = 0;
+    let pClear = 1;
+    let pCloudTransmitted = 0;
     let blocked = false;
     let prev: { x: number; z: number; cloud: number | null } | null = null;
     let exit = false;
@@ -263,6 +264,7 @@ const traceRay = (
             const dxM = dx * 1000;
             const dzM = z - prev.z;
             const dsM = Math.hypot(dxM, dzM);
+            const dsKm = dsM / 1000;
             const density = Math.exp(-Math.max(0, z) / HEIGHT_SCALE);
             // HEIGHT_SCALE is metres: convert the path length too.
             airmass += (density * dsM) / HEIGHT_SCALE;
@@ -287,15 +289,29 @@ const traceRay = (
                     dzM,
                     overlap,
                 );
-                tauCloud = Math.min(
-                    TRACE_TAU_CAP,
-                    tauCloud + cloudTauIncrement(transition.a),
-                );
+                // Two-state clear/cloud transfer. Cloudy paths are attenuated
+                // by the temperature-dependent phase extinction; clear paths
+                // are not. The opaque limit is transmission=0.
+                const temperature = fieldValueAt(section, 't', x, z);
+                const transmission = cloudPhaseTransmission(temperature, dsKm);
+                const nextClear =
+                    pClear * (1 - transition.a) + pCloudTransmitted * transition.b;
+                const nextCloud =
+                    (pClear * transition.a +
+                        pCloudTransmitted * (1 - transition.b)) *
+                    transmission;
+                pClear = nextClear;
+                pCloudTransmitted = nextCloud;
             }
         }
         prev = { x, z, cloud };
     }
 
+    const cloudTransmission = Math.max(0, Math.min(1, pClear + pCloudTransmitted));
+    const tauCloud =
+        cloudTransmission > 0
+            ? Math.min(TRACE_TAU_CAP, -Math.log(cloudTransmission))
+            : TRACE_TAU_CAP;
     const tauAtm = RAYLEIGH_VERTICAL * airmass;
     const tauAerosol = Math.max(0, aerosol.aod550) * aerosolAirmass;
     const spectrum = WAVELENGTHS.map((lambda, i) => {

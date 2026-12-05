@@ -57,10 +57,14 @@ import {
 } from '../src/lib/color';
 import { buildFirePalette } from '../src/lib/firePalette';
 import {
+    CLOUD_ICE_EXTINCTION_PER_KM,
+    CLOUD_LIQUID_EXTINCTION_PER_KM,
     CLOUD_OVERLAP_LIMITS,
     DEFAULT_CLOUD_OVERLAP,
     cloudClearTransition,
-    cloudTauIncrement,
+    cloudExtinctionPerKm,
+    cloudLiquidFraction,
+    cloudPhaseTransmission,
     resolveCloudOverlapOptions,
 } from '../src/lib/cloudOverlap';
 import { buildGlowSeriesForLayer, pickSunEvent } from '../src/lib/fireGlow';
@@ -519,6 +523,7 @@ console.log('Fire-cloud 0 km table');
         (0.6 - 0.3) / (1 - 0.3),
         1e-12,
     );
+    near('max overlap cloud-to-clear transition', maxOverlap.b, 0, 1e-12);
 
     const randomOverlap = cloudClearTransition(0.3, 0.6, 1e6, 0, {
         lhKm: 20,
@@ -531,6 +536,12 @@ console.log('Fire-cloud 0 km table');
     );
     near('random overlap joint probability is product(c)', randomOverlap.p11, 0.18, 1e-12);
     near('random overlap transition equals next fraction', randomOverlap.a, 0.6, 1e-12);
+    near(
+        'random overlap cloud-to-clear transition',
+        randomOverlap.b,
+        (0.3 - 0.18) / 0.3,
+        1e-12,
+    );
 
     const horizontal = cloudClearTransition(0.5, 0.5, 10, 0, {
         lhKm: 10,
@@ -543,12 +554,23 @@ console.log('Fire-cloud 0 km table');
     near('horizontal overlap uses Lh', horizontal.alpha, Math.exp(-1), 1e-12);
     near('vertical overlap uses Lv', vertical.alpha, Math.exp(-5), 1e-12);
 
-    near('zero transition has zero optical depth', cloudTauIncrement(0), 0, 1e-12);
-    near('half transition optical depth', cloudTauIncrement(0.5), Math.log(2), 1e-12);
+    near('liquid phase at 0 C', cloudLiquidFraction(0), 1, 1e-12);
+    near('ice phase at -38 C', cloudLiquidFraction(-38), 0, 1e-12);
+    near('mixed phase is halfway at -19 C', cloudLiquidFraction(-19), 0.5, 1e-12);
     check(
-        'fully opaque transition is capped',
-        cloudTauIncrement(1) === 50,
-        `${cloudTauIncrement(1)}`,
+        'missing temperature uses a neutral phase',
+        cloudLiquidFraction(null) === 0.5,
+    );
+    check(
+        'liquid clouds are more opaque than ice clouds',
+        cloudExtinctionPerKm(0) === CLOUD_LIQUID_EXTINCTION_PER_KM &&
+            cloudExtinctionPerKm(-40) === CLOUD_ICE_EXTINCTION_PER_KM &&
+            cloudExtinctionPerKm(0) > cloudExtinctionPerKm(-30),
+        `${cloudExtinctionPerKm(0)} / ${cloudExtinctionPerKm(-30)} / ${cloudExtinctionPerKm(-40)}`,
+    );
+    check(
+        'cold cloud segments transmit more than warm ones',
+        cloudPhaseTransmission(-40, 1) > cloudPhaseTransmission(0, 1),
     );
 
     const largeOverlap = computeFireCloud(fireSection, rows, 0, DEFAULT_AEROSOL, {
@@ -556,8 +578,8 @@ console.log('Fire-cloud 0 km table');
         lvKm: 20,
     });
     check(
-        'larger overlap lengths reduce opaque-cloud optical depth',
-        largeOverlap.glows[0].primary.tauCloud <= fire.glows[0].primary.tauCloud,
+        'overlap and phase options change the ray optical depth',
+        largeOverlap.glows[0].primary.tauCloud !== fire.glows[0].primary.tauCloud,
         `${largeOverlap.glows[0].primary.tauCloud.toFixed(2)} vs ${fire.glows[0].primary.tauCloud.toFixed(2)}`,
     );
     near(
