@@ -303,11 +303,12 @@
         display: grid;
         grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
         gap: 8px;
-        align-items: start;
+        align-items: stretch;
         margin-bottom: 8px;
     }
 
     .parameter-sections :global(.section) {
+        height: 100%;
         margin-bottom: 0;
     }
 
