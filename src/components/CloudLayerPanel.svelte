@@ -13,7 +13,12 @@
         type FireRay,
     } from '../lib/fireCloud';
     import type { SunEventChoice } from '../lib/fireGlow';
-    import { formatFullTime, formatSunTime, spectrumPolyline } from '../lib/format';
+    import {
+        formatFullTime,
+        formatSunTime,
+        spectrumAreaPath,
+        spectrumPolyline,
+    } from '../lib/format';
 
     export let cloudTable: CloudTableRow[] = [];
     export let fireCloud: FireCloudResult | null = null;
@@ -268,6 +273,30 @@
                                 <div class="spectrum-box">
                                     <div class="detail-title">云底光谱</div>
                                     <svg viewBox="0 0 280 64" preserveAspectRatio="none">
+                                        <defs>
+                                            <linearGradient
+                                                id="cloud-spectrum-rainbow"
+                                                x1="0"
+                                                y1="0"
+                                                x2="1"
+                                                y2="0"
+                                            >
+                                                <stop offset="0%" stop-color="#7c3aed" />
+                                                <stop offset="13%" stop-color="#4f46e5" />
+                                                <stop offset="27%" stop-color="#2563eb" />
+                                                <stop offset="37%" stop-color="#06b6d4" />
+                                                <stop offset="47%" stop-color="#22c55e" />
+                                                <stop offset="57%" stop-color="#eab308" />
+                                                <stop offset="67%" stop-color="#f97316" />
+                                                <stop offset="80%" stop-color="#ef4444" />
+                                                <stop offset="100%" stop-color="#b91c1c" />
+                                            </linearGradient>
+                                        </defs>
+                                        <path
+                                            d={spectrumAreaPath(selectedGlowRay.spectrum)}
+                                            fill="url(#cloud-spectrum-rainbow)"
+                                            opacity="0.28"
+                                        />
                                         {#each [0, 0.25, 0.5, 0.75, 1] as f}
                                             <line
                                                 x1="0"
@@ -358,6 +387,30 @@
                                                 {/if}
                                             </div>
                                             <svg viewBox="0 0 280 52" preserveAspectRatio="none">
+                                                <defs>
+                                                    <linearGradient
+                                                        id="palette-spectrum-rainbow"
+                                                        x1="0"
+                                                        y1="0"
+                                                        x2="1"
+                                                        y2="0"
+                                                    >
+                                                        <stop offset="0%" stop-color="#7c3aed" />
+                                                        <stop offset="13%" stop-color="#4f46e5" />
+                                                        <stop offset="27%" stop-color="#2563eb" />
+                                                        <stop offset="37%" stop-color="#06b6d4" />
+                                                        <stop offset="47%" stop-color="#22c55e" />
+                                                        <stop offset="57%" stop-color="#eab308" />
+                                                        <stop offset="67%" stop-color="#f97316" />
+                                                        <stop offset="80%" stop-color="#ef4444" />
+                                                        <stop offset="100%" stop-color="#b91c1c" />
+                                                    </linearGradient>
+                                                </defs>
+                                                <path
+                                                    d={spectrumAreaPath(selectedPaletteCell.spectrum, 280, 52)}
+                                                    fill="url(#palette-spectrum-rainbow)"
+                                                    opacity="0.28"
+                                                />
                                                 {#each [0, 0.5, 1] as f}
                                                     <line
                                                         x1="0"

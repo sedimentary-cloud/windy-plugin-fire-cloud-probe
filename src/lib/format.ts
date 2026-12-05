@@ -82,6 +82,17 @@ export const spectrumPolyline = (spectrum: number[], width = 280, height = 64): 
         .join(' ');
 };
 
+/** Closed area under the spectrum line, ready for a gradient fill. */
+export const spectrumAreaPath = (
+    spectrum: number[],
+    width = 280,
+    height = 64,
+): string => {
+    const points = spectrumPolyline(spectrum, width, height);
+    if (!points) return `M0,${height} L${width},${height} Z`;
+    return `M0,${height} L${points.split(' ').join(' L')} L${width},${height} Z`;
+};
+
 export const toInputValue = (ts: number): string => {
     const d = new Date(ts);
     if (!Number.isFinite(d.getTime())) return '';

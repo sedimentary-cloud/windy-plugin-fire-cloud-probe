@@ -27,6 +27,7 @@ import { humidityColor, temperatureColor } from '../src/render/colors';
 import { detectCloudBands } from '../src/lib/cloudBands';
 import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
+import { spectrumAreaPath } from '../src/lib/format';
 import { cloudGenusLabel } from '../src/lib/cloudGenus';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
@@ -758,6 +759,16 @@ console.log('Fire-cloud 0 km table');
     check(
         'glow ray carries a 31-band spectrum',
         series.length > 0 && series[0].spectrum.length === 31,
+    );
+    check(
+        'spectrum area path closes under the curve',
+        (() => {
+            const area = spectrumAreaPath([1, 0.5, 0], 280, 64);
+            return (
+                area.startsWith('M0,64 L0.0,0.0 L140.0,32.0') &&
+                area.endsWith('L280,64 Z')
+            );
+        })(),
     );
     check(
         'all series rays start at the selected cloud base',
