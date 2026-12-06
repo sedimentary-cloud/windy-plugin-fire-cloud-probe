@@ -18,7 +18,7 @@
     import { t } from '../lib/i18n';
 
     import type { Profile } from '../lib/profile';
-    import { onDestroy } from 'svelte';
+    import { onDestroy, onMount } from 'svelte';
 
     import {
         wetBulbTemperature,
@@ -36,6 +36,8 @@
     export let onpick: ((pick: { p: number; t: number }) => void) | undefined = undefined;
 
     let svgEl: SVGSVGElement;
+    let compact = false;
+    let svgResizeObserver: ResizeObserver | null = null;
     let hover: { x: number; y: number; level: ProfileLevel } | null = null;
     // Touch has no hover: a tap pins the nearest level readout until the next tap.
     let pinnedHover: { x: number; y: number; level: ProfileLevel } | null = null;
@@ -256,7 +258,19 @@
         clearPress();
     }
 
-    onDestroy(clearPress);
+    onMount(() => {
+        if (!svgEl || typeof ResizeObserver === 'undefined') return;
+        svgResizeObserver = new ResizeObserver(entries => {
+            const width = entries[0]?.contentRect.width ?? 0;
+            compact = width > 0 && width < 500;
+        });
+        svgResizeObserver.observe(svgEl);
+    });
+
+    onDestroy(() => {
+        svgResizeObserver?.disconnect();
+        clearPress();
+    });
 
     const temperatureTicks = TEMPERATURE_TICKS.filter(t => t >= -40 && t <= 40).map(t => ({
         t,
@@ -341,15 +355,17 @@
         const out: { p: number; y: number; d: string; calm: boolean }[] = [];
         let lastY = Number.POSITIVE_INFINITY;
 
+        const minGap = compact ? 32 : BARB_MIN_GAP;
+        const barbX = compact ? 482 : BARB_X;
         for (const level of levels) {
             if (!Number.isFinite(level.ws) || !Number.isFinite(level.wd)) {
                 continue;
             }
             const y = py(level.p);
-            if (!Number.isFinite(y) || lastY - y < BARB_MIN_GAP) {
+            if (!Number.isFinite(y) || lastY - y < minGap) {
                 continue;
             }
-            const geom = buildBarb(BARB_X, y, level.wd, level.ws);
+            const geom = buildBarb(barbX, y, level.wd, level.ws);
             out.push({ p: level.p, y, d: geom.d, calm: geom.calm });
             lastY = y;
         }
@@ -362,6 +378,7 @@
     bind:this={svgEl}
     viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
     class="chart"
+    class:compact
     role="img"
     aria-label={t('Skew-T 图')}
     on:pointerdown={onPointerDown}
@@ -487,7 +504,9 @@
     <g class="axis">
         {#each pressureLabels as tick}
             <text x={LABEL_X} y={tick.y + 4} class="p-label">{tick.p}</text>
-            <text x={LABEL_X} y={tick.y + 20} class="h-label">{tick.height}</text>
+            {#if !compact}
+                <text x={LABEL_X} y={tick.y + 20} class="h-label">{tick.height}</text>
+            {/if}
         {/each}
         {#each temperatureTicks as tick}
             <text x={tick.x} y={VIEW_H - 30} class="t-label" text-anchor={tick.anchor}>
@@ -702,5 +721,31 @@
     .lcl-label {
         font-size: 12px;
         fill: #e6e9ef;
+    }
+
+    /* At 393px, the 600-unit viewBox scales by ~0.655. These SVG-unit sizes
+       land at roughly 12–13 CSS pixels on a phone. */
+    .chart.compact .p-label {
+        font-size: 19px;
+    }
+
+    .chart.compact .t-label {
+        font-size: 18.5px;
+    }
+
+    .chart.compact .axis-title {
+        font-size: 18.5px;
+    }
+
+    .chart.compact .lcl-label {
+        font-size: 17px;
+    }
+
+    .chart.compact .barbs path {
+        stroke-width: 1.4;
+    }
+
+    .chart.compact .barbs .calm {
+        stroke-width: 1.4;
     }
 </style>
