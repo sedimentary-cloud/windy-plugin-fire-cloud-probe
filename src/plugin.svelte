@@ -365,11 +365,19 @@
         const request = ++placeNameRequest;
         placeName = '';
         try {
-            const result = await reverseGeocode({ lat, lon });
+            const zoom =
+                typeof map.getZoom === 'function'
+                    ? Math.max(10, Math.round(map.getZoom()))
+                    : 10;
+            const result = await reverseGeocode({ lat, lon }, zoom);
             if (request !== placeNameRequest) return;
             const name = (result?.name ?? '').trim();
             const fallback = (result?.region ?? result?.country ?? '').trim();
-            placeName = name && result?.nameValid !== false ? name : fallback;
+            const coordinateLike = /^-?\d+(?:\.\d+)?\s*[,;]\s*-?\d+(?:\.\d+)?$/.test(name);
+            placeName =
+                name && (result?.nameValid !== false || fallback === '') && !coordinateLike
+                    ? name
+                    : fallback;
         } catch {
             if (request === placeNameRequest) placeName = '';
         }
