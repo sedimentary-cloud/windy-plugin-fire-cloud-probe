@@ -783,11 +783,13 @@
         font-weight: 600;
         line-height: 1.18;
         margin-bottom: 6px;
+        text-align: center;
     }
 
     .plugin__title__line {
         display: flex;
         align-items: baseline;
+        justify-content: center;
         flex-wrap: wrap;
         gap: 0 6px;
     }
@@ -801,6 +803,7 @@
         font-weight: 400;
         opacity: 0.5;
         margin-top: 5px;
+        text-align: center;
     }
 
     @container (max-width: 560px) {
