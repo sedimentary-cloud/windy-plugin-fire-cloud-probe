@@ -295,7 +295,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 4px;
-        margin-bottom: 1px;
+        margin-bottom: 6px;
     }
 
     .chart-title {
