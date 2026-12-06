@@ -3,7 +3,7 @@ import { WAVELENGTHS } from './fireCloud';
 const C2 = 1.4388e-2; // m K
 const DARK_SPECTRUM_MAX = 1e-6;
 const T_MIN = 1000;
-const T_MAX = 20_000;
+const T_MAX = 50_000;
 
 /** Relative Planck spectrum; shape only, amplitude is irrelevant. */
 const planckShape = (temperature: number): number[] => {

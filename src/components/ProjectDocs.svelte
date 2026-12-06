@@ -587,7 +587,7 @@
                             悬浮“云底光谱”会显示该波长的 I、I/I₀，并按 1 nm 位置标注
                             G band、Hβ、Mg b、Na D、Hα、O₃ Chappuis 或连续谱。
                             调色盘选中色块的光谱同样显示黑体拟合温度、I/I₀ 和光谱身份；
-                            黑体拟合上限为 20000 K。
+                            黑体拟合上限为 50000 K。
                         </p>
                         <div class="formula">
                             gain = exposure / referenceLuminance<br />
