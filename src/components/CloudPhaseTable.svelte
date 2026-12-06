@@ -73,7 +73,7 @@
 <details class="phase-editor">
     <summary>
         <span>{t('相态 κ(T)')}</span>
-        <span class="summary-hint">{points.length} {t('个控制点')} · {t('冷卷云尾部')}</span>
+        <span class="summary-hint">{points.length} {t('个控制点')}</span>
     </summary>
     <p class="hint">
         {t('云内路径的有效消光系数，温度控制点之间线性插值。')}

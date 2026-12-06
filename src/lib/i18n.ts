@@ -95,7 +95,6 @@ const EN: Record<string, string> = {
     '云内路径的有效消光系数，温度控制点之间线性插值。\n        低温低 κ 让深卷云在 100% 云量下仍然可见。':
         'Effective extinction per unit cloud path, interpolated linearly between temperature control points.\n        Low κ at cold temperatures keeps deep cirrus visible even at 100 % cloud cover.',
     '个控制点 · Lh / Lv': 'control points · Lh / Lv',
-    '个控制点 · 冷卷云尾部': 'control points · cold cirrus tail',
     '+ 控制点': '+ Control point',
     '重置': 'Reset',
     '已选': 'Selected',
@@ -235,7 +234,6 @@ const EN: Record<string, string> = {
         'Effective extinction per unit cloud path, linearly interpolated between temperature control points.',
     '低温低 κ 让深卷云在 100% 云量下仍然可见。':
         'Low κ at cold temperatures keeps deep cirrus visible even at 100 % cloud cover.',
-    '冷卷云尾部': 'cold cirrus tail',
     '显示或隐藏 {kind} 气块曲线': 'Show or hide the {kind} parcel curve',
     '相关长度（km），按局地温度线性插值。':
         'Correlation lengths in km, linearly interpolated with local temperature.',
