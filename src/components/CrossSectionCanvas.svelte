@@ -263,7 +263,7 @@
 
 
 <style lang="less">
-    @import '../styles/tokens.less';
+    @import '../styles/mixins.less';
     .hover-line,
     .hover-line-horizontal {
         position: absolute;
@@ -280,15 +280,12 @@
     }
 
     .hover-info {
+        .ui-tooltip-surface();
         position: absolute;
         z-index: 2;
         width: 216px;
         padding: 6px 8px;
-        border: 1px solid var(--tooltip-border, @line-tooltip);
-        border-radius: var(--tooltip-radius, 4px);
-        background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
         pointer-events: none;
-        font-family: var(--tooltip-font-family, @font-mono);
         font-size: var(--tooltip-font-size, 12.5px);
         line-height: 1.45;
 

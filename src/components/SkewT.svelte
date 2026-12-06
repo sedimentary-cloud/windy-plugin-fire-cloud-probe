@@ -554,7 +554,8 @@
     {/if}
 </svg>
 
-<style>
+<style lang="less">
+    @import '../styles/mixins.less';
     .chart {
         width: 100%;
         height: auto;
@@ -706,9 +707,7 @@
     }
 
     .tooltip rect {
-        fill: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
-        stroke: var(--tooltip-border, rgba(255, 255, 255, 0.18));
-        stroke-width: 0.8;
+        .ui-tooltip-rect();
     }
     .tooltip text {
         font-size: inherit;

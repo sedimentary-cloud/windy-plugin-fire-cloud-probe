@@ -175,7 +175,7 @@
 {/if}
 
 <style lang="less">
-    @import '../styles/tokens.less';
+    @import '../styles/mixins.less';
     .time-row {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
@@ -202,22 +202,9 @@
     }
 
     .time-field {
-        display: inline-flex;
-        align-items: center;
+        .ui-field();
         gap: 7px;
-        height: 30px;
         padding: 0 8px;
-        border: 1px solid @line-control;
-        border-radius: @r-control;
-        background: transparent;
-
-        &:hover {
-            border-color: @line-control-hover;
-        }
-
-        &:focus-within {
-            border-color: @accent-line;
-        }
 
         input {
             width: 178px;
@@ -367,23 +354,9 @@
     }
 
     .aerosol-field {
-        display: inline-flex;
-        align-items: center;
+        .ui-field();
         gap: 5px;
-        height: 30px;
-        min-width: 0;
         padding: 0 7px;
-        border: 1px solid @line-control;
-        border-radius: @r-control;
-        background: transparent;
-
-        &:hover {
-            border-color: @line-control-hover;
-        }
-
-        &:focus-within {
-            border-color: @accent-line;
-        }
 
         .mini-label {
             flex: 0 0 auto;
@@ -393,29 +366,8 @@
         }
 
         input {
+            .ui-number-input(0);
             flex: 1 1 auto;
-            width: 0;
-            min-width: 0;
-            padding: 0;
-            color: @text;
-            background: transparent;
-            border: 0;
-            outline: 0;
-            font: inherit;
-            font-size: 13px;
-            color-scheme: dark;
-            appearance: textfield;
-
-            &::-webkit-inner-spin-button,
-            &::-webkit-outer-spin-button {
-                margin: 0;
-                appearance: none;
-            }
-
-            &:disabled {
-                opacity: 0.45;
-                cursor: not-allowed;
-            }
         }
 
         .mini-unit {
@@ -430,29 +382,18 @@
     }
 
     .auto-h {
+        .ui-chip-shell();
         height: 30px;
         padding: 0 12px;
-        border: 1px solid @line-control;
-        border-radius: @r-control;
-        background: transparent;
         color: rgba(230, 233, 239, 0.5);
         font: inherit;
         font-size: 11px;
-        cursor: pointer;
         white-space: nowrap;
-        transition:
-            color 0.12s ease,
-            border-color 0.12s ease,
-            background 0.12s ease;
+        .ui-focus-ring(2px);
 
         &:hover {
             color: @text;
             border-color: rgba(255, 255, 255, 0.26);
-        }
-
-        &:focus-visible {
-            outline: 2px solid @accent-line-strong;
-            outline-offset: 2px;
         }
 
         &.on {

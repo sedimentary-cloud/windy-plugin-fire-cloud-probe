@@ -613,7 +613,7 @@
 
 
 <style lang="less">
-    @import '../styles/tokens.less';
+    @import '../styles/mixins.less';
     .fire-table {
         position: relative;
         margin-top: 12px;
@@ -1042,11 +1042,7 @@
         flex-direction: column;
         gap: 1px;
         padding: 3px 6px;
-        color: var(--tooltip-text, @text);
-        background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
-        border: 1px solid var(--tooltip-border, @line-tooltip);
-        border-radius: var(--tooltip-radius, 4px);
-        font-family: var(--tooltip-font-family, @font-mono);
+        .ui-tooltip-surface();
         max-width: 220px;
         font-size: 10.925px;
         line-height: 1.35;
@@ -1076,11 +1072,7 @@
         top: 5px;
         left: 6px;
         padding: 2px 6px;
-        color: var(--tooltip-text, @text);
-        background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
-        border: 1px solid var(--tooltip-border, @line-tooltip);
-        border-radius: var(--tooltip-radius, 4px);
-        font-family: var(--tooltip-font-family, @font-mono);
+        .ui-tooltip-surface();
         font-size: 10px;
         line-height: 1.4;
         pointer-events: none;

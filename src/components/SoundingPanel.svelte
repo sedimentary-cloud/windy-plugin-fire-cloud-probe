@@ -317,9 +317,13 @@
     {/if}
 
 <style lang="less">
-    @import '../styles/tokens.less';
+    @import '../styles/mixins.less';
     .skewt-panel {
         min-width: 0;
+    }
+
+    button {
+        .ui-focus-ring(1px);
     }
 
     .profile-grid {

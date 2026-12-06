@@ -144,7 +144,8 @@
     </div>
 </details>
 
-<style>
+<style lang="less">
+    @import '../styles/mixins.less';
     .overlap-editor {
         margin: -2px 0 8px;
         color: inherit;
@@ -271,10 +272,7 @@
             border-color: rgba(255, 255, 255, 0.3);
         }
 
-        &:focus-visible {
-            outline: 2px solid rgba(255, 207, 135, 0.65);
-            outline-offset: 1px;
-        }
+        .ui-focus-ring(1px);
     }
 
     .remove {

@@ -116,7 +116,7 @@
 </div>
 
 <style lang="less">
-    @import '../styles/tokens.less';
+    @import '../styles/mixins.less';
     .controls {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -151,22 +151,9 @@
     }
 
     .select-field {
-        display: inline-flex;
-        align-items: center;
+        .ui-field();
         gap: 6px;
-        height: 30px;
         padding: 0 7px 0 8px;
-        border: 1px solid @line-control;
-        border-radius: @r-control;
-        background: transparent;
-
-        &:hover {
-            border-color: @line-control-hover;
-        }
-
-        &:focus-within {
-            border-color: @accent-line;
-        }
     }
 
     .select-label {
@@ -220,22 +207,11 @@
     }
 
     .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 30px;
+        .ui-chip-shell();
         padding: 0 9px;
-        border: 1px solid @line-control;
-        border-radius: @r-control;
-        background: transparent;
         color: rgba(230, 233, 239, 0.58);
         font-size: 13px;
-        cursor: pointer;
         user-select: none;
-        transition:
-            color 0.12s ease,
-            border-color 0.12s ease,
-            background 0.12s ease;
 
         input {
             position: absolute;
@@ -247,11 +223,6 @@
 
         &:hover {
             color: rgba(230, 233, 239, 0.85);
-            border-color: rgba(255, 255, 255, 0.22);
-        }
-
-        &:focus-within {
-            border-color: @accent-line;
         }
 
         &.on {

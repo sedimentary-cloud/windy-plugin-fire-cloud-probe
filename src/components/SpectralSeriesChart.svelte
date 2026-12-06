@@ -284,7 +284,7 @@
 {/if}
 
 <style lang="less">
-    @import '../styles/tokens.less';
+    @import '../styles/mixins.less';
     .spectral-chart {
         margin: 2px 0 4px;
     }
@@ -336,12 +336,7 @@
             background: @accent-wash;
         }
 
-        &:focus-visible {
-            position: relative;
-            z-index: 1;
-            outline: 2px solid @accent-line;
-            outline-offset: 1px;
-        }
+        .ui-focus-ring(1px);
     }
 
     svg {
@@ -356,9 +351,8 @@
         outline: none;
     }
 
-    svg:focus-visible {
-        outline: 2px solid @accent-line;
-        outline-offset: -2px;
+    svg {
+        .ui-focus-ring(-2px);
     }
 
     svg text {
@@ -405,9 +399,7 @@
     }
 
     .value-box rect {
-        fill: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
-        stroke: var(--tooltip-border, @line-tooltip);
-        stroke-width: 0.8;
+        .ui-tooltip-rect();
     }
 
     .value-box text {
