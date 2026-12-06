@@ -34,6 +34,7 @@ import { TOOLTIP, tooltipFontUnits } from '../src/lib/chartTooltip';
 import { buildSpectralSeries } from '../src/lib/spectralSeries';
 import { fitBlackbodyTemperature } from '../src/lib/blackbodyFit';
 import { OZONE_CHAPPUIS_TAU_600, ozoneChappuisTau } from '../src/lib/ozone';
+import { spectralFeatureAt } from '../src/lib/spectralFeatures';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
@@ -1712,6 +1713,20 @@ console.log('Fire ray rendering');
         rayDisplayAlpha({ r: 255, g: 100, b: 0 }, true) > orange,
     );
 }
+
+console.log('Spectral identities');
+check(
+    'narrow Fraunhofer lines win over the broad ozone band',
+    spectralFeatureAt(430)?.label === 'G band · 太阳 CH 吸收' &&
+        spectralFeatureAt(589)?.label === 'Na D · 太阳钠吸收' &&
+        spectralFeatureAt(656)?.label === 'Hα · 太阳氢吸收',
+);
+check(
+    'broad ozone and continuum ranges are identified',
+    spectralFeatureAt(550)?.label === 'O₃ Chappuis 吸收带' &&
+        spectralFeatureAt(410)?.label === '紫蓝端连续谱' &&
+        spectralFeatureAt(690)?.label === '红端连续谱',
+);
 
 console.log('Ozone Chappuis');
 check(

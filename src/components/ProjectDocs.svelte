@@ -583,6 +583,8 @@
                             τ<sub>O3</sub>(λ)=0.5·exp(-((λ-600)/65)²/2)，对应地面 0° 太阳、
                             300 DU 臭氧柱的量级；不随太阳高度变化。
                             用 Wyman 多瓣高斯近似 CIE 1931 2° 颜色匹配函数，再经 XYZ→线性 sRGB 矩阵。
+                            悬浮“云底光谱”会显示该波长的 I、I/I₀，并按 1 nm 位置标注
+                            G band、Hβ、Mg b、Na D、Hα、O₃ Chappuis 或连续谱。
                         </p>
                         <div class="formula">
                             gain = exposure / referenceLuminance<br />

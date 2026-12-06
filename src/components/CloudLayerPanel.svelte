@@ -8,6 +8,7 @@
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
     import { habitLabel, habitSubLabel } from '../lib/habitLabel';
+    import { spectralFeatureAt } from '../lib/spectralFeatures';
     import { t } from '../lib/i18n';
     import { buildFirePalette } from '../lib/firePalette';
     import {
@@ -111,10 +112,12 @@
             ? (() => {
                   const intensity = detailRay.spectrum[spectrumHover.index] ?? 0;
                   const incident = SOLAR_SPECTRUM[spectrumHover.index] ?? 0;
+                  const nm = WAVELENGTHS[spectrumHover.index] ?? 0;
                   return {
-                      nm: WAVELENGTHS[spectrumHover.index] ?? 0,
+                      nm,
                       intensity,
                       ratio: incident > 0 ? intensity / incident : 0,
+                      feature: spectralFeatureAt(nm),
                   };
               })()
             : null;
@@ -450,6 +453,12 @@
                                     {#if spectrumHoverValue}
                                         <div class="spectrum-hover">
                                             <b>{spectrumHoverValue.nm} nm</b>
+                                            {#if spectrumHoverValue.feature}
+                                                <span
+                                                    class:line={spectrumHoverValue.feature.kind === 'line'}
+                                                    class:band={spectrumHoverValue.feature.kind === 'band'}
+                                                >{t(spectrumHoverValue.feature.label)}</span>
+                                            {/if}
                                             <span>I = {spectrumHoverValue.intensity.toPrecision(3)}</span>
                                             <span>I/I₀ = {spectrumHoverValue.ratio < 0.01 && spectrumHoverValue.ratio > 0
                                                 ? spectrumHoverValue.ratio.toExponential(2)
@@ -1031,10 +1040,11 @@
         border: 1px solid var(--tooltip-border, rgba(255, 255, 255, 0.18));
         border-radius: var(--tooltip-radius, 4px);
         font-family: var(--tooltip-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+        max-width: 220px;
         font-size: 9.5px;
         line-height: 1.35;
         pointer-events: none;
-        white-space: nowrap;
+        white-space: normal;
 
         b {
             color: #ffffff;
@@ -1043,6 +1053,14 @@
 
         span {
             color: var(--tooltip-muted, #b8c2d0);
+        }
+
+        span.line {
+            color: #ffcf87;
+        }
+
+        span.band {
+            color: #8fd8fb;
         }
     }
 
