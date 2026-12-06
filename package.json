@@ -24,7 +24,7 @@
         "microphysics"
     ],
     "author": "SedimentaryCloud",
-    "license": "ISC",
+    "license": "MIT",
     "homepage": "https://docs.windy-plugins.com/",
     "dependencies": {
         "@sedimentary-cloud/cloud-genus": "^1.0.0"

@@ -74,6 +74,13 @@ API key 在 <https://api.windy.com/keys> 创建。`WINDY_PLUGIN_REPO`
 
 完整限制、指标和光谱模型见 [docs/BEHAVIOR.md](docs/BEHAVIOR.md)。
 
+## License
+
+MIT © 2026 SedimentaryCloud. See [LICENSE](LICENSE).
+
+Bundled Wehrli 1985 solar reference data retains its original scientific
+attribution; see [src/lib/solarSpectrum.ts](src/lib/solarSpectrum.ts).
+
 ## 重构记录
 
 结构重构的计划、阶段和验收标准在
