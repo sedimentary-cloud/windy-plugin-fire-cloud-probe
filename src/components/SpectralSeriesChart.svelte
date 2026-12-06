@@ -17,7 +17,7 @@
 
     const VIEW_W = 420;
     let chartWidth = VIEW_W;
-    const VIEW_H = 84;
+    const VIEW_H = 114;
     const M = { top: 14, bottom: 4 };
     const plotW = VIEW_W;
     const plotH = VIEW_H - M.top - M.bottom;
