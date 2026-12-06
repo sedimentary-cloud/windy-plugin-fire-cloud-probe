@@ -705,6 +705,7 @@
             />
             <CloudOverlapTable
                 points={cloudOverlap}
+                divider
                 on:overlapchange={event => (cloudOverlapPoints = event.detail)}
             />
         </div>
@@ -931,12 +932,6 @@
             font-size: 10.5px;
             opacity: 0.5;
         }
-    }
-
-    .optics-stack :global(.overlap-editor) {
-        margin-top: 0;
-        padding-top: 7px;
-        border-top: 1px solid @line-divider;
     }
 
     .note {

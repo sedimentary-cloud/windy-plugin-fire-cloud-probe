@@ -1054,7 +1054,7 @@
         font-size: 10.5px;
     }
 
-    @media (max-width: @bp-mid) {
+    @container (max-width: @bp-dense) {
         .doc-toc ul {
             margin-left: 0;
         }

@@ -9,6 +9,7 @@
     } from '../lib/cloudOverlap';
 
     export let points: readonly CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS;
+    export let divider = false;
 
     const dispatch = createEventDispatcher<{
         overlapchange: CloudOverlapPoint[];
@@ -69,7 +70,7 @@
     const reset = () => dispatch('overlapchange', cloneDefaults());
 </script>
 
-<details class="overlap-editor">
+<details class="overlap-editor" class:with-divider={divider}>
     <summary>
         <span>{t('云重叠 L(T)')}</span>
         <span class="summary-hint">{points.length} {t('个控制点')} · Lh / Lv</span>
@@ -151,6 +152,12 @@
         color: inherit;
         font-size: @fs-body;
         opacity: 0.92;
+
+        &.with-divider {
+            margin-top: 0;
+            padding-top: 7px;
+            border-top: 1px solid @line-divider;
+        }
     }
 
     summary {

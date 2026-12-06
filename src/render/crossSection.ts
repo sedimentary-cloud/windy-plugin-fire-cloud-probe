@@ -13,6 +13,7 @@ import type { FireCloudResult, FireRay, RGB } from '../lib/fireCloud';
 import { stabilityOverlayColor } from '../lib/stability';
 import { cloudColor, humidityColor, temperatureColor } from './colors';
 import { VIEW_ANGLES_DEG, viewHeightM } from '../lib/viewGeometry';
+import { NARROW_PX } from '../lib/breakpoints';
 
 export interface PlotMargin {
     left: number;
@@ -25,7 +26,7 @@ export const PLOT_MARGIN: PlotMargin = { left: 52, right: 64, top: 24, bottom: 3
 
 /** Keep more of a narrow chart for the actual plot instead of fixed gutters. */
 export const plotMarginForWidth = (width: number): PlotMargin =>
-    width < 560
+    width < NARROW_PX
         ? { left: 38, right: 44, top: 22, bottom: 30 }
         : PLOT_MARGIN;
 
@@ -81,7 +82,7 @@ export const drawCrossSection = (
         selectedCloudLayer,
     } = options;
     const margin = options.margin ?? PLOT_MARGIN;
-    const compact = width < 560;
+    const compact = width < NARROW_PX;
     const plotW = Math.max(1, width - margin.left - margin.right);
     const plotH = Math.max(1, height - margin.top - margin.bottom);
     const maxHeight = section.maxHeightM;

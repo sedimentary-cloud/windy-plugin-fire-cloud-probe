@@ -750,7 +750,7 @@
         }
     }
 
-    @media (max-width: @bp-dense) {
+    @container (max-width: @bp-dense) {
         .card-summary {
             grid-template-columns: auto minmax(0, 1fr) auto;
             grid-template-areas:
@@ -827,10 +827,6 @@
         min-width: 0;
         padding: 6px 0;
 
-        :global(svg) {
-            width: 30px;
-            height: 30px;
-        }
     }
 
     .habit-row + .habit-row {
@@ -1184,7 +1180,7 @@
         opacity: 0.4;
     }
 
-    @media (max-width: 620px) {
+    @container (max-width: @bp-dense) {
         .glow-detail-grid {
             grid-template-columns: 1fr;
         }

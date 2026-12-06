@@ -97,7 +97,7 @@
 </SectionPanel>
 
 <div class="parameter-sections">
-<SectionPanel title={t('气溶胶')} prominent>
+<SectionPanel title={t('气溶胶')} prominent stretch>
 <div class="aerosol-row">
     <label
         class="aerosol-field"
@@ -151,7 +151,7 @@
 </div>
 </SectionPanel>
 
-<SectionPanel title={t('方位角')} prominent>
+<SectionPanel title={t('方位角')} prominent stretch>
 <div class="azimuth">
     <div class="azimuth-label">
         <b>{azimuth}°</b>
@@ -341,11 +341,6 @@
         margin-bottom: 8px;
     }
 
-    .parameter-sections :global(.section) {
-        height: 100%;
-        margin-bottom: 0;
-    }
-
     .aerosol-row {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -413,25 +408,7 @@
         }
     }
 
-    @media (max-width: @bp-mid) {
-        .parameter-sections {
-            grid-template-columns: 1fr;
-        }
-
-        .time-row {
-            grid-template-columns: 1fr;
-            gap: 10px;
-        }
-
-        .sun-group {
-            padding-top: 10px;
-            padding-left: 0;
-            border-top: 1px solid @line-divider;
-            border-left: 0;
-        }
-    }
-
-    @container (max-width: @bp-narrow) {
+    @container (max-width: @bp-dense) {
         .parameter-sections {
             grid-template-columns: 1fr;
         }

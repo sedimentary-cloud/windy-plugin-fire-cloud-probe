@@ -258,21 +258,7 @@
         }
     }
 
-    @media (max-width: @bp-mid) {
-        .controls {
-            grid-template-columns: 1fr;
-            gap: 10px;
-        }
-
-        .display-group {
-            padding-top: 10px;
-            padding-left: 0;
-            border-top: 1px solid @line-divider;
-            border-left: 0;
-        }
-    }
-
-    @container (max-width: @bp-narrow) {
+    @container (max-width: @bp-dense) {
         .controls {
             grid-template-columns: 1fr;
             gap: 10px;
