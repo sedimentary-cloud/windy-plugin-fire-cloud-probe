@@ -34,6 +34,9 @@
   `stability margin = Γ_moist − Γ_environment`（K/km）；≥1 K/km 不叠色（保持原 cloud cover 阴影），
   ≤0 叠鲜明橘黄，0–1 之间线性过渡；橘黄透明度再乘以 cloud cover，云量越小颜色越淡；
 - **云层识别多边形**仍然只表示云存在性，保持半透明白色，不做稳定性着色；
+- **太阳方位角自动跟随**：选择时间、拖动 Windy 时间轴或点击新地点时，
+  截面方位角自动设为该地点/时刻的太阳方位角；手动拖动方位角滑杆可临时覆盖，
+  下次时间/地点变化再自动同步。日出/日落按钮使用事件时刻的太阳方位角，不采用整点近似；
 - **日期/时间控件**：`datetime-local` 直接读写 Windy `store.timestamp`，不是第二套时间轴；
   min/max 来自所选产品/模型的 Windy Calendar，非 Premium 用户上限为 `premiumStart`；guest/free/premium 有标记；
 - **日出/日落方位角**：用 NOAA 近似在本地计算所选点、所选时间轴日期的 sunrise/sunset 时刻和太阳方位角；

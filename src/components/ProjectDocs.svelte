@@ -172,6 +172,11 @@
                     <summary>时间与 valid time</summary>
                     <div class="doc-sub-body">
                         <p>
+                            选择时间、拖动 Windy 时间轴或点击新地点时，截面方位角会自动设为该地点/时刻的
+                            太阳方位角；手动拖动方位角滑杆可临时覆盖，下一次时间或地点变化会重新跟随太阳。
+                            日出/日落按钮优先使用事件时刻的太阳方位角。
+                        </p>
+                        <p>
                             面板时间直接读写 Windy <code>store.timestamp</code>；每个截面点取该时刻最近的
                             1 小时步长，因此 21 个点的 <code>validTs</code> 可能相差一个步长。
                         </p>

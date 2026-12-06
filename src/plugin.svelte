@@ -58,6 +58,7 @@
     import {
         computeSunEvents,
         roundToLocalHour,
+        solarAzimuth,
         solarElevation,
         type SunEvent,
         type SunEvents,
@@ -112,6 +113,7 @@
     let timeMinInput = '';
     let timeMaxInput = '';
     let lastTargetTs = 0;
+    let suppressAutoAzimuthForTs: number | null = null;
     let timelineTimer: ReturnType<typeof setTimeout> | null = null;
 
     const sectionCache = new SectionCache();
@@ -226,6 +228,8 @@
             return;
         }
         error = '';
+        if (syncAzimuthToSun(ts)) rebuildLine();
+        refreshSun();
         void loadSection();
     };
 
@@ -235,6 +239,17 @@
         linePoints = points;
         end = points[points.length - 1] ?? destinationPoint(start, azimuth, TARGET_KM);
         drawMapLine(map, points);
+    };
+
+    /** Point the section at the sun's azimuth for the current origin/time. */
+    const syncAzimuthToSun = (ts: number): boolean => {
+        if (!start || !Number.isFinite(ts)) return false;
+        const az = solarAzimuth(start.lat, start.lon, new Date(ts));
+        if (!Number.isFinite(az)) return false;
+        const next = Math.round(((az % 360) + 360) % 360);
+        if (next === azimuth) return false;
+        azimuth = next;
+        return true;
     };
 
     const useSunEvent = (event: SunEvent | null) => {
@@ -249,7 +264,9 @@
         azimuth = Math.round(((event.azimuth % 360) + 360) % 360);
         rebuildLine();
         hoverMarker?.remove();
+        suppressAutoAzimuthForTs = ts;
         if (!setStoreTimestamp(ts)) {
+            suppressAutoAzimuthForTs = null;
             error = t('Windy 拒绝了日出/日落时间戳');
             return;
         }
@@ -367,7 +384,9 @@
         end = null;
         selectedDistanceKm = 0;
         manualFireBaseZ = null;
-        // New origin => recompute sunrise/sunset for that point before reloading.
+        // New origin => recompute sun position/events before reloading.
+        const ts = Number(store.get('timestamp')) || Date.now();
+        syncAzimuthToSun(ts);
         refreshSun();
         updateLine();
     };
@@ -384,7 +403,9 @@
         end = null;
         selectedDistanceKm = 0;
         manualFireBaseZ = null;
-        // New origin => recompute sunrise/sunset for that point before reloading.
+        // New origin => recompute sun position/events before reloading.
+        const ts = Number(store.get('timestamp')) || Date.now();
+        syncAzimuthToSun(ts);
         refreshSun();
         updateLine();
     };
@@ -426,6 +447,11 @@
         if (!Number.isFinite(ts)) return;
         refreshCalendar();
         refreshSun();
+        if (ts === suppressAutoAzimuthForTs) {
+            suppressAutoAzimuthForTs = null;
+        } else if (syncAzimuthToSun(ts)) {
+            rebuildLine();
+        }
         if (ts === lastTargetTs) return;
         if (timelineTimer !== null) clearTimeout(timelineTimer);
         timelineTimer = setTimeout(() => {

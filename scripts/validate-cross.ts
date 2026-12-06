@@ -87,7 +87,7 @@ import {
     stabilityMarginKPerKm,
     stabilityOverlayColor,
 } from '../src/lib/stability';
-import { solarElevation } from '../src/lib/sun';
+import { solarAzimuth, solarElevation } from '../src/lib/sun';
 import { viewHeightM } from '../src/lib/viewGeometry';
 import {
     bunkersMotion,
@@ -758,6 +758,18 @@ console.log('Cloud genus instability overrides');
     );
     const noon = solarElevation(0, 0, new Date(Date.UTC(2024, 2, 20, 12, 0)));
     check('equinox noon sun is high', noon > 80, `${noon.toFixed(1)}°`);
+    const equinoxNoonAz = solarAzimuth(50, 0, new Date(Date.UTC(2024, 2, 20, 12, 0)));
+    check(
+        'equinox noon azimuth is south',
+        equinoxNoonAz > 170 && equinoxNoonAz < 190,
+        `${equinoxNoonAz.toFixed(1)}°`,
+    );
+    const equinoxMorningAz = solarAzimuth(50, 0, new Date(Date.UTC(2024, 2, 20, 6, 0)));
+    check(
+        'equinox morning azimuth is near east',
+        equinoxMorningAz > 70 && equinoxMorningAz < 110,
+        `${equinoxMorningAz.toFixed(1)}°`,
+    );
     check('sunset ray vertex starts at x=0', Math.abs(rayVertexKm(0, 1000)) < 1e-9);
     const testBase = 1000;
     check(

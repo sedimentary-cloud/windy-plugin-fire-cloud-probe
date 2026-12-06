@@ -100,8 +100,7 @@ export const roundToLocalHour = (date: Date): Date => {
     return rounded;
 };
 
-/** Solar elevation in degrees at a given instant. */
-export const solarElevation = (lat: number, lon: number, date: Date): number => {
+const solarGeometry = (lat: number, lon: number, date: Date) => {
     const year = date.getFullYear();
     const month = date.getMonth();
     const day = date.getDate();
@@ -114,8 +113,20 @@ export const solarElevation = (lat: number, lon: number, date: Date): number => 
     const eqtime = equationOfTime(gamma);
     const trueSolarTime = utcMinutes + eqtime + 4 * lon;
     const hourAngle = (trueSolarTime / 4 - 180) * RAD;
+    return { decl, hourAngle, hourAngleDeg: hourAngle * DEG };
+};
+
+/** Solar elevation in degrees at a given instant. */
+export const solarElevation = (lat: number, lon: number, date: Date): number => {
+    const { decl, hourAngle } = solarGeometry(lat, lon, date);
     const phi = lat * RAD;
     const sinElev =
         Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(hourAngle);
     return Math.asin(Math.max(-1, Math.min(1, sinElev))) * DEG;
+};
+
+/** Solar azimuth in degrees clockwise from north at a given instant. */
+export const solarAzimuth = (lat: number, lon: number, date: Date): number => {
+    const { decl, hourAngleDeg } = solarGeometry(lat, lon, date);
+    return azimuthFromHourAngle(lat, decl, hourAngleDeg);
 };
