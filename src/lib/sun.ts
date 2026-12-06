@@ -101,9 +101,11 @@ export const roundToLocalHour = (date: Date): Date => {
 };
 
 const solarGeometry = (lat: number, lon: number, date: Date) => {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const day = date.getDate();
+    // This is an instantaneous position, so use the UTC calendar day. The
+    // local date is only relevant to sunrise/sunset event selection.
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth();
+    const day = date.getUTCDate();
     const utcMinutes =
         date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
     const start = Date.UTC(year, month, day, 0, 0, 0);
