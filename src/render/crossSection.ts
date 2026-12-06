@@ -23,6 +23,12 @@ export interface PlotMargin {
 
 export const PLOT_MARGIN: PlotMargin = { left: 52, right: 64, top: 24, bottom: 34 };
 
+/** Keep more of a narrow chart for the actual plot instead of fixed gutters. */
+export const plotMarginForWidth = (width: number): PlotMargin =>
+    width < 560
+        ? { left: 38, right: 44, top: 22, bottom: 30 }
+        : PLOT_MARGIN;
+
 export type BarbProjection = 'projected' | 'direction';
 
 /**

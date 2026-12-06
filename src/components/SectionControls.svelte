@@ -299,4 +299,18 @@
             border-left: 0;
         }
     }
+
+    @container (max-width: 560px) {
+        .controls {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .display-group {
+            padding-top: 10px;
+            padding-left: 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 0;
+        }
+    }
 </style>

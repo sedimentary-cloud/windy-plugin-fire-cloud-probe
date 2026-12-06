@@ -316,6 +316,16 @@
         min-width: 0;
     }
 
+    @container (max-width: 560px) {
+        .profile-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .metrics {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
     .profile-grid {
         display: grid;
         grid-template-columns: 55fr 45fr;

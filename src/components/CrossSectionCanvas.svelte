@@ -11,7 +11,7 @@
     import { EMPTY_HOVER_VALUES, sampleHover, type HoverValues } from '../lib/hover';
     import { t } from '../lib/i18n';
     import {
-        PLOT_MARGIN,
+        plotMarginForWidth,
         renderCrossSection,
         type BarbProjection,
     } from '../render/crossSection';
@@ -78,21 +78,22 @@
         const rect = canvas.getBoundingClientRect();
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
-        const plotW = rect.width - PLOT_MARGIN.left - PLOT_MARGIN.right;
-        const plotH = rect.height - PLOT_MARGIN.top - PLOT_MARGIN.bottom;
+        const margin = plotMarginForWidth(rect.width);
+        const plotW = rect.width - margin.left - margin.right;
+        const plotH = rect.height - margin.top - margin.bottom;
         if (
-            x < PLOT_MARGIN.left ||
-            x > PLOT_MARGIN.left + plotW ||
-            y < PLOT_MARGIN.top ||
-            y > PLOT_MARGIN.top + plotH
+            x < margin.left ||
+            x > margin.left + plotW ||
+            y < margin.top ||
+            y > margin.top + plotH
         ) {
             hideHover();
             return;
         }
 
-        const f = (x - PLOT_MARGIN.left) / plotW;
+        const f = (x - margin.left) / plotW;
         const distanceKm = f * section.totalKm;
-        const z = (1 - (y - PLOT_MARGIN.top) / plotH) * section.maxHeightM;
+        const z = (1 - (y - margin.top) / plotH) * section.maxHeightM;
         const position = positionAtDistance(section.points, distanceKm);
         if (!position) return;
         const ground = elevationAtDistance(section.points, distanceKm) ?? 0;
@@ -115,13 +116,14 @@
         const rect = canvas.getBoundingClientRect();
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
-        const plotW = rect.width - PLOT_MARGIN.left - PLOT_MARGIN.right;
-        const plotH = rect.height - PLOT_MARGIN.top - PLOT_MARGIN.bottom;
+        const margin = plotMarginForWidth(rect.width);
+        const plotW = rect.width - margin.left - margin.right;
+        const plotH = rect.height - margin.top - margin.bottom;
         if (
-            x < PLOT_MARGIN.left ||
-            x > PLOT_MARGIN.left + plotW ||
-            y < PLOT_MARGIN.top ||
-            y > PLOT_MARGIN.top + plotH
+            x < margin.left ||
+            x > margin.left + plotW ||
+            y < margin.top ||
+            y > margin.top + plotH
         ) {
             return;
         }
@@ -129,10 +131,10 @@
             0,
             Math.min(
                 section.maxHeightM,
-                (1 - (y - PLOT_MARGIN.top) / plotH) * section.maxHeightM,
+                (1 - (y - margin.top) / plotH) * section.maxHeightM,
             ),
         );
-        const f = (x - PLOT_MARGIN.left) / plotW;
+        const f = (x - margin.left) / plotW;
         const distanceKm = Math.max(0, Math.min(section.totalKm, f * section.totalKm));
 
         if (showFireRays) {
@@ -327,7 +329,13 @@
             height: 100%;
         }
 
-        .overlay {
+        @container (max-width: 560px) {
+        .canvas-wrap {
+            height: 300px;
+        }
+    }
+
+    .overlay {
             position: absolute;
             inset: 0;
             display: flex;

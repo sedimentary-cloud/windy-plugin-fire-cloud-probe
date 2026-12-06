@@ -114,7 +114,7 @@ import {
     makeSoundingPayload,
 } from './test/windyFixture';
 import { buildRenderGolden, buildRenderSnapshot } from './test/renderFixture';
-import { rayDisplayAlpha } from '../src/render/crossSection';
+import { plotMarginForWidth, rayDisplayAlpha } from '../src/render/crossSection';
 
 let passed = 0;
 let failed = 0;
@@ -1671,6 +1671,13 @@ console.log('Fire ray rendering');
         rayDisplayAlpha({ r: 255, g: 100, b: 0 }, true) > orange,
     );
 }
+
+console.log('Responsive plot margins');
+check(
+    'mobile plot margins are narrower',
+    plotMarginForWidth(360).left < plotMarginForWidth(900).left &&
+        plotMarginForWidth(360).right < plotMarginForWidth(900).right,
+);
 
 console.log('Canvas renderer');
 {

@@ -550,4 +550,22 @@
             border-left: 0;
         }
     }
+
+    @container (max-width: 560px) {
+        .parameter-sections {
+            grid-template-columns: 1fr;
+        }
+
+        .time-row {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .sun-group {
+            padding-top: 10px;
+            padding-left: 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 0;
+        }
+    }
 </style>

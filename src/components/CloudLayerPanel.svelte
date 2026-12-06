@@ -639,6 +639,26 @@
         }
     }
 
+    @container (max-width: 560px) {
+        .card-facts {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .card-fact {
+            padding: 4px 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 0;
+        }
+
+        .card-fact:nth-child(even) {
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .card-fact:nth-child(-n + 2) {
+            border-top: 0;
+        }
+    }
+
     .habit-stack {
         margin-top: 7px;
         padding-top: 6px;

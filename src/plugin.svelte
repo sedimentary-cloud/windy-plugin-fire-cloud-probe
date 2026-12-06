@@ -716,9 +716,11 @@
 
 <style lang="less">
     .plugin__content {
-        padding: 8px 10px 14px;
+        container-type: inline-size;
+        padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
         font-size: 13.75px;
         color: #e6e9ef;
+        overflow-x: clip;
     }
 
     .plugin__title {
