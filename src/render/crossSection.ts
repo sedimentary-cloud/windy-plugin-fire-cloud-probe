@@ -81,6 +81,7 @@ export const drawCrossSection = (
         selectedCloudLayer,
     } = options;
     const margin = options.margin ?? PLOT_MARGIN;
+    const compact = width < 560;
     const plotW = Math.max(1, width - margin.left - margin.right);
     const plotH = Math.max(1, height - margin.top - margin.bottom);
     const maxHeight = section.maxHeightM;
@@ -196,10 +197,12 @@ export const drawCrossSection = (
         ctx.beginPath();
         ctx.rect(margin.left, margin.top, plotW, plotH);
         ctx.clip();
-        for (let h = 2000; h <= maxHeight; h += 2000) {
+        const barbHeightStep = compact ? 4000 : 2000;
+        const barbPointStep = compact ? 4 : 2;
+        for (let h = 2000; h <= maxHeight; h += barbHeightStep) {
             const j = section.heights.indexOf(h);
             if (j < 0) continue;
-            for (let i = 0; i < section.points.length; i += 2) {
+            for (let i = 0; i < section.points.length; i += barbPointStep) {
                 const speed = section.wind[j]?.[i];
                 const dir = section.windDir[j]?.[i];
                 if (speed === null || speed === undefined || !Number.isFinite(speed)) continue;
@@ -282,9 +285,10 @@ export const drawCrossSection = (
     ctx.restore();
 
     ctx.textAlign = 'center';
-    for (let i = 0; i <= 4; i++) {
-        const x = margin.left + (i / 4) * plotW;
-        ctx.fillText(`${((totalKm * i) / 4).toFixed(0)} km`, x, margin.top + plotH + 18);
+    const xTickCount = compact ? 4 : 5;
+    for (let i = 0; i < xTickCount; i++) {
+        const f = i / (xTickCount - 1);
+        ctx.fillText(`${(totalKm * f).toFixed(0)} km`, margin.left + f * plotW, margin.top + plotH + 18);
     }
 
     // Variable color bar.

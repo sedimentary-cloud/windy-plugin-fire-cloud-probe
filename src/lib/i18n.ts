@@ -36,6 +36,8 @@ const EN: Record<string, string> = {
     '气溶胶': 'Aerosol',
     '方位角': 'Azimuth',
     '数据': 'Data',
+    '参数': 'Parameters',
+    '← 横向滑动查看完整探空 →': '← Swipe horizontally for the full sounding →',
     '显示': 'Display',
     '模式': 'Model',
     '变量': 'Variable',

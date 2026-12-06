@@ -80,6 +80,7 @@
     let showClouds = false;
     let showBarbs = true;
     let showFireRays = false;
+    let mobileParamsOpen = true;
     let aerosolAod = DEFAULT_AEROSOL.aod550;
     let autoAerosolAod = true;
     let autoAerosolScale = true;
@@ -565,6 +566,17 @@
         <div class="plugin__title__subtitle">{author}</div>
     </div>
 
+    <button
+        type="button"
+        class="mobile-params-toggle"
+        aria-expanded={mobileParamsOpen}
+        on:click={() => (mobileParamsOpen = !mobileParamsOpen)}
+    >
+        <span>{t('参数')}</span>
+        <span class="gizmo" aria-hidden="true">{mobileParamsOpen ? '−' : '+'}</span>
+    </button>
+
+    <div class="params-stack" class:collapsed={!mobileParamsOpen}>
     <SectionPanel title={t('数据与显示')} prominent>
         <SectionControls
             {model}
@@ -639,6 +651,7 @@
             />
         </div>
     </SectionPanel>
+    </div>
 
     <SectionPanel title={t('大气截面')} variant="content" prominent>
         <p class="note small valid-line">
@@ -721,6 +734,36 @@
         font-size: 13.75px;
         color: #e6e9ef;
         overflow-x: clip;
+    }
+
+    .mobile-params-toggle {
+        display: none;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 9px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        background: transparent;
+        color: rgba(230, 233, 239, 0.7);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .mobile-params-toggle .gizmo {
+        color: #ffcf87;
+        font-size: 15px;
+    }
+
+    @container (max-width: 560px) {
+        .mobile-params-toggle {
+            display: flex;
+        }
+
+        .params-stack.collapsed {
+            display: none;
+        }
     }
 
     .plugin__title {

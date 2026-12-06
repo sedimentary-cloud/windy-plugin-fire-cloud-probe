@@ -73,11 +73,9 @@
         dispatch('hoverposition', null);
     };
 
-    const onCanvasMove = (event: MouseEvent) => {
-        if (!canvas || !section || status !== 'ready') return;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
+    /** Show the pinned readout at a plot coordinate. Used by hover and tap. */
+    const updateHoverAt = (x: number, y: number, rect: DOMRect) => {
+        if (!section) return;
         const margin = plotMarginForWidth(rect.width);
         const plotW = rect.width - margin.left - margin.right;
         const plotH = rect.height - margin.top - margin.bottom;
@@ -109,6 +107,12 @@
 
         dispatch('hoverposition', { lat: position.lat, lon: position.lon });
         void tick().then(positionHover);
+    };
+
+    const onCanvasMove = (event: MouseEvent) => {
+        if (!canvas || !section || status !== 'ready') return;
+        const rect = canvas.getBoundingClientRect();
+        updateHoverAt(event.clientX - rect.left, event.clientY - rect.top, rect);
     };
 
     const onCanvasClick = (event: MouseEvent) => {
@@ -145,6 +149,8 @@
             dispatch('setfirebase', Math.max(ground, z));
         }
         dispatch('selectdistance', distanceKm);
+        // Touch has no hover: pin the readout at the tapped location.
+        updateHoverAt(x, y, rect);
     };
 
     const drawCanvas = () => {
@@ -327,6 +333,7 @@
             display: block;
             width: 100%;
             height: 100%;
+            touch-action: manipulation;
         }
 
         @container (max-width: 560px) {
