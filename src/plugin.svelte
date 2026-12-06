@@ -367,8 +367,9 @@
         try {
             const result = await reverseGeocode({ lat, lon });
             if (request !== placeNameRequest) return;
-            const name = result?.nameValid === false ? '' : (result?.name ?? '').trim();
-            placeName = name;
+            const name = (result?.name ?? '').trim();
+            const fallback = (result?.region ?? result?.country ?? '').trim();
+            placeName = name && result?.nameValid !== false ? name : fallback;
         } catch {
             if (request === placeNameRequest) placeName = '';
         }
@@ -722,7 +723,7 @@
                 <b>{validDateLabel}</b> <b>{validTimeLabel}</b>
                 {#if start}
                     <b>{formatLat(start.lat)} {formatLon(start.lon)}</b>
-                    {#if placeName}<b>· {placeName}</b>{/if}
+                    {#if placeName}<b class="place-name">· {placeName}</b>{/if}
                 {/if}
                 <span class="dim">
                     {t('· {ok}/{total} 成功 · {ms} ms · 缓存 {hits}/{total} · {failed} 失败', {
@@ -931,6 +932,10 @@
         .dim {
             font-size: 10.5px;
             opacity: 0.5;
+        }
+
+        .place-name {
+            color: @accent;
         }
     }
 
