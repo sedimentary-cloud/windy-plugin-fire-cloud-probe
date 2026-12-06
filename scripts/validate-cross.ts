@@ -32,6 +32,7 @@ import { cloudGenusLabel } from '../src/lib/cloudGenus';
 import { language, translate } from '../src/lib/i18n';
 import { TOOLTIP, tooltipFontUnits } from '../src/lib/chartTooltip';
 import { buildSpectralSeries } from '../src/lib/spectralSeries';
+import { fitBlackbodyTemperature } from '../src/lib/blackbodyFit';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
@@ -1710,6 +1711,17 @@ console.log('Fire ray rendering');
         rayDisplayAlpha({ r: 255, g: 100, b: 0 }, true) > orange,
     );
 }
+
+console.log('Blackbody fit');
+check(
+    'blackbody fit recovers the solar spectrum temperature',
+    Math.abs(fitBlackbodyTemperature(SOLAR_SPECTRUM) - 5780) < 250,
+    `${fitBlackbodyTemperature(SOLAR_SPECTRUM)} K`,
+);
+check(
+    'a dark spectrum returns 0 K',
+    fitBlackbodyTemperature(Array.from({ length: 31 }, () => 1e-8)) === 0,
+);
 
 console.log('Shared tooltip tokens');
 check(

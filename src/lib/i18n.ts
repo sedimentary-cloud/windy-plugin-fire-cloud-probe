@@ -88,6 +88,7 @@ const EN: Record<string, string> = {
     '霞光时间序列': 'Twilight series',
     '霞光光路序列': 'Glow ray series',
     '光谱序列': 'Spectral series',
+    '黑体辐射温度': 'Blackbody radiation temperature',
     '绝对强度': 'Absolute intensity',
     '相对入射': 'Relative to incident',
     '光谱纵轴': 'Spectral y-axis',
