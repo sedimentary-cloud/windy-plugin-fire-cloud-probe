@@ -384,6 +384,7 @@
         end = null;
         selectedDistanceKm = 0;
         manualFireBaseZ = null;
+        showFireRays = false;
         // New origin => recompute sun position/events before reloading.
         const ts = Number(store.get('timestamp')) || Date.now();
         syncAzimuthToSun(ts);
@@ -403,6 +404,7 @@
         end = null;
         selectedDistanceKm = 0;
         manualFireBaseZ = null;
+        showFireRays = false;
         // New origin => recompute sun position/events before reloading.
         const ts = Number(store.get('timestamp')) || Date.now();
         syncAzimuthToSun(ts);
