@@ -30,6 +30,7 @@ import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
 import { spectrumAreaPath } from '../src/lib/format';
 import { cloudGenusLabel } from '../src/lib/cloudGenus';
 import { language, translate } from '../src/lib/i18n';
+import { buildSpectralSeries } from '../src/lib/spectralSeries';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
@@ -513,6 +514,18 @@ console.log('Cloud genus instability overrides');
         `${manualSeries[0]?.elevation.toFixed(2)} → ${manualSeries[
             manualSeries.length - 1
         ]?.elevation.toFixed(2)}`,
+    );
+    const spectralSeries = buildSpectralSeries(manualSeries);
+    check(
+        'spectral series has five representative bands',
+        spectralSeries.length === 5 &&
+            spectralSeries.every(item => item.absolute.length === manualSeries.length),
+    );
+    check(
+        'spectral ratio stays within incident bounds',
+        spectralSeries.every(item =>
+            item.ratio.every(value => value >= 0 && value <= 1),
+        ),
     );
     check(
         'cloud-free section can trace rays from an arbitrary base',

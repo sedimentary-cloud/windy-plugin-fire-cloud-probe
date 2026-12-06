@@ -87,6 +87,12 @@ const EN: Record<string, string> = {
     '混合相': 'Mixed phase',
     '霞光时间序列': 'Twilight series',
     '霞光光路序列': 'Glow ray series',
+    '光谱序列': 'Spectral series',
+    '绝对强度': 'Absolute intensity',
+    '相对入射': 'Relative to incident',
+    '光谱纵轴': 'Spectral y-axis',
+    '光谱序列折线图': 'Spectral series line chart',
+    '高度角': 'Elevation angle',
     '光路 {elev}°': 'Ray {elev}°',
     '高度角 {elev}° · 顶点 {vertex} km · τa {tau}':
         'Elevation {elev}° · vertex {vertex} km · τa {tau}',

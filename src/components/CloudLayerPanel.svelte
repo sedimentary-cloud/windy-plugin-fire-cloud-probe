@@ -2,6 +2,7 @@
     import { createEventDispatcher, onDestroy } from 'svelte';
     import HabitIcon from './HabitIcon.svelte';
     import SectionPanel from './SectionPanel.svelte';
+    import SpectralSeriesChart from './SpectralSeriesChart.svelte';
     import { rgbToHex } from '../lib/color';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
@@ -310,6 +311,7 @@
                             </span>
                         {/each}
                     </div>
+                    <SpectralSeriesChart rays={glowSeries} selectedIndex={selectedGlowIndex} />
                     {/if}
 
                     {#if detailRay && selectedPalette}
