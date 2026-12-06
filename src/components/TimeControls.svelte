@@ -313,6 +313,38 @@
         }
     }
 
+    .azimuth {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .azimuth-label {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+
+        b {
+            color: #ffcf87;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        span {
+            color: rgba(230, 233, 239, 0.4);
+            font-size: 10.5px;
+        }
+    }
+
+    .azimuth input[type='range'] {
+        display: block;
+        width: 100%;
+        margin: 0;
+        accent-color: #ffcf87;
+        cursor: pointer;
+    }
+
     .parameter-sections {
         display: grid;
         grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
