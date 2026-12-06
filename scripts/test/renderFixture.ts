@@ -79,6 +79,7 @@ const makeRay = (elevation: number, time: number): FireRay => ({
     tauAtm: 0.08,
     tauAerosol: 0.04,
     tauExternal: 0,
+    tauOzone600: 0,
 });
 
 const makeFireCloud = (): FireCloudResult => {

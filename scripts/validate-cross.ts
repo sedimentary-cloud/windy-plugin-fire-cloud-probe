@@ -33,6 +33,7 @@ import { language, translate } from '../src/lib/i18n';
 import { TOOLTIP, tooltipFontUnits } from '../src/lib/chartTooltip';
 import { buildSpectralSeries } from '../src/lib/spectralSeries';
 import { fitBlackbodyTemperature } from '../src/lib/blackbodyFit';
+import { OZONE_CHAPPUIS_TAU_600, ozoneChappuisTau } from '../src/lib/ozone';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
@@ -1711,6 +1712,15 @@ console.log('Fire ray rendering');
         rayDisplayAlpha({ r: 255, g: 100, b: 0 }, true) > orange,
     );
 }
+
+console.log('Ozone Chappuis');
+check(
+    'ozone Chappuis peaks at the horizon estimate',
+    Math.abs(ozoneChappuisTau(600) - OZONE_CHAPPUIS_TAU_600) < 1e-12 &&
+        ozoneChappuisTau(550) < ozoneChappuisTau(600) &&
+        ozoneChappuisTau(700) < ozoneChappuisTau(600),
+    `${ozoneChappuisTau(550).toFixed(3)} / ${ozoneChappuisTau(600).toFixed(3)} / ${ozoneChappuisTau(700).toFixed(3)}`,
+);
 
 console.log('Blackbody fit');
 check(

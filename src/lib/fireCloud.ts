@@ -19,6 +19,7 @@ import {
 } from './color';
 import { elevationAtDistance, fieldValueAt, type CrossSection } from './crossSection';
 import { WEHRLI_1985_SPECTRUM_400_700_NM } from './solarSpectrum';
+import { ozoneChappuisTau, OZONE_CHAPPUIS_TAU_600 } from './ozone';
 import type { CloudTableRow } from './cloudTable';
 import { solarElevation } from './sun';
 import {
@@ -50,6 +51,8 @@ export interface FireRay {
     tauAerosol: number; // 550 nm
     /** Constant above-model-top bias correction included in tauAtm. */
     tauExternal: number;
+    /** Fixed horizon ozone Chappuis optical depth at 600 nm. */
+    tauOzone600: number;
 }
 
 export interface AerosolOptions {
@@ -341,7 +344,8 @@ const traceRay = (
         const tau =
             tauAtm * Math.pow(lambda / 550, -RAYLEIGH_EXP) +
             tauAerosol * Math.pow(lambda / 550, -AEROSOL_EXP) +
-            tauCloud;
+            tauCloud +
+            ozoneChappuisTau(lambda);
         return SOLAR_SPECTRUM[i] * Math.exp(-tau);
     });
     const rgb = spectrumToRgb(spectrum);
@@ -357,6 +361,7 @@ const traceRay = (
         tauAtm,
         tauAerosol,
         tauExternal,
+        tauOzone600: OZONE_CHAPPUIS_TAU_600,
     };
 };
 
