@@ -621,12 +621,12 @@
                     <summary>sun/sky 混合与霾</summary>
                     <div class="doc-sub-body">
                         <div class="formula">
-                            f = sigmoid(column / 19)，k = 8<br />
+                            f = sigmoid(column / 19)，k = 8，中点 0.3<br />
                             base = (1 − f) · sun + f · sky<br />
                             haze = row / 9
                         </div>
                         <p>
-                            sigmoid 是两端较缓、中间较陡的 logistic S 曲线；不用线性横轴混合。
+                            sigmoid 是两端较缓、中间较陡的 logistic S 曲线，中点偏向纯阳光端，天空色块更多；不用线性横轴混合。
                             霾层用同亮度的平坦光谱混入，并整体变暗：
                         </p>
                         <div class="formula">

@@ -75,11 +75,16 @@ const mix = (a: number[], b: number[], f: number): number[] =>
 
 /** Logistic S-curve: slow at both ends, steeper through the middle. */
 const SIGMOID_STEEPNESS = 8;
-const SIGMOID_LOW = 1 / (1 + Math.exp(SIGMOID_STEEPNESS * 0.5));
-const SIGMOID_SPAN = 1 - 2 * SIGMOID_LOW;
+// Shift the midpoint toward the pure-sun end so the sky side owns more
+// columns, while keeping the two ends exactly 0 and 1.
+const SIGMOID_CENTER = 0.3;
+const rawSigmoid = (t: number): number =>
+    1 / (1 + Math.exp(-SIGMOID_STEEPNESS * (t - SIGMOID_CENTER)));
+const SIGMOID_LOW = rawSigmoid(0);
+const SIGMOID_HIGH = rawSigmoid(1);
+const SIGMOID_SPAN = SIGMOID_HIGH - SIGMOID_LOW;
 const sigmoid = (t: number): number =>
-    (1 / (1 + Math.exp(-SIGMOID_STEEPNESS * (t - 0.5))) - SIGMOID_LOW) /
-    SIGMOID_SPAN;
+    (rawSigmoid(t) - SIGMOID_LOW) / SIGMOID_SPAN;
 
 const normalizeShape = (spectrum: number[]): number[] => {
     const y = luminanceOfLinearRgb(spectrumToLinearRgb(spectrum));

@@ -902,10 +902,12 @@ console.log('Cloud genus instability overrides');
         `${palette.cells[0].skyMix} / ${palette.cells[19].skyMix}`,
     );
     check(
-        'palette mix is sigmoid rather than linear',
-        palette.cells[5].skyMix < 5 / 19 &&
-            palette.cells[15].skyMix > 15 / 19,
-        `${palette.cells[5].skyMix.toFixed(3)} / ${palette.cells[15].skyMix.toFixed(3)}`,
+        'palette mix is a sky-leaning sigmoid',
+        palette.cells[5].skyMix > 5 / 19 &&
+            palette.cells[10].skyMix > 0.6 &&
+            palette.cells[15].skyMix > 15 / 19 &&
+            palette.cells[19].skyMix === 1,
+        `${palette.cells[5].skyMix.toFixed(3)} / ${palette.cells[10].skyMix.toFixed(3)} / ${palette.cells[15].skyMix.toFixed(3)}`,
     );
     const redSun = WAVELENGTHS.map((_, i) => (i < 8 ? 1 : 0));
     const blueSun = WAVELENGTHS.map((_, i) => (i > 22 ? 1 : 0));
