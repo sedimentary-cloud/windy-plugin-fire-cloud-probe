@@ -100,6 +100,7 @@
     let placeName = '';
     let placeNameRequest = 0;
     let initialTimestamp: number | null = null;
+    let lastPluginTimestamp: number | null = null;
     let timestampTouched = false;
     let aerosolAodAbort: AbortController | null = null;
     let manualAerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
@@ -196,7 +197,10 @@
     const setStoreTimestamp = (ts: number): boolean => {
         const changed = store.set('timestamp', ts);
         const accepted = changed !== false || Number(store.get('timestamp')) === ts;
-        if (accepted && changed !== false) timestampTouched = true;
+        if (accepted && changed !== false) {
+            timestampTouched = true;
+            lastPluginTimestamp = ts;
+        }
         return accepted;
     };
 
@@ -591,7 +595,15 @@
         placeNameRequest++;
         hoverMarker?.remove();
         removeMapLine();
-        if (timestampTouched && initialTimestamp !== null && Number.isFinite(initialTimestamp)) {
+        const currentTimestamp = Number(store.get('timestamp'));
+        const pluginStillOwnsTimestamp =
+            lastPluginTimestamp === null || currentTimestamp === lastPluginTimestamp;
+        if (
+            timestampTouched &&
+            pluginStillOwnsTimestamp &&
+            initialTimestamp !== null &&
+            Number.isFinite(initialTimestamp)
+        ) {
             store.set('timestamp', initialTimestamp);
         }
     });
