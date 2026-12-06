@@ -759,6 +759,7 @@
     @container (max-width: 560px) {
         .mobile-params-toggle {
             display: flex;
+            margin-bottom: 8px;
         }
 
         .params-stack.collapsed {

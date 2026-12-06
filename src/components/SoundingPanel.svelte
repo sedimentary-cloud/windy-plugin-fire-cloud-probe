@@ -317,27 +317,6 @@
         min-width: 0;
     }
 
-    @container (max-width: 560px) {
-        .profile-grid {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .skewt-wrap {
-            overflow-x: auto;
-            overflow-y: hidden;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: thin;
-        }
-
-        .skewt-wrap :global(svg) {
-            min-width: 520px;
-        }
-
-        .mobile-scroll-hint {
-            display: block;
-        }
-    }
-
     .profile-grid {
         display: grid;
         grid-template-columns: 55fr 45fr;
@@ -546,4 +525,24 @@
             opacity: 0.55;
         }
     }
-</style>
+    @container (max-width: 560px) {
+        .profile-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .skewt-wrap {
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+
+        .skewt-wrap :global(svg) {
+            min-width: 520px;
+        }
+
+        .mobile-scroll-hint {
+            display: block;
+        }
+    }
+    </style>
