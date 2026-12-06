@@ -13,7 +13,8 @@
         "check:bundle": "node scripts/check-bundle.mjs",
         "test": "rm -rf build-test && tsc -p tsconfig.test.json && echo '{\"type\":\"commonjs\"}' > build-test/package.json && node build-test/scripts/validate-cross.js",
         "verify": "npm run typecheck && npm run check:version && npm run build && npm run check:bundle && npm test",
-        "release": "node scripts/publish.mjs"
+        "release": "node scripts/publish.mjs",
+        "bump": "node scripts/bump-version.mjs"
     },
     "keywords": [
         "windy",
@@ -44,7 +45,7 @@
         "svelte": "^4.2.20",
         "svelte-check": "^3.8.6",
         "svelte-preprocess": "^5.1.4",
-        "svelte-preprocess-less": "^0.4.4",
+        "svelte-preprocess-less": "^0.4.0",
         "typescript": "^5.9.3"
     }
 }
