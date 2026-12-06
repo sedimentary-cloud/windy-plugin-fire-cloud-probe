@@ -149,7 +149,7 @@
         margin: -2px 0 8px;
         color: inherit;
         font-size: 12.5px;
-        opacity: 0.82;
+        opacity: 0.92;
     }
 
     summary {
@@ -178,58 +178,124 @@
 
     table {
         width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 8px;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin: 8px 0 10px;
+        table-layout: fixed;
     }
 
     th {
-        padding: 3px 4px;
-        text-align: left;
+        padding: 0 6px 4px;
+        text-align: center;
         font-weight: 500;
-        font-size: 11px;
-        opacity: 0.55;
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: rgba(230, 233, 239, 0.48);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    th:first-child {
+        width: 28%;
+    }
+
+    th:nth-child(2) {
+        width: 26%;
+    }
+
+    th:last-child {
+        width: 30px;
     }
 
     td {
-        padding: 3px 4px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 3px 6px;
+        text-align: center;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    tbody tr:hover td {
+        background: rgba(255, 255, 255, 0.022);
     }
 
     input {
-        width: 58px;
+        display: block;
+        width: 60pxpx;
+        height: 26px;
+        margin: 0 auto;
+        padding: 0 4px;
         box-sizing: border-box;
-        padding: 3px 5px;
-        color: inherit;
-        background: rgba(0, 0, 0, 0.25);
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 3px;
+        color: #e6e9ef;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 5px;
         font: inherit;
+        font-size: 12px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        color-scheme: dark;
+        appearance: textfield;
+
+        &::-webkit-inner-spin-button,
+        &::-webkit-outer-spin-button {
+            margin: 0;
+            appearance: none;
+        }
+
+        &:hover {
+            border-color: rgba(255, 255, 255, 0.26);
+        }
+
+        &:focus {
+            outline: none;
+            border-color: rgba(255, 207, 135, 0.65);
+        }
     }
 
     button {
-        padding: 3px 7px;
-        color: inherit;
-        background: rgba(255, 255, 255, 0.08);
+        min-height: 25px;
+        padding: 2px 8px;
+        color: rgba(230, 233, 239, 0.62);
+        background: transparent;
         border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 3px;
+        border-radius: 5px;
         cursor: pointer;
         font: inherit;
-    }
+        font-size: 11.5px;
 
-    button:hover {
-        background: rgba(255, 255, 255, 0.16);
+        &:hover {
+            color: #e6e9ef;
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        &:focus-visible {
+            outline: 2px solid rgba(255, 207, 135, 0.65);
+            outline-offset: 1px;
+        }
     }
 
     .remove {
         width: 24px;
         height: 24px;
+        min-height: 0;
         padding: 0;
         line-height: 20px;
-        opacity: 0.6;
+        color: rgba(230, 233, 239, 0.42);
+        border-color: transparent;
+        font-size: 14px;
+
+        &:hover {
+            color: #ff8a8a;
+            border-color: rgba(255, 138, 138, 0.35);
+        }
     }
 
     .actions {
         display: flex;
-        gap: 8px;
+        gap: 6px;
+        margin-top: 2px;
     }
 </style>
