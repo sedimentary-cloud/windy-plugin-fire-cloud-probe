@@ -23,6 +23,7 @@
     export let validDateLabel = '';
     export let validTimeLabel = '';
     export let resetToken = 0;
+    export let loading = false;
 
     const nearestPointIndex = (points: CrossPoint[], distanceKm: number): number | null => {
         if (points.length === 0) return null;
@@ -131,7 +132,7 @@
                 {/if}
             </p>
 
-            <div class="profile-grid">
+            <div class="profile-grid" class:loading>
                 <div class="skewt-col">
                     <div class="skewt-wrap">
                         <SkewT
@@ -306,6 +307,12 @@
                         {/if}
                     </div>
                 </div>
+                {#if loading}
+                    <div class="sounding-loading" role="status" aria-live="polite">
+                        <span class="sounding-spinner" aria-hidden="true"></span>
+                        <b>{t('正在更新探空…')}</b>
+                    </div>
+                {/if}
             </div>
         </div>
         </SectionPanel>
@@ -317,10 +324,43 @@
     }
 
     .profile-grid {
+        position: relative;
         display: grid;
         grid-template-columns: 55fr 45fr;
         gap: 10px;
         align-items: start;
+    }
+
+    .sounding-loading {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 6px;
+        background: rgba(28, 31, 36, 0.62);
+        backdrop-filter: blur(1px);
+        color: rgba(230, 233, 239, 0.72);
+        font-size: 13px;
+        letter-spacing: 0.02em;
+    }
+
+    .sounding-spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-top-color: #ffcf87;
+        border-radius: 50%;
+        animation: sounding-spin 0.8s linear infinite;
+    }
+
+    @keyframes sounding-spin {
+        to {
+            transform: rotate(360deg);
+        }
     }
 
     .skewt-col,

@@ -781,6 +781,7 @@
         {validDateLabel}
         {validTimeLabel}
         resetToken={selectionResetToken}
+        loading={status === 'loading'}
     />
 
     <ProjectDocs />

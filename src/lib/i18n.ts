@@ -150,6 +150,7 @@ const EN: Record<string, string> = {
     '风（原始）': 'Wind (raw)',
     '地下': 'Below ground',
     '加载中…': 'Loading…',
+    '正在更新探空…': 'Updating sounding…',
     '北': 'N',
     '东': 'E',
     '南': 'S',
