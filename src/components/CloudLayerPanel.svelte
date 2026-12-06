@@ -989,6 +989,7 @@
 
     .glow-detail-grid {
         display: grid;
+        width: 100%;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 12px;
         align-items: stretch;
@@ -997,6 +998,8 @@
     .spectrum-box {
         display: flex;
         flex-direction: column;
+        width: 100%;
+        min-width: 0;
     }
 
     .detail-title {
@@ -1020,6 +1023,7 @@
         width: 100%;
         flex: 1 1 auto;
         min-height: 92px;
+        box-sizing: border-box;
         background: rgba(0, 0, 0, 0.22);
         border: 1px solid rgba(255, 255, 255, 0.07);
     }

@@ -123,7 +123,20 @@
         if (next) hover = next;
     };
 
-    const onChartPointerLeave = () => {
+    const onChartPointerDown = (event: PointerEvent) => {
+        const next = chartIndexAt(event.clientX);
+        if (next) hover = next;
+    };
+
+    const onChartPointerLeave = (event: PointerEvent) => {
+        // Touch has no hover; keep the tapped readout until the next tap
+        // outside the chart.
+        if (event.pointerType === 'touch') return;
+        hover = null;
+    };
+
+    const dismissOnOutsidePointer = (event: PointerEvent) => {
+        if (!svgEl || !(event.target instanceof Node) || svgEl.contains(event.target)) return;
         hover = null;
     };
 
@@ -167,9 +180,13 @@
             if (width > 0) chartWidth = width;
         });
         svgResizeObserver.observe(svgEl);
+        document.addEventListener('pointerdown', dismissOnOutsidePointer);
     });
 
-    onDestroy(() => svgResizeObserver?.disconnect());
+    onDestroy(() => {
+        svgResizeObserver?.disconnect();
+        document.removeEventListener('pointerdown', dismissOnOutsidePointer);
+    });
 </script>
 
 {#if count > 0}
@@ -204,6 +221,7 @@
             on:click={onChartClick}
             on:keydown={onChartKeydown}
             on:pointermove={onChartPointerMove}
+            on:pointerdown={onChartPointerDown}
             on:pointerleave={onChartPointerLeave}
         >
             <g class="grid">
@@ -286,6 +304,8 @@
 <style lang="less">
     @import '../styles/mixins.less';
     .spectral-chart {
+        width: 100%;
+        min-width: 0;
         margin: 2px 0 4px;
     }
 
@@ -344,6 +364,7 @@
         width: 100%;
         height: auto;
         overflow: hidden;
+        box-sizing: border-box;
         background: @chart-bg;
         border-radius: @r-panel;
         cursor: crosshair;
