@@ -4,6 +4,7 @@
     import SectionPanel from './SectionPanel.svelte';
     import SpectralSeriesChart from './SpectralSeriesChart.svelte';
     import SpectrumPlot from './SpectrumPlot.svelte';
+    import SpectrumInspector from './SpectrumInspector.svelte';
     import LoadingMask from './LoadingMask.svelte';
     import { rgbToHex } from '../lib/color';
     import { fitBlackbodyTemperature } from '../lib/blackbodyFit';
@@ -486,7 +487,7 @@
                                                     <span class="copy-ok">{t('已复制')}</span>
                                                 {/if}
                                             </div>
-                                            <SpectrumPlot
+                                            <SpectrumInspector
                                                 spectrum={selectedPaletteCell.spectrum}
                                                 gradientId="palette-spectrum-rainbow"
                                             />
