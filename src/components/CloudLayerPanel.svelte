@@ -7,7 +7,7 @@
     import SpectrumInspector from './SpectrumInspector.svelte';
     import LoadingMask from './LoadingMask.svelte';
     import { rgbToHex } from '../lib/color';
-    import { fitBlackbodyTemperature } from '../lib/blackbodyFit';
+    import { blackbodyFitOutOfRange, fitBlackbodyTemperature } from '../lib/blackbodyFit';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
     import { habitLabel, habitSubLabel } from '../lib/habitLabel';
@@ -107,6 +107,7 @@
     $: blackbodyTemperature = detailRay
         ? fitBlackbodyTemperature(detailRay.spectrum)
         : 0;
+    $: blackbodyOutOfRange = blackbodyFitOutOfRange(blackbodyTemperature);
     $: if (detailRay !== lastDetailRay) {
         lastDetailRay = detailRay;
         spectrumHover = null;
@@ -411,7 +412,11 @@
                                             fill
                                         />
                                     <div class="spectrum-bb" title={t('黑体辐射温度')}>
-                                        T_bb = {blackbodyTemperature} K
+                                        {#if blackbodyOutOfRange}
+                                            T_bb：{t('超出拟合范围')}
+                                        {:else}
+                                            T_bb = {blackbodyTemperature} K
+                                        {/if}
                                     </div>
                                     {#if spectrumHoverValue}
                                         <div class="spectrum-hover">

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy, onMount } from 'svelte';
     import SpectrumPlot from './SpectrumPlot.svelte';
-    import { fitBlackbodyTemperature } from '../lib/blackbodyFit';
+    import { blackbodyFitOutOfRange, fitBlackbodyTemperature } from '../lib/blackbodyFit';
     import { SOLAR_SPECTRUM, WAVELENGTHS } from '../lib/fireCloud';
     import { spectralFeatureAt } from '../lib/spectralFeatures';
     import { t } from '../lib/i18n';
@@ -22,6 +22,7 @@
     $: blackbodyTemperature = spectrum.length
         ? fitBlackbodyTemperature(spectrum)
         : 0;
+    $: blackbodyOutOfRange = blackbodyFitOutOfRange(blackbodyTemperature);
 
     $: hoverValues =
         hover && spectrum.length
@@ -87,7 +88,11 @@
         cursorX={hover?.x ?? null}
     />
     <div class="spectrum-bb" title={t('黑体辐射温度')}>
-        T_bb = {blackbodyTemperature} K
+        {#if blackbodyOutOfRange}
+            T_bb：{t('超出拟合范围')}
+        {:else}
+            T_bb = {blackbodyTemperature} K
+        {/if}
     </div>
     {#if hoverValues}
         <div class="spectrum-hover">

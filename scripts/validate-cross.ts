@@ -32,7 +32,7 @@ import { cloudGenusLabel } from '../src/lib/cloudGenus';
 import { currentLanguage, currentLocale, setLanguage, t, translate } from '../src/lib/i18n';
 import { TOOLTIP, tooltipFontUnits } from '../src/lib/chartTooltip';
 import { buildSpectralSeries } from '../src/lib/spectralSeries';
-import { fitBlackbodyTemperature } from '../src/lib/blackbodyFit';
+import { blackbodyFitOutOfRange, fitBlackbodyTemperature } from '../src/lib/blackbodyFit';
 import { OZONE_CHAPPUIS_TAU_600, ozoneChappuisTau } from '../src/lib/ozone';
 import { spectralFeatureAt } from '../src/lib/spectralFeatures';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
@@ -1750,6 +1750,13 @@ check(
     'blackbody fit recovers the solar spectrum temperature',
     Math.abs(fitBlackbodyTemperature(SOLAR_SPECTRUM) - 5780) < 250,
     `${fitBlackbodyTemperature(SOLAR_SPECTRUM)} K`,
+);
+check(
+    'blackbody fit reports both interval boundaries',
+    blackbodyFitOutOfRange(1000) &&
+        blackbodyFitOutOfRange(50_000) &&
+        !blackbodyFitOutOfRange(0) &&
+        !blackbodyFitOutOfRange(5893),
 );
 check(
     'a dark spectrum returns 0 K',

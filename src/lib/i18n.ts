@@ -111,6 +111,7 @@ const EN: Record<string, string> = {
     '霞光光路序列': 'Glow ray series',
     '光谱序列': 'Spectral series',
     '黑体辐射温度': 'Blackbody radiation temperature',
+    '超出拟合范围': 'Outside fit range',
     'G band · 太阳 CH 吸收': 'G band · solar CH absorption',
     'Hβ · 太阳氢吸收': 'Hβ · solar hydrogen absorption',
     'Mg b · 太阳镁吸收': 'Mg b · solar magnesium absorption',

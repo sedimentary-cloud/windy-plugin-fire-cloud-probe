@@ -41,6 +41,10 @@ const residualAt = (observed: number[], temperature: number): number => {
     return residual;
 };
 
+/** True when the optimum hit either edge of the fit interval. */
+export const blackbodyFitOutOfRange = (temperature: number): boolean =>
+    temperature > 0 && (temperature <= T_MIN || temperature >= T_MAX);
+
 /**
  * Fit a blackbody temperature to a spectrum, ignoring absolute intensity.
  * Returns 0 K for a spectrum that is too dark to constrain a shape.
