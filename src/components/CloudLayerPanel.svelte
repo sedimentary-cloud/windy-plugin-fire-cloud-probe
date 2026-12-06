@@ -70,6 +70,7 @@
     let hoveredPaletteIndex: number | null = null;
     let copiedPaletteHex = '';
     let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
+    let destroyed = false;
 
     // A new ray series always opens on its first colour block. Keep the
     // user's click selection until the series itself changes.
@@ -137,6 +138,7 @@
     const copyPaletteColor = (hex: string, index: number) => {
         selectedPaletteIndex = index;
         const done = () => {
+            if (destroyed) return;
             copiedPaletteHex = hex;
             if (copyResetTimer !== null) clearTimeout(copyResetTimer);
             copyResetTimer = setTimeout(() => {
@@ -145,6 +147,7 @@
             }, 1600);
         };
         const fallback = () => {
+            if (destroyed) return;
             const area = document.createElement('textarea');
             area.value = hex;
             area.style.position = 'fixed';
@@ -166,6 +169,7 @@
     };
 
     onDestroy(() => {
+        destroyed = true;
         if (copyResetTimer !== null) clearTimeout(copyResetTimer);
     });
 </script>
