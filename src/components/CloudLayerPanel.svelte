@@ -45,11 +45,18 @@
         type === 'sunrise' ? t('日出') : t('日落');
 
     let selectedGlowIndex: number | null = null;
+    let lastGlowSeries: FireRay[] | null = null;
     let selectedPaletteIndex: number | null = null;
     let hoveredPaletteIndex: number | null = null;
     let copiedPaletteHex = '';
     let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
 
+    // A new ray series always opens on its first colour block. Keep the
+    // user's click selection until the series itself changes.
+    $: if (glowSeries !== lastGlowSeries) {
+        lastGlowSeries = glowSeries;
+        selectedGlowIndex = glowSeries.length > 0 ? 0 : null;
+    }
     $: if (selectedGlowIndex !== null && selectedGlowIndex >= glowSeries.length) {
         selectedGlowIndex = null;
     }
