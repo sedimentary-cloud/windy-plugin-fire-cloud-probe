@@ -1,6 +1,8 @@
 <script lang="ts">
     import { chooseRingStep, fitHodographView, ringMaximum } from '../lib/hodograph';
     import { t } from '../lib/i18n';
+    import { tooltipFontUnits } from '../lib/chartTooltip';
+    import { onDestroy, onMount } from 'svelte';
     import { nearestPointIndex } from '../lib/interaction';
     import { toSpeedDir, windAtHeight, type ProfileLevel, type Wind } from '../lib/thermo';
 
@@ -26,6 +28,8 @@
     const LEGEND_STOPS = [0, 3000, 6000, 9000, 12000];
 
     let svgEl: SVGSVGElement;
+    let chartWidth = 420;
+    let svgResizeObserver: ResizeObserver | null = null;
     let dragging = false;
     type HoverState = {
         x: number;
@@ -34,6 +38,7 @@
     };
 
     let hover: HoverState | null = null;
+    $: tooltipFontSize = tooltipFontUnits(VIEW_W, chartWidth);
     // Touch has no hover: tapping the trace pins the nearest sample readout.
     let pinnedHover: HoverState | null = null;
     $: activeHover = pinnedHover ?? hover;
@@ -247,6 +252,17 @@
         lastLevels = levels;
         pinnedHover = null;
     }
+
+    onMount(() => {
+        if (!svgEl || typeof ResizeObserver === 'undefined') return;
+        svgResizeObserver = new ResizeObserver(entries => {
+            const width = entries[0]?.contentRect.width ?? 0;
+            if (width > 0) chartWidth = width;
+        });
+        svgResizeObserver.observe(svgEl);
+    });
+
+    onDestroy(() => svgResizeObserver?.disconnect());
 </script>
 
 <svg
@@ -376,7 +392,7 @@
         {@const boxH = 58}
         {@const bx = Math.min(Math.max(activeHover.x + 12, 8), VIEW_W - boxW - 8)}
         {@const by = Math.min(Math.max(activeHover.y - boxH - 10, 8), VIEW_H - boxH - 8)}
-        <g class="tooltip" pointer-events="none">
+        <g class="tooltip" pointer-events="none" style="font-size:{tooltipFontSize}px">
             <rect x={bx} y={by} width={boxW} height={boxH} rx="4" />
             <text x={bx + 8} y={by + 22} class="tip-main">
                 {`${(s.z / 1000).toFixed(2)} km · ${formatSpeed(speed)}`}
@@ -497,18 +513,18 @@
     }
 
     .tooltip rect {
-        fill: rgba(16, 18, 22, 0.94);
-        stroke: rgba(255, 255, 255, 0.18);
+        fill: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
+        stroke: var(--tooltip-border, rgba(255, 255, 255, 0.18));
         stroke-width: 0.8;
     }
     .tooltip text {
-        font-size: 16px;
+        font-size: inherit;
     }
     .tip-main {
-        fill: #e6e9ef;
+        fill: var(--tooltip-text, #e6e9ef);
     }
     .tip-sub {
-        fill: #b8c2d0;
+        fill: var(--tooltip-muted, #b8c2d0);
     }
 
     .hint {

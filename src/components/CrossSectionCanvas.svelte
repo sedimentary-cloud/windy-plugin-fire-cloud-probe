@@ -261,12 +261,12 @@
         z-index: 2;
         width: 216px;
         padding: 6px 8px;
-        border: 1px solid rgba(255, 207, 135, 0.35);
-        border-radius: 6px;
-        background: rgba(18, 22, 28, 0.94);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        border: 1px solid var(--tooltip-border, rgba(255, 255, 255, 0.18));
+        border-radius: var(--tooltip-radius, 4px);
+        background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
         pointer-events: none;
-        font-size: 11.875px;
+        font-family: var(--tooltip-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: var(--tooltip-font-size, 12.5px);
         line-height: 1.45;
 
         div {
@@ -276,10 +276,11 @@
         }
 
         span {
-            opacity: 0.5;
+            color: var(--tooltip-muted, #b8c2d0);
         }
 
         b {
+            color: var(--tooltip-text, #e6e9ef);
             font-weight: 500;
             white-space: nowrap;
         }

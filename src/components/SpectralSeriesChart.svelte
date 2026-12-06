@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
+    import { createEventDispatcher, onDestroy, onMount } from 'svelte';
     import type { FireRay } from '../lib/fireCloud';
+    import { tooltipFontUnits } from '../lib/chartTooltip';
     import { formatClockSeconds } from '../lib/format';
     import { t } from '../lib/i18n';
     import { buildSpectralSeries } from '../lib/spectralSeries';
@@ -11,8 +12,10 @@
     const dispatch = createEventDispatcher<{ selectindex: number }>();
     let mode: 'absolute' | 'ratio' = 'absolute';
     let svgEl: SVGSVGElement;
+    let svgResizeObserver: ResizeObserver | null = null;
 
     const VIEW_W = 420;
+    let chartWidth = VIEW_W;
     const VIEW_H = 120;
     const M = { top: 16, bottom: 4 };
     const plotW = VIEW_W;
@@ -70,6 +73,15 @@
 
     const BOX_W = 166;
     const BOX_H = 70;
+    $: tooltipFontSize = tooltipFontUnits(VIEW_W, chartWidth);
+    // The value box is laid out in the old 9-unit metrology, then scaled with
+    // the shared tooltip type size so its physical dimensions stay consistent.
+    // Cap it so the box cannot outgrow this deliberately short chart.
+    const MAX_BOX_SCALE = (VIEW_H - M.top - 4) / BOX_H;
+    $: tooltipScale = Math.min(tooltipFontSize / 9, MAX_BOX_SCALE);
+    $: effectiveTooltipFont = 9 * tooltipScale;
+    $: boxW = BOX_W * tooltipScale;
+    $: boxH = BOX_H * tooltipScale;
     $: selectedX =
         selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
             ? xOf(selectedIndex)
@@ -90,9 +102,9 @@
             : [];
     $: tooltipX = Math.max(
         4,
-        selectedX + 10 + BOX_W <= VIEW_W - 4
+        selectedX + 10 + boxW <= VIEW_W - 4
             ? selectedX + 10
-            : selectedX - BOX_W - 10,
+            : selectedX - boxW - 10,
     );
 
     const onChartClick = (event: MouseEvent) => {
@@ -133,6 +145,17 @@
         values
             .map((value, index) => `${index === 0 ? 'M' : 'L'}${xOf(index).toFixed(1)},${yOf(value, view).toFixed(1)}`)
             .join(' ');
+
+    onMount(() => {
+        if (!svgEl || typeof ResizeObserver === 'undefined') return;
+        svgResizeObserver = new ResizeObserver(entries => {
+            const width = entries[0]?.contentRect.width ?? 0;
+            if (width > 0) chartWidth = width;
+        });
+        svgResizeObserver.observe(svgEl);
+    });
+
+    onDestroy(() => svgResizeObserver?.disconnect());
 </script>
 
 {#if count > 0}
@@ -209,10 +232,10 @@
             </g>
 
             {#if selectedValues.length > 0}
-                <g class="value-box">
-                    <rect x={tooltipX} y={M.top + 3} width={BOX_W} height={BOX_H} rx="4" />
-                    <text class="value-time" x={tooltipX + 8} y={M.top + 13}>
-                        {mode === 'absolute' ? t('绝对强度') : t('相对入射')}
+                <g class="value-box" style="font-size:{effectiveTooltipFont}px">
+                    <rect x={tooltipX} y={M.top + 3} width={boxW} height={boxH} rx="4" />
+                    <text class="value-time" x={tooltipX + 8 * tooltipScale} y={M.top + 13 * tooltipScale}>
+                        {mode === 'absolute' ? 'I' : 'I / I₀'}
                         {#if selectedRay && selectedRay.time !== null}
                             · {formatClockSeconds(selectedRay.time)}
                         {:else if selectedRay}
@@ -221,20 +244,20 @@
                     </text>
                     {#each selectedValues as item, index}
                         <circle
-                            cx={tooltipX + 11}
-                            cy={M.top + 22 + index * 10}
-                            r="2.3"
+                            cx={tooltipX + 11 * tooltipScale}
+                            cy={M.top + (22 + index * 10) * tooltipScale}
+                            r={2.3 * tooltipScale}
                             fill={item.color}
                         />
                         <text
                             class="value-nm"
-                            x={tooltipX + 18}
-                            y={M.top + 25 + index * 10}
+                            x={tooltipX + 18 * tooltipScale}
+                            y={M.top + (25 + index * 10) * tooltipScale}
                         >{item.nm} nm</text>
                         <text
                             class="value-number"
-                            x={tooltipX + BOX_W - 8}
-                            y={M.top + 25 + index * 10}
+                            x={tooltipX + boxW - 8 * tooltipScale}
+                            y={M.top + (25 + index * 10) * tooltipScale}
                             text-anchor="end"
                         >{formatValue(item.value)}</text>
                     {/each}
@@ -351,28 +374,29 @@
     }
 
     .value-box rect {
-        fill: rgba(16, 18, 22, 0.94);
-        stroke: rgba(255, 255, 255, 0.18);
+        fill: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
+        stroke: var(--tooltip-border, rgba(255, 255, 255, 0.18));
         stroke-width: 0.8;
     }
 
     .value-box text {
-        font-size: 9px;
-        fill: #e6e9ef;
+        font-size: 1em;
+        fill: var(--tooltip-text, #e6e9ef);
     }
 
     .value-box .value-time {
-        fill: #b8c2d0;
-        font-size: 8.5px;
+        fill: var(--tooltip-muted, #b8c2d0);
+        font-size: 0.95em;
     }
 
     .value-box .value-nm {
-        fill: #b8c2d0;
-        font-size: 9px;
+        fill: var(--tooltip-muted, #b8c2d0);
+        font-size: 1em;
     }
 
     .value-box .value-number {
-        fill: #e6e9ef;
+        fill: var(--tooltip-text, #e6e9ef);
+        font-size: 1em;
         font-variant-numeric: tabular-nums;
     }
 </style>

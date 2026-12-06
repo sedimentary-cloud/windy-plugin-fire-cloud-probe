@@ -16,6 +16,7 @@
     import { cloudColor } from '../render/colors';
     import { stabilityOverlayColor } from '../lib/stability';
     import { t } from '../lib/i18n';
+    import { tooltipFontUnits } from '../lib/chartTooltip';
 
     import type { Profile } from '../lib/profile';
     import { onDestroy, onMount } from 'svelte';
@@ -37,6 +38,7 @@
 
     let svgEl: SVGSVGElement;
     let compact = false;
+    let svgWidth = 600;
     let svgResizeObserver: ResizeObserver | null = null;
     let hover: { x: number; y: number; level: ProfileLevel } | null = null;
     // Touch has no hover: a tap pins the nearest level readout until the next tap.
@@ -57,6 +59,7 @@
     const BARB_X = 506;
     const LABEL_X = 548;
     $: labelX = compact ? 514 : LABEL_X;
+    $: tooltipFontSize = tooltipFontUnits(VIEW_W, svgWidth);
     const CLIP_ID = 'skewt-plot-clip';
 
     // Pressure levels that get text labels (grid lines are still drawn for all).
@@ -263,6 +266,7 @@
         if (!svgEl || typeof ResizeObserver === 'undefined') return;
         svgResizeObserver = new ResizeObserver(entries => {
             const width = entries[0]?.contentRect.width ?? 0;
+            if (width > 0) svgWidth = width;
             compact = width > 0 && width < 500;
         });
         svgResizeObserver.observe(svgEl);
@@ -536,7 +540,7 @@
         {@const line2 = compact ? 60 : 46}
         {@const bx = Math.min(Math.max(activeHover.x + 14, M.left + 4), PLOT_RIGHT - boxW - 4)}
         {@const by = Math.min(Math.max(activeHover.y - boxH - 10, M.top + 4), VIEW_H - M.bottom - boxH - 4)}
-        <g class="tooltip" pointer-events="none">
+        <g class="tooltip" pointer-events="none" style="font-size:{tooltipFontSize}px">
             <rect x={bx} y={by} width={boxW} height={boxH} rx="4" />
             <text x={bx + 8} y={by + line1} class="tip-main">
                 {`${l.p.toFixed(0)} hPa · ${(l.z / 1000).toFixed(2)} km`}
@@ -702,18 +706,18 @@
     }
 
     .tooltip rect {
-        fill: rgba(16, 18, 22, 0.94);
-        stroke: rgba(255, 255, 255, 0.18);
+        fill: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
+        stroke: var(--tooltip-border, rgba(255, 255, 255, 0.18));
         stroke-width: 0.8;
     }
     .tooltip text {
-        font-size: 16px;
+        font-size: inherit;
     }
     .tip-main {
-        fill: #e6e9ef;
+        fill: var(--tooltip-text, #e6e9ef);
     }
     .tip-sub {
-        fill: #b8c2d0;
+        fill: var(--tooltip-muted, #b8c2d0);
     }
 
     .lcl {
@@ -752,7 +756,4 @@
         stroke-width: 1.4;
     }
 
-    .chart.compact .tooltip text {
-        font-size: 23px;
-    }
 </style>

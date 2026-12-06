@@ -30,6 +30,7 @@ import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
 import { spectrumAreaPath } from '../src/lib/format';
 import { cloudGenusLabel } from '../src/lib/cloudGenus';
 import { language, translate } from '../src/lib/i18n';
+import { TOOLTIP, tooltipFontUnits } from '../src/lib/chartTooltip';
 import { buildSpectralSeries } from '../src/lib/spectralSeries';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
@@ -1702,6 +1703,17 @@ console.log('Fire ray rendering');
         rayDisplayAlpha({ r: 255, g: 100, b: 0 }, true) > orange,
     );
 }
+
+console.log('Shared tooltip tokens');
+check(
+    'SVG tooltip font units target the shared CSS size',
+    Math.abs(tooltipFontUnits(420, 420) - TOOLTIP.fontPx) < 1e-9 &&
+        Math.abs(tooltipFontUnits(600, 600) - TOOLTIP.fontPx) < 1e-9,
+);
+check(
+    'tooltip font grows when the chart is rendered narrower than its viewBox',
+    tooltipFontUnits(420, 300) > TOOLTIP.fontPx,
+);
 
 console.log('Responsive plot margins');
 check(

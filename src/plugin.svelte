@@ -753,6 +753,13 @@
         font-size: 13.75px;
         color: #e6e9ef;
         overflow-x: clip;
+        --tooltip-font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        --tooltip-font-size: 12.5px;
+        --tooltip-bg: rgba(16, 18, 22, 0.94);
+        --tooltip-border: rgba(255, 255, 255, 0.18);
+        --tooltip-text: #e6e9ef;
+        --tooltip-muted: #b8c2d0;
+        --tooltip-radius: 4px;
     }
 
     .mobile-params-toggle {
