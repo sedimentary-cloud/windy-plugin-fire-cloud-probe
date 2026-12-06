@@ -15,11 +15,14 @@
     let hover: { index: number; x: number } | null = null;
     let svgResizeObserver: ResizeObserver | null = null;
 
-    const VIEW_W = 420;
-    let chartWidth = VIEW_W;
-    const VIEW_H = 114;
+    const INITIAL_W = 420;
+    let chartWidth = INITIAL_W;
+    const VIEW_H = 112;
     const M = { top: 14, bottom: 4 };
-    const plotW = VIEW_W;
+    // The viewBox width follows the measured CSS width, so the chart keeps a
+    // fixed 112px height without horizontally distorting text.
+    $: viewW = chartWidth > 0 ? chartWidth : INITIAL_W;
+    $: plotW = viewW;
     const plotH = VIEW_H - M.top - M.bottom;
     const X_GRID = [0, 0.25, 0.5, 0.75, 1];
     const RATIO_MIN = 5e-4;
@@ -74,11 +77,11 @@
 
     const BOX_W = 116;
     const BOX_H = 70;
-    $: tooltipFontSize = tooltipFontUnits(VIEW_W, chartWidth);
+    $: tooltipFontSize = tooltipFontUnits(viewW, chartWidth);
     // The value box is laid out in the old 9-unit metrology, then scaled with
     // the shared tooltip type size so its physical dimensions stay consistent.
     // Cap it so the box cannot outgrow this deliberately short chart.
-    const MAX_BOX_SCALE = (VIEW_H - M.top - 4) / BOX_H;
+    const MAX_BOX_SCALE = (VIEW_H - M.top - 8) / BOX_H;
     $: tooltipScale = Math.min(tooltipFontSize / 9, MAX_BOX_SCALE);
     $: effectiveTooltipFont = 9 * tooltipScale;
     $: boxW = BOX_W * tooltipScale;
@@ -101,7 +104,7 @@
             : [];
     $: tooltipX = Math.max(
         4,
-        hoverX + 10 + boxW <= VIEW_W - 4
+        hoverX + 10 + boxW <= viewW - 4
             ? hoverX + 10
             : hoverX - boxW - 10,
     );
@@ -110,10 +113,10 @@
         if (!svgEl || count === 0) return null;
         const rect = svgEl.getBoundingClientRect();
         if (rect.width <= 0) return null;
-        const x = Math.max(0, Math.min(VIEW_W, ((clientX - rect.left) / rect.width) * VIEW_W));
+        const x = Math.max(0, Math.min(viewW, ((clientX - rect.left) / rect.width) * viewW));
         return {
             x,
-            index: Math.max(0, Math.min(count - 1, Math.floor((x / VIEW_W) * count))),
+            index: Math.max(0, Math.min(count - 1, Math.floor((x / viewW) * count))),
         };
     };
 
@@ -211,7 +214,8 @@
 
         <svg
             bind:this={svgEl}
-            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+            viewBox={`0 0 ${viewW} ${VIEW_H}`}
+            preserveAspectRatio="none"
             role="slider"
             tabindex="0"
             aria-label={t('光谱序列折线图')}
@@ -227,10 +231,10 @@
             <g class="grid">
                 {#each mode === 'absolute' ? absoluteTicks : ratioTicks as tick}
                     {@const y = yOf(tick, mode)}
-                    <line class="h-grid" x1="0" x2={VIEW_W} y1={y} y2={y} />
+                    <line class="h-grid" x1="0" x2={viewW} y1={y} y2={y} />
                 {/each}
                 {#each X_GRID as f}
-                    <line class="v-grid" x1={f * VIEW_W} x2={f * VIEW_W} y1={M.top} y2={M.top + plotH} />
+                    <line class="v-grid" x1={f * viewW} x2={f * viewW} y1={M.top} y2={M.top + plotH} />
                 {/each}
             </g>
 
@@ -241,7 +245,7 @@
                         {mode === 'absolute' ? formatAbsoluteTick(tick) : formatRatioTick(tick)}
                     </text>
                 {/each}
-                <text class="unit" x={VIEW_W - 4} y="10" text-anchor="end">
+                <text class="unit" x={viewW - 4} y="10" text-anchor="end">
                     {mode === 'absolute' ? 'I' : 'I / I₀'}
                 </text>
             </g>
@@ -362,7 +366,7 @@
     svg {
         display: block;
         width: 100%;
-        height: auto;
+        height: 112px;
         overflow: hidden;
         box-sizing: border-box;
         background: @chart-bg;

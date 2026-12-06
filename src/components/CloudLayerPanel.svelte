@@ -3,6 +3,7 @@
     import HabitIcon from './HabitIcon.svelte';
     import SectionPanel from './SectionPanel.svelte';
     import SpectralSeriesChart from './SpectralSeriesChart.svelte';
+    import SpectrumPlot from './SpectrumPlot.svelte';
     import LoadingMask from './LoadingMask.svelte';
     import { rgbToHex } from '../lib/color';
     import { fitBlackbodyTemperature } from '../lib/blackbodyFit';
@@ -24,8 +25,6 @@
     import {
         formatFullTime,
         formatSunTime,
-        spectrumAreaPath,
-        spectrumPolyline,
     } from '../lib/format';
 
     export let cloudTable: CloudTableRow[] = [];
@@ -53,9 +52,9 @@
         type === 'sunrise' ? t('日出') : t('日落');
 
     const onSpectrumPointer = (event: PointerEvent) => {
-        const svg = event.currentTarget as SVGSVGElement | null;
-        if (!svg || !detailRay) return;
-        const rect = svg.getBoundingClientRect();
+        const plot = event.currentTarget as HTMLElement | null;
+        if (!plot || !detailRay) return;
+        const rect = plot.getBoundingClientRect();
         if (rect.width <= 0) return;
         const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
         const index = Math.round(fraction * (WAVELENGTHS.length - 1));
@@ -388,74 +387,17 @@
                             <div class="glow-detail-grid">
                                 <div class="spectrum-box">
                                     <div class="detail-title">{t('云底光谱')}</div>
-                                    <div class="spectrum-plot">
-                                    <svg
-                                        viewBox="0 0 280 64"
-                                        preserveAspectRatio="none"
+                                    <div
+                                        class="spectrum-plot"
                                         on:pointermove={onSpectrumPointer}
                                         on:pointerdown={onSpectrumPointer}
                                         on:pointerleave={() => (spectrumHover = null)}
                                     >
-                                        <defs>
-                                            <linearGradient
-                                                id="cloud-spectrum-rainbow"
-                                                x1="0"
-                                                y1="0"
-                                                x2="1"
-                                                y2="0"
-                                            >
-                                                <stop offset="0%" stop-color="#7c3aed" />
-                                                <stop offset="13%" stop-color="#4f46e5" />
-                                                <stop offset="27%" stop-color="#2563eb" />
-                                                <stop offset="37%" stop-color="#06b6d4" />
-                                                <stop offset="47%" stop-color="#22c55e" />
-                                                <stop offset="57%" stop-color="#eab308" />
-                                                <stop offset="67%" stop-color="#f97316" />
-                                                <stop offset="80%" stop-color="#ef4444" />
-                                                <stop offset="100%" stop-color="#b91c1c" />
-                                            </linearGradient>
-                                        </defs>
-                                        <path
-                                            d={spectrumAreaPath(detailRay.spectrum)}
-                                            fill="url(#cloud-spectrum-rainbow)"
-                                            opacity="0.28"
+                                        <SpectrumPlot
+                                            spectrum={detailRay.spectrum}
+                                            gradientId="cloud-spectrum-rainbow"
+                                            cursorX={spectrumHover?.x ?? null}
                                         />
-                                        {#each [0, 0.25, 0.5, 0.75, 1] as f}
-                                            <line
-                                                x1="0"
-                                                x2="280"
-                                                y1={f * 64}
-                                                y2={f * 64}
-                                                stroke="rgba(255,255,255,0.12)"
-                                                stroke-width="0.6"
-                                            />
-                                        {/each}
-                                        {#each [0, 0.25, 0.5, 0.75, 1] as f}
-                                            <line
-                                                x1={f * 280}
-                                                x2={f * 280}
-                                                y1="0"
-                                                y2="64"
-                                                stroke="rgba(255,255,255,0.09)"
-                                                stroke-width="0.6"
-                                            />
-                                        {/each}
-                                        {#if spectrumHover}
-                                            <line
-                                                class="spectrum-cursor"
-                                                x1={spectrumHover.x}
-                                                x2={spectrumHover.x}
-                                                y1="0"
-                                                y2="64"
-                                            />
-                                        {/if}
-                                        <polyline
-                                            points={spectrumPolyline(detailRay.spectrum)}
-                                            fill="none"
-                                            stroke="#ffcf87"
-                                            stroke-width="1.3"
-                                        />
-                                    </svg>
                                     <div class="spectrum-bb" title={t('黑体辐射温度')}>
                                         T_bb = {blackbodyTemperature} K
                                     </div>
@@ -543,58 +485,10 @@
                                                     <span class="copy-ok">{t('已复制')}</span>
                                                 {/if}
                                             </div>
-                                            <svg viewBox="0 0 280 52" preserveAspectRatio="none">
-                                                <defs>
-                                                    <linearGradient
-                                                        id="palette-spectrum-rainbow"
-                                                        x1="0"
-                                                        y1="0"
-                                                        x2="1"
-                                                        y2="0"
-                                                    >
-                                                        <stop offset="0%" stop-color="#7c3aed" />
-                                                        <stop offset="13%" stop-color="#4f46e5" />
-                                                        <stop offset="27%" stop-color="#2563eb" />
-                                                        <stop offset="37%" stop-color="#06b6d4" />
-                                                        <stop offset="47%" stop-color="#22c55e" />
-                                                        <stop offset="57%" stop-color="#eab308" />
-                                                        <stop offset="67%" stop-color="#f97316" />
-                                                        <stop offset="80%" stop-color="#ef4444" />
-                                                        <stop offset="100%" stop-color="#b91c1c" />
-                                                    </linearGradient>
-                                                </defs>
-                                                <path
-                                                    d={spectrumAreaPath(selectedPaletteCell.spectrum, 280, 52)}
-                                                    fill="url(#palette-spectrum-rainbow)"
-                                                    opacity="0.28"
-                                                />
-                                                {#each [0, 0.5, 1] as f}
-                                                    <line
-                                                        x1="0"
-                                                        x2="280"
-                                                        y1={f * 52}
-                                                        y2={f * 52}
-                                                        stroke="rgba(255,255,255,0.12)"
-                                                        stroke-width="0.6"
-                                                    />
-                                                {/each}
-                                                {#each [0, 0.25, 0.5, 0.75, 1] as f}
-                                                    <line
-                                                        x1={f * 280}
-                                                        x2={f * 280}
-                                                        y1="0"
-                                                        y2="52"
-                                                        stroke="rgba(255,255,255,0.09)"
-                                                        stroke-width="0.6"
-                                                    />
-                                                {/each}
-                                                <polyline
-                                                    points={spectrumPolyline(selectedPaletteCell.spectrum, 280, 52)}
-                                                    fill="none"
-                                                    stroke="#ffcf87"
-                                                    stroke-width="1.2"
-                                                />
-                                            </svg>
+                                            <SpectrumPlot
+                                                spectrum={selectedPaletteCell.spectrum}
+                                                gradientId="palette-spectrum-rainbow"
+                                            />
                                             <div class="spectrum-axis">
                                                 <span>400 nm</span><span>550</span><span>700</span>
                                             </div>
@@ -1017,25 +911,7 @@
 
     .spectrum-plot {
         position: relative;
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-    }
-
-    .spectrum-box svg {
-        display: block;
         width: 100%;
-        flex: 1 1 auto;
-        min-height: 92px;
-        box-sizing: border-box;
-        background: rgba(0, 0, 0, 0.22);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-    }
-
-    .spectrum-cursor {
-        stroke: rgba(255, 255, 255, 0.55);
-        stroke-width: 0.8;
-        stroke-dasharray: 2 2;
     }
 
     .spectrum-hover {
@@ -1142,14 +1018,6 @@
             color: @accent;
             font-size: @fs-md;
         }
-    }
-
-    .palette-detail svg {
-        display: block;
-        width: 100%;
-        height: 52px;
-        background: rgba(0, 0, 0, 0.22);
-        border: 1px solid rgba(255, 255, 255, 0.07);
     }
 
     .palette-hover-preview {
