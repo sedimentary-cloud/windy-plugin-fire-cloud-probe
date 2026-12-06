@@ -645,9 +645,25 @@
         on:aerosolscaleautochange={event => {
             if (event.detail) {
                 autoAerosolScale = true;
+                // Re-entering automatic mode must also restore the automatic
+                // AOD source, even if the user had edited AOD earlier.
+                autoAerosolAod = true;
+                aerosolAodRequest++;
+                lastAerosolAodKey = '';
+                if (start) {
+                    void refreshAerosolAod(
+                        start,
+                        Number(store.get('timestamp')) || Date.now(),
+                    );
+                }
             } else {
                 manualAerosolScaleKm = aerosolScaleKm;
                 autoAerosolScale = false;
+                // Auto mode owns both H and AOD. Leaving it preserves the
+                // current value but makes AOD manual from here on.
+                autoAerosolAod = false;
+                aerosolAodRequest++;
+                lastAerosolAodKey = '';
             }
         }}
         on:azimuthchange={event => {
