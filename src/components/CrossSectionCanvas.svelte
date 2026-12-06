@@ -10,6 +10,7 @@
     import { formatLat, formatLon, formatValue, formatWind } from '../lib/format';
     import { EMPTY_HOVER_VALUES, sampleHover, type HoverValues } from '../lib/hover';
     import { t } from '../lib/i18n';
+    import LoadingMask from './LoadingMask.svelte';
     import {
         plotMarginForWidth,
         renderCrossSection,
@@ -256,7 +257,7 @@
             </div>
         {/if}
         {#if status === 'loading'}
-            <div class="overlay">{t('加载中…')}</div>
+            <LoadingMask />
         {/if}
     </div>
 
@@ -363,19 +364,6 @@
             height: 300px;
         }
     }
-
-    .overlay {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(20, 24, 30, 0.55);
-            backdrop-filter: blur(1px);
-            -webkit-backdrop-filter: blur(1px);
-            font-size: 15px;
-            color: #ffcf87;
-        }
     }
 
 </style>

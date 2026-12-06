@@ -2,6 +2,7 @@
     import Hodograph from './Hodograph.svelte';
     import SkewT from './SkewT.svelte';
     import SectionPanel from './SectionPanel.svelte';
+    import LoadingMask from './LoadingMask.svelte';
     import { fmt, formatLat, formatLon } from '../lib/format';
     import { profileFromCrossPoint } from '../lib/profileFromPoint';
     import { t } from '../lib/i18n';
@@ -308,10 +309,7 @@
                     </div>
                 </div>
                 {#if loading}
-                    <div class="sounding-loading" role="status" aria-live="polite">
-                        <span class="sounding-spinner" aria-hidden="true"></span>
-                        <b>{t('加载中…')}</b>
-                    </div>
+                    <LoadingMask />
                 {/if}
             </div>
         </div>
@@ -331,37 +329,6 @@
         align-items: start;
     }
 
-    .sounding-loading {
-        position: absolute;
-        inset: 0;
-        z-index: 3;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        border-radius: 6px;
-        background: rgba(28, 31, 36, 0.62);
-        backdrop-filter: blur(1px);
-        color: rgba(230, 233, 239, 0.72);
-        font-size: 13px;
-        letter-spacing: 0.02em;
-    }
-
-    .sounding-spinner {
-        width: 16px;
-        height: 16px;
-        border: 2px solid rgba(255, 255, 255, 0.2);
-        border-top-color: #ffcf87;
-        border-radius: 50%;
-        animation: sounding-spin 0.8s linear infinite;
-    }
-
-    @keyframes sounding-spin {
-        to {
-            transform: rotate(360deg);
-        }
-    }
 
     .skewt-col,
     .hodo-col {
