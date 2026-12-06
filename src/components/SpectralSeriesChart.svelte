@@ -72,7 +72,7 @@
     $: absoluteTicks = [0, 0.25, 0.5, 0.75, 1].map(f => f * absoluteMax);
     $: ratioTicks = [1, 0.1, 0.01, 0.001, RATIO_MIN];
 
-    const BOX_W = 166;
+    const BOX_W = 116;
     const BOX_H = 70;
     $: tooltipFontSize = tooltipFontUnits(VIEW_W, chartWidth);
     // The value box is laid out in the old 9-unit metrology, then scaled with
