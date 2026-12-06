@@ -35,6 +35,7 @@
     export let aerosol: AerosolOptions;
     export let showFireRays = false;
     export let hasSection = false;
+    export let loading = false;
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
@@ -170,6 +171,9 @@
 
     {#if cloudTable.length > 0 || (showFireRays && detailRay) || (hasSection && cloudTable.length === 0)}
         <div class="fire-table">
+            {#if loading}
+                <div class="cloud-loading" role="status" aria-live="polite">{t('加载中…')}</div>
+            {/if}
             <div class="cloud-cards">
                 {#if cloudTable.length === 0}
                     <div class="cloud-empty" role="status">
@@ -609,9 +613,26 @@
 
 <style lang="less">
     .fire-table {
+        position: relative;
         margin-top: 12px;
         padding-top: 8px;
         border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .cloud-loading {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        background: rgba(20, 24, 30, 0.55);
+        backdrop-filter: blur(1px);
+        -webkit-backdrop-filter: blur(1px);
+        color: #ffcf87;
+        font-size: 15px;
+        pointer-events: auto;
     }
 
     .cloud-cards {

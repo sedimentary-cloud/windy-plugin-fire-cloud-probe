@@ -371,6 +371,8 @@
             align-items: center;
             justify-content: center;
             background: rgba(20, 24, 30, 0.55);
+            backdrop-filter: blur(1px);
+            -webkit-backdrop-filter: blur(1px);
             font-size: 15px;
             color: #ffcf87;
         }

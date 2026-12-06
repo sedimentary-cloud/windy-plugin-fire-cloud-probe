@@ -771,6 +771,7 @@
         {selectedGlowEvent}
         {showFireRays}
         hasSection={section !== null}
+        loading={status === 'loading'}
         aerosol={aerosolOptions}
         on:selectlayer={onSelectCloudLayer}
     />
