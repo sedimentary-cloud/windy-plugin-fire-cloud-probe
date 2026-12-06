@@ -1,6 +1,5 @@
 <script lang="ts">
     import type { FireRay } from '../lib/fireCloud';
-    import { formatSunTime } from '../lib/format';
     import { t } from '../lib/i18n';
     import { buildSpectralSeries } from '../lib/spectralSeries';
 
@@ -10,19 +9,21 @@
     let mode: 'absolute' | 'ratio' = 'absolute';
 
     const VIEW_W = 420;
-    const VIEW_H = 220;
-    const M = { left: 46, right: 10, top: 16, bottom: 28 };
-    const plotW = VIEW_W - M.left - M.right;
+    const VIEW_H = 180;
+    const M = { top: 20, bottom: 6 };
+    const plotW = VIEW_W;
     const plotH = VIEW_H - M.top - M.bottom;
+    const X_GRID = [0, 0.25, 0.5, 0.75, 1];
     const RATIO_MIN = 5e-4;
     const RATIO_LOG_MIN = Math.log10(RATIO_MIN);
 
     $: series = buildSpectralSeries(rays);
     $: count = rays.length;
-    $: manual = count > 0 && rays[0].time === null;
 
+    // The GLOW rail gives every ray one equal-width block. Place each chart
+    // sample at that block's centre so the two x scales line up exactly.
     const xOf = (index: number): number =>
-        M.left + (count <= 1 ? plotW / 2 : (index / (count - 1)) * plotW);
+        count <= 1 ? plotW / 2 : ((index + 0.5) / count) * plotW;
 
     const niceMax = (value: number): number => {
         if (!(value > 0)) return 1;
@@ -45,7 +46,7 @@
         return M.top + (1 - f) * plotH;
     };
 
-    const formatTick = (value: number): string => {
+    const formatRatioTick = (value: number): string => {
         if (value >= 1) return '1';
         if (value >= 0.1) return '0.1';
         if (value >= 0.01) return '0.01';
@@ -53,18 +54,15 @@
         return '5e-4';
     };
 
+    const formatAbsoluteTick = (value: number): string => {
+        if (value === 0) return '0';
+        if (value >= 1) return value.toFixed(1);
+        if (value >= 0.1) return value.toFixed(2);
+        return value.toPrecision(2);
+    };
+
     $: absoluteTicks = [0, 0.25, 0.5, 0.75, 1].map(f => f * absoluteMax);
     $: ratioTicks = [1, 0.1, 0.01, 0.001, RATIO_MIN];
-
-    const xLabel = (index: number): string => {
-        const ray = rays[index];
-        if (!ray) return '';
-        return manual
-            ? `${ray.elevation.toFixed(1)}°`
-            : ray.time !== null
-              ? formatSunTime(new Date(ray.time))
-              : '—';
-    };
 
     const pathFor = (values: number[], view: 'absolute' | 'ratio'): string =>
         values
@@ -102,11 +100,23 @@
             <g class="grid">
                 {#each mode === 'absolute' ? absoluteTicks : ratioTicks as tick}
                     {@const y = yOf(tick, mode)}
-                    <line x1={M.left} x2={VIEW_W - M.right} y1={y} y2={y} />
-                    <text x={M.left - 6} y={y + 3.5} text-anchor="end">
-                        {mode === 'absolute' ? tick.toPrecision(2) : formatTick(tick)}
+                    <line class="h-grid" x1="0" x2={VIEW_W} y1={y} y2={y} />
+                {/each}
+                {#each X_GRID as f}
+                    <line class="v-grid" x1={f * VIEW_W} x2={f * VIEW_W} y1={M.top} y2={M.top + plotH} />
+                {/each}
+            </g>
+
+            <g class="axis-labels">
+                {#each mode === 'absolute' ? absoluteTicks : ratioTicks as tick}
+                    {@const y = yOf(tick, mode)}
+                    <text x="4" y={y - 2.5}>
+                        {mode === 'absolute' ? formatAbsoluteTick(tick) : formatRatioTick(tick)}
                     </text>
                 {/each}
+                <text class="unit" x={VIEW_W - 4} y="10" text-anchor="end">
+                    {mode === 'absolute' ? 'I' : 'I / I₀'}
+                </text>
             </g>
 
             {#if selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count}
@@ -127,26 +137,13 @@
                     />
                 {/each}
             </g>
-
-            <g class="x-axis">
-                {#each [0, Math.floor((count - 1) / 2), count - 1] as index}
-                    <text x={xOf(index)} y={VIEW_H - 8} text-anchor="middle">
-                        {xLabel(index)}
-                    </text>
-                {/each}
-                <text x={M.left + plotW / 2} y={VIEW_H - 1} text-anchor="middle" class="x-title">
-                    {t(manual ? '高度角' : '时间')}
-                </text>
-            </g>
         </svg>
     </div>
 {/if}
 
 <style lang="less">
     .spectral-chart {
-        margin-top: 7px;
-        padding-top: 7px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        margin: 3px 0 6px;
     }
 
     .chart-head {
@@ -220,27 +217,35 @@
         overflow: visible;
     }
 
-    .grid line {
-        stroke: rgba(255, 255, 255, 0.07);
-        stroke-width: 0.8;
+    .h-grid {
+        stroke: rgba(255, 255, 255, 0.065);
+        stroke-width: 0.65;
     }
 
-    .grid text,
-    .x-axis text {
-        fill: rgba(230, 233, 239, 0.42);
-        font-size: 10px;
+    .v-grid {
+        stroke: rgba(255, 255, 255, 0.045);
+        stroke-width: 0.65;
     }
 
-    .x-title {
-        fill: rgba(230, 233, 239, 0.3);
+    .axis-labels text {
+        fill: rgba(230, 233, 239, 0.44);
+        font-size: 9.5px;
+        paint-order: stroke;
+        stroke: #1c1f24;
+        stroke-width: 2.2px;
+    }
+
+    .axis-labels .unit {
+        fill: rgba(230, 233, 239, 0.32);
         font-size: 9px;
     }
 
     .lines path {
         fill: none;
-        stroke-width: 1.35;
+        stroke-width: 0.95;
         stroke-linejoin: round;
         stroke-linecap: round;
+        opacity: 0.92;
     }
 
     .selected-line {
