@@ -144,7 +144,6 @@
                             onpick={pick => (customPick = pick)}
                         />
                     </div>
-                    <p class="mobile-scroll-hint">{t('← 横向滑动查看完整探空 →')}</p>
 
                     {#if selectedParcels.length === 3}
                         <div class="parcel-toggles">
@@ -341,13 +340,6 @@
         aspect-ratio: 1 / 1;
     }
 
-    .mobile-scroll-hint {
-        display: none;
-        margin: 3px 0 0;
-        color: rgba(230, 233, 239, 0.38);
-        font-size: 10.5px;
-        text-align: center;
-    }
 
     .right-metrics {
         margin-top: 8px;
@@ -530,19 +522,5 @@
             grid-template-columns: minmax(0, 1fr);
         }
 
-        .skewt-wrap {
-            overflow-x: auto;
-            overflow-y: hidden;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: thin;
-        }
-
-        .skewt-wrap :global(svg) {
-            min-width: 520px;
-        }
-
-        .mobile-scroll-hint {
-            display: block;
-        }
     }
     </style>
