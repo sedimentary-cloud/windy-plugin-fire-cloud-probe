@@ -15,6 +15,7 @@ import {
 } from './cloudOverlap';
 import {
     computeGlowSeries,
+    computeGlowSeriesAtElevations,
     maxVertexElevationDeg,
     type AerosolOptions,
     type FireRay,
@@ -54,6 +55,33 @@ export const pickSunEvent = (
         }
     }
     return best;
+};
+
+export interface ManualGlowSeriesOptions {
+    section: CrossSection;
+    baseZ: number;
+    aerosol: AerosolOptions;
+    overlap?: readonly CloudOverlapPoint[];
+    phase?: readonly CloudPhasePoint[];
+}
+
+/** 50 explicit-elevation rays from 0° down to the terrain/horizon limit. */
+export const buildGlowSeriesForBase = (options: ManualGlowSeriesOptions): FireRay[] => {
+    const { section, baseZ, aerosol } = options;
+    const overlap = options.overlap ?? DEFAULT_CLOUD_OVERLAP_POINTS;
+    const phase = options.phase ?? DEFAULT_CLOUD_PHASE_POINTS;
+    const lastElevation = Math.min(0, maxVertexElevationDeg(baseZ));
+    const targets = Array.from({ length: GLOW_CURVE_COUNT }, (_, index) =>
+        (lastElevation * index) / (GLOW_CURVE_COUNT - 1),
+    );
+    return computeGlowSeriesAtElevations(
+        section,
+        baseZ,
+        targets,
+        aerosol,
+        overlap,
+        phase,
+    );
 };
 
 export interface GlowSeriesOptions {

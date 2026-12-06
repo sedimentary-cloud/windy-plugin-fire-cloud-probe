@@ -82,6 +82,7 @@
     $: selectedPalette = detailRay
         ? buildFirePalette(detailRay.spectrum, detailRay.elevation, aerosol)
         : null;
+    $: manualGlowSeries = glowSeries.length > 0 && glowSeries[0].time === null;
     $: if (!selectedPalette) selectedPaletteIndex = null;
     $: selectedPaletteCell =
         selectedPalette && selectedPaletteIndex !== null
@@ -241,10 +242,20 @@
                 <div class="glow-series">
                     {#if glowSeries.length > 0}
                     <div class="glow-series-head">
-                        <span>{t('霞光时间序列')} · {selectedGlowEvent ? sunEventLabel(selectedGlowEvent.type) : '—'}</span>
                         <span>
-                            {formatSunTime(new Date(glowSeries[0].time ?? 0))} →
-                            {formatSunTime(new Date(glowSeries[glowSeries.length - 1].time ?? 0))}
+                            {t(manualGlowSeries ? '霞光光路序列' : '霞光时间序列')}
+                            {#if !manualGlowSeries}
+                                · {selectedGlowEvent ? sunEventLabel(selectedGlowEvent.type) : '—'}
+                            {/if}
+                        </span>
+                        <span>
+                            {#if manualGlowSeries}
+                                {glowSeries[0].elevation.toFixed(1)}° →
+                                {glowSeries[glowSeries.length - 1].elevation.toFixed(1)}°
+                            {:else}
+                                {formatSunTime(new Date(glowSeries[0].time ?? 0))} →
+                                {formatSunTime(new Date(glowSeries[glowSeries.length - 1].time ?? 0))}
+                            {/if}
                         </span>
                     </div>
                     <div class="glow-rail">
@@ -254,13 +265,21 @@
                                 class="glow-block"
                                 class:selected={selectedGlowIndex === i}
                                 style="background:{ray.css}"
-                                aria-label={`GLOW ${formatFullTime(ray.time)}`}
-                                title={t('{time} · 0 km 太阳高度角 {elev}° · 顶点 {vertex} km · τa {tau}', {
-                                    time: formatSunTime(new Date(ray.time ?? 0)),
-                                    elev: ray.elevation.toFixed(1),
-                                    vertex: rayVertexKm(ray.elevation, ray.points[0]?.z ?? 0).toFixed(0),
-                                    tau: ray.tauAerosol.toFixed(2),
-                                })}
+                                aria-label={manualGlowSeries
+                                    ? t('光路 {elev}°', { elev: ray.elevation.toFixed(1) })
+                                    : `GLOW ${formatFullTime(ray.time)}`}
+                                title={manualGlowSeries
+                                    ? t('高度角 {elev}° · 顶点 {vertex} km · τa {tau}', {
+                                          elev: ray.elevation.toFixed(1),
+                                          vertex: rayVertexKm(ray.elevation, ray.points[0]?.z ?? 0).toFixed(0),
+                                          tau: ray.tauAerosol.toFixed(2),
+                                      })
+                                    : t('{time} · 0 km 太阳高度角 {elev}° · 顶点 {vertex} km · τa {tau}', {
+                                          time: formatSunTime(new Date(ray.time ?? 0)),
+                                          elev: ray.elevation.toFixed(1),
+                                          vertex: rayVertexKm(ray.elevation, ray.points[0]?.z ?? 0).toFixed(0),
+                                          tau: ray.tauAerosol.toFixed(2),
+                                      })}
                                 on:click={() => (selectedGlowIndex = i)}
                             ></button>
                         {/each}
@@ -268,13 +287,19 @@
                     <div class="glow-axis">
                         {#each [0, 1, 2, 3, 4] as tick}
                             <span>
-                                {formatSunTime(
-                                    new Date(
-                                        glowSeries[
-                                            Math.round((tick * (glowSeries.length - 1)) / 4)
-                                        ].time ?? 0,
-                                    ),
-                                )}
+                                {#if manualGlowSeries}
+                                    {glowSeries[
+                                        Math.round((tick * (glowSeries.length - 1)) / 4)
+                                    ].elevation.toFixed(1)}°
+                                {:else}
+                                    {formatSunTime(
+                                        new Date(
+                                            glowSeries[
+                                                Math.round((tick * (glowSeries.length - 1)) / 4)
+                                            ].time ?? 0,
+                                        ),
+                                    )}
+                                {/if}
                             </span>
                         {/each}
                     </div>

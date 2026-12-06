@@ -83,6 +83,10 @@ const EN: Record<string, string> = {
     '检测到的主要冰晶形态': 'Detected ice habits',
     '混合相': 'Mixed phase',
     '霞光时间序列': 'Twilight series',
+    '霞光光路序列': 'Glow ray series',
+    '光路 {elev}°': 'Ray {elev}°',
+    '高度角 {elev}° · 顶点 {vertex} km · τa {tau}':
+        'Elevation {elev}° · vertex {vertex} km · τa {tau}',
     '被遮挡': 'Blocked',
     '云底光谱': 'Cloud-base spectrum',
     '纯太阳': 'Pure sun',

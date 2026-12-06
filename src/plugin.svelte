@@ -38,7 +38,8 @@
         type FireRay,
     } from './lib/fireCloud';
     import {
-        buildGlowSeriesForLayer,
+        buildGlowSeriesForBase,
+    buildGlowSeriesForLayer,
         pickSunEvent,
         type SunEventChoice,
     } from './lib/fireGlow';
@@ -526,7 +527,15 @@
                   overlap: cloudOverlap,
                   phase: cloudPhase,
               })
-            : [];
+            : section && manualFireBaseZ !== null
+              ? buildGlowSeriesForBase({
+                    section,
+                    baseZ: manualFireBaseZ,
+                    aerosol: aerosolOptions,
+                    overlap: cloudOverlap,
+                    phase: cloudPhase,
+                })
+              : [];
 
     onMount(() => {
         singleclick.on(name, onMapClick);

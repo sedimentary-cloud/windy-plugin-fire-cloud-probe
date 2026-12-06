@@ -358,6 +358,24 @@ const traceRay = (
     };
 };
 
+const colourGlowRays = (rays: FireRay[], exposureGain = 3.5): FireRay[] => {
+    // Match the palette's stable solar reference and per-spectrum reference,
+    // so a GLOW block has the same left-edge color as its palette.
+    const solarReference = Math.max(
+        1e-9,
+        luminanceOfLinearRgb(spectrumToLinearRgb(SOLAR_SPECTRUM)),
+    );
+    return rays.map(ray => {
+        const rayLuminance = Math.max(
+            0,
+            luminanceOfLinearRgb(spectrumToLinearRgb(ray.spectrum)),
+        );
+        const reference = Math.max(solarReference, rayLuminance);
+        const rgb = adaptiveSpectrumToRgb(ray.spectrum, reference, exposureGain);
+        return { ...ray, rgb, css: rgbCss(rgb) };
+    });
+};
+
 export const computeGlowSeries = (
     section: CrossSection,
     baseZ: number,
@@ -380,21 +398,25 @@ export const computeGlowSeries = (
         })
         .filter(ray => ray.elevation >= -8)
         .sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
-    // Match the palette's stable solar reference and per-spectrum reference,
-    // so a GLOW block has the same left-edge color as its palette.
-    const solarReference = Math.max(
-        1e-9,
-        luminanceOfLinearRgb(spectrumToLinearRgb(SOLAR_SPECTRUM)),
+    return colourGlowRays(rays, exposureGain);
+};
+
+/** Trace an explicit elevation family (used by cloud-free manual rays). */
+export const computeGlowSeriesAtElevations = (
+    section: CrossSection,
+    baseZ: number,
+    elevations: number[],
+    aerosol: AerosolOptions = DEFAULT_AEROSOL,
+    overlap: readonly CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS,
+    phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
+    exposureGain = 3.5,
+): FireRay[] => {
+    const origin = section.points.find(p => p.distanceKm <= 1);
+    if (!origin) return [];
+    return colourGlowRays(
+        elevations.map(e => traceRay(section, baseZ, e, aerosol, overlap, phase)),
+        exposureGain,
     );
-    return rays.map(ray => {
-        const rayLuminance = Math.max(
-            0,
-            luminanceOfLinearRgb(spectrumToLinearRgb(ray.spectrum)),
-        );
-        const reference = Math.max(solarReference, rayLuminance);
-        const rgb = adaptiveSpectrumToRgb(ray.spectrum, reference, exposureGain);
-        return { ...ray, rgb, css: rgbCss(rgb) };
-    });
 };
 
 const fireGlowAtBase = (

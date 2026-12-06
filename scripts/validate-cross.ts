@@ -78,7 +78,7 @@ import {
     resolveCloudOverlapPoints,
     resolveCloudPhasePoints,
 } from '../src/lib/cloudOverlap';
-import { buildGlowSeriesForLayer, pickSunEvent } from '../src/lib/fireGlow';
+import { buildGlowSeriesForBase, buildGlowSeriesForLayer, pickSunEvent } from '../src/lib/fireGlow';
 import { sampleHover } from '../src/lib/hover';
 import { buildSkySpectrum, transmittedSolarSpectrum } from '../src/lib/skyScattering';
 import {
@@ -487,6 +487,11 @@ console.log('Cloud genus instability overrides');
     const fire = computeFireCloud(fireSection, rows, 0);
     const clearFire = computeFireCloud(clearSection, rows, 0);
     const manualFire = computeFireCloudAtBase(clearSection, 1500, 0);
+    const manualSeries = buildGlowSeriesForBase({
+        section: clearSection,
+        baseZ: 1500,
+        aerosol: DEFAULT_AEROSOL,
+    });
     const noAerosol = computeFireCloud(clearSection, rows, 0, {
         aod550: 0,
         scaleHeightM: 2000,
@@ -496,6 +501,19 @@ console.log('Cloud genus instability overrides');
         scaleHeightM: 2000,
     });
     check('one glow per cloud layer', fire.glows.length === rows.length);
+    check(
+        'cloud-free manual rays use the same 50-ray sweep',
+        manualSeries.length === 50 && manualSeries.every(ray => ray.time === null),
+        `${manualSeries.length}`,
+    );
+    check(
+        'cloud-free manual rays sweep from 0 degrees downward',
+        Math.abs(manualSeries[0].elevation) < 1e-9 &&
+            manualSeries[manualSeries.length - 1].elevation < 0,
+        `${manualSeries[0]?.elevation.toFixed(2)} → ${manualSeries[
+            manualSeries.length - 1
+        ]?.elevation.toFixed(2)}`,
+    );
     check(
         'cloud-free section can trace rays from an arbitrary base',
         manualFire.glows.length === 1 &&
