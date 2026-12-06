@@ -78,6 +78,9 @@ const EN: Record<string, string> = {
     '重置': 'Reset',
     '已选': 'Selected',
     '已选中': 'Selected',
+    '未识别到云层': 'No cloud layers detected',
+    '当前 0 km 探空没有满足云带阈值的层':
+        'The 0 km sounding has no layers above the cloud-detection threshold.',
     '追踪': 'Track',
     '选择该层': 'Select this layer',
     '检测到的主要冰晶形态': 'Detected ice habits',

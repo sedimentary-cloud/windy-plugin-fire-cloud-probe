@@ -29,6 +29,7 @@
     export let selectedGlowEvent: SunEventChoice | null = null;
     export let aerosol: AerosolOptions;
     export let showFireRays = false;
+    export let hasSection = false;
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
@@ -129,9 +130,15 @@
     });
 </script>
 
-    {#if cloudTable.length > 0 || (showFireRays && detailRay)}
+    {#if cloudTable.length > 0 || (showFireRays && detailRay) || (hasSection && cloudTable.length === 0)}
         <div class="fire-table">
             <div class="cloud-cards">
+                {#if cloudTable.length === 0}
+                    <div class="cloud-empty" role="status">
+                        <b>{t('未识别到云层')}</b>
+                        <span>{t('当前 0 km 探空没有满足云带阈值的层')}</span>
+                    </div>
+                {/if}
                 {#each cloudTable as row}
                     {@const visibleHabits = row.habitTypes.filter(
                         habit => habit.broad !== 'uncertain',
@@ -531,6 +538,28 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
+    }
+
+    .cloud-empty {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 9px 10px;
+        border: 1px dashed rgba(255, 255, 255, 0.16);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.018);
+        color: rgba(230, 233, 239, 0.55);
+    }
+
+    .cloud-empty b {
+        color: rgba(230, 233, 239, 0.72);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .cloud-empty span {
+        font-size: 11px;
+        opacity: 0.55;
     }
 
     .cloud-card {

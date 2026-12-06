@@ -730,6 +730,7 @@
         {selectedCloudLayer}
         {selectedGlowEvent}
         {showFireRays}
+        hasSection={section !== null}
         aerosol={aerosolOptions}
         on:selectlayer={onSelectCloudLayer}
     />
