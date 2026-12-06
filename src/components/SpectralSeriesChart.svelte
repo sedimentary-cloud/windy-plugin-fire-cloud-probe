@@ -318,12 +318,12 @@
         cursor: pointer;
 
         &:first-child {
-            border-radius: 4px 0 0 4px;
+            border-radius: 7px 0 0 7px;
         }
 
         &:last-child {
             margin-left: -1px;
-            border-radius: 0 4px 4px 0;
+            border-radius: 0 7px 7px 0;
         }
 
         &.on {
