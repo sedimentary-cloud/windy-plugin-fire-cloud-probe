@@ -17,7 +17,7 @@
 
     const INITIAL_W = 420;
     let chartWidth = INITIAL_W;
-    const VIEW_H = 112;
+    const VIEW_H = 146;
     const M = { top: 14, bottom: 4 };
     // The viewBox width follows the measured CSS width, so the chart keeps a
     // fixed 112px height without horizontally distorting text.
@@ -366,7 +366,7 @@
     svg {
         display: block;
         width: 100%;
-        height: 112px;
+        height: 146px;
         overflow: hidden;
         box-sizing: border-box;
         background: @chart-bg;

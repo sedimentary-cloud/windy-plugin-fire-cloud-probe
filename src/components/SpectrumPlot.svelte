@@ -5,6 +5,7 @@
     export let gradientId = 'spectrum-rainbow';
     export let cursorX: number | null = null;
     export let height = 112;
+    export let fill = false;
 
     const VIEW_W = 280;
     const VIEW_H = 64;
@@ -25,7 +26,8 @@
 <svg
     viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
     preserveAspectRatio="none"
-    style={`height:${height}px`}
+    class:fill
+    style={fill ? '' : `height:${height}px`}
 >
     <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
@@ -88,6 +90,11 @@
         border: 1px solid @line-divider;
         border-radius: @r-panel;
         background: rgba(0, 0, 0, 0.22);
+    }
+
+    svg.fill {
+        height: 100%;
+        min-height: 112px;
     }
 
     .grid-h {

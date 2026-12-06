@@ -397,6 +397,7 @@
                                             spectrum={detailRay.spectrum}
                                             gradientId="cloud-spectrum-rainbow"
                                             cursorX={spectrumHover?.x ?? null}
+                                            fill
                                         />
                                     <div class="spectrum-bb" title={t('黑体辐射温度')}>
                                         T_bb = {blackbodyTemperature} K
@@ -911,7 +912,11 @@
 
     .spectrum-plot {
         position: relative;
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
         width: 100%;
+        min-height: 112px;
     }
 
     .spectrum-hover {
