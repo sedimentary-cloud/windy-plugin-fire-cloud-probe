@@ -75,6 +75,9 @@
     } from './lib/crossSection';
 
     const { title, name, author } = config;
+    const titleParts = title.split(/\s*[-–—]\s*/).filter(Boolean);
+    const titleMain = titleParts[0] ?? title;
+    const titleSuffix = titleParts.slice(1).join(' - ');
     let model = 'ecmwf';
     let variable: CrossVariable = 'cloud';
     let showClouds = false;
@@ -562,7 +565,13 @@
 
 <section class="plugin__content">
     <div class="plugin__title">
-        {t(title)}
+        <div class="plugin__title__line">
+            <span>{t(titleMain)}</span>
+            {#if titleSuffix}
+                <span class="plugin__title__sep"> - </span>
+                <span>{t(titleSuffix)}</span>
+            {/if}
+        </div>
         <div class="plugin__title__subtitle">{author}</div>
     </div>
 
@@ -739,6 +748,8 @@
     .mobile-params-toggle {
         display: none;
         width: 100%;
+        font-size: 17px;
+        font-weight: 600;
         align-items: center;
         justify-content: space-between;
         padding: 6px 9px;
@@ -770,14 +781,46 @@
     .plugin__title {
         font-size: 21.875px;
         font-weight: 600;
+        line-height: 1.18;
         margin-bottom: 6px;
+    }
+
+    .plugin__title__line {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0 6px;
+    }
+
+    .plugin__title__sep {
+        white-space: nowrap;
     }
 
     .plugin__title__subtitle {
         font-size: 15.625px;
         font-weight: 400;
         opacity: 0.5;
-        margin-top: 2px;
+        margin-top: 5px;
+    }
+
+    @container (max-width: 560px) {
+        .plugin__title {
+            text-align: center;
+        }
+
+        .plugin__title__line {
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        .plugin__title__sep {
+            display: none;
+        }
+
+        .plugin__title__subtitle {
+            text-align: center;
+        }
     }
 
     .valid-line {

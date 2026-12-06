@@ -27,6 +27,7 @@ export const currentLanguage = (): Language => language;
 
 const EN: Record<string, string> = {
     '火烧云探针 - sunsetbot': 'Fire Cloud Probe - sunsetbot',
+    '火烧云探针': 'Fire Cloud Probe',
     '数据与显示': 'Data & display',
     '云光学参数': 'Cloud optics',
     '大气截面': 'Atmospheric cross-section',
