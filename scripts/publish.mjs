@@ -94,7 +94,9 @@ writeFileSync(join(dist, 'plugin-info.json'), `${JSON.stringify(info, null, 4)}\
 writeFileSync(pluginPath, `${JSON.stringify({ ...plugin, ...info }, null, 4)}\n`);
 
 console.log('Creating plugin archive…');
-execFileSync('tar', ['cf', archive, '-C', dist, '.'], { stdio: 'inherit' });
+execFileSync('tar', ['cf', archive, '--exclude=*.map', '--exclude=plugin.js', '-C', dist, '.'], {
+    stdio: 'inherit',
+});
 const bytes = readFileSync(archive);
 console.log(`Archive: ${archive} (${(bytes.length / 1024).toFixed(0)} KiB)`);
 
