@@ -54,6 +54,10 @@ export interface CloudTableRow {
     topZ: number; // m AGL
     thickness: number; // m
     maxCloud: number; // %
+    /** Temperature at the detected cloud base, °C (NaN when unavailable). */
+    baseTempC: number;
+    /** Temperature at the detected cloud top, °C (NaN when unavailable). */
+    topTempC: number;
     genus: string;
     confidence: number; // %
     unstableFraction: number | null; // 0..1
@@ -249,6 +253,8 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
             topZ,
             thickness: topZ - baseZ,
             maxCloud: band.peakCloud,
+            baseTempC: cbt,
+            topTempC: ctt,
             genus: effectiveGenus,
             confidence: genus.confidence,
             unstableFraction: unstable,

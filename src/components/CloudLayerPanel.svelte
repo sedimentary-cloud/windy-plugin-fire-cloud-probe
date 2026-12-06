@@ -33,6 +33,8 @@
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
     const selectLayer = (index: number) => dispatch('selectlayer', index);
+    const tempLabel = (value: number): string =>
+        Number.isFinite(value) ? `${value.toFixed(1)}℃` : '–';
     const onCardKeydown = (event: KeyboardEvent, index: number) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
@@ -123,7 +125,6 @@
         <div class="fire-table">
             <div class="cloud-cards">
                 {#each cloudTable as row}
-                    {@const glow = fireCloud?.glows.find(g => g.rowIndex === row.index)}
                     {@const visibleHabits = row.habitTypes.filter(
                         habit => habit.broad !== 'uncertain',
                     )}
@@ -159,11 +160,11 @@
                             <div class="card-facts">
                                 <div class="card-fact">
                                     <span>{t('云底')}</span>
-                                    <b>{(row.baseZ / 1000).toFixed(1)} km</b>
+                                    <b>{(row.baseZ / 1000).toFixed(1)}km / {tempLabel(row.baseTempC)}</b>
                                 </div>
                                 <div class="card-fact">
                                     <span>{t('云顶')}</span>
-                                    <b>{(row.topZ / 1000).toFixed(1)} km</b>
+                                    <b>{(row.topZ / 1000).toFixed(1)}km / {tempLabel(row.topTempC)}</b>
                                 </div>
                                 <div class="card-fact">
                                     <span>{t('厚度')}</span>
@@ -178,11 +179,6 @@
                                     </b>
                                 </div>
                             </div>
-                            <span
-                                class="glow-swatch"
-                                style="background:{glow?.css ?? '#222'}"
-                                title={glow?.primary.blocked ? t('光路被地形遮挡') : t('云底光')}
-                            ></span>
                         </div>
 
                         {#if selectedCloudLayer === row.index && visibleHabits.length > 0}
@@ -526,7 +522,7 @@
 
     .card-summary {
         display: grid;
-        grid-template-columns: auto minmax(150px, 1.2fr) 96px minmax(340px, 2fr) 24px;
+        grid-template-columns: auto minmax(150px, 1.2fr) 96px minmax(340px, 2fr);
         align-items: center;
         gap: 10px;
         min-width: 0;
@@ -547,8 +543,8 @@
         flex-direction: column;
         align-items: center;
         gap: 0;
-        justify-self: center;
-        padding-left: 10px;
+        justify-self: stretch;
+        padding: 0 10px;
         border-left: 1px solid rgba(255, 255, 255, 0.08);
 
         b {
@@ -570,7 +566,7 @@
 
     .card-facts {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: 1.2fr 1.2fr 0.8fr 0.8fr;
         min-width: 0;
         padding-left: 10px;
         border-left: 1px solid rgba(255, 255, 255, 0.08);
@@ -608,10 +604,10 @@
 
     @media (max-width: 720px) {
         .card-summary {
-            grid-template-columns: auto minmax(0, 1fr) auto auto;
+            grid-template-columns: auto minmax(0, 1fr) auto;
             grid-template-areas:
-                'pick type cloud swatch'
-                'facts facts facts facts';
+                'pick type cloud'
+                'facts facts facts';
             gap: 4px 8px;
         }
 
@@ -625,11 +621,6 @@
 
         .card-cloud {
             grid-area: cloud;
-        }
-
-        .glow-swatch {
-            grid-area: swatch;
-            justify-self: end;
         }
 
         .card-facts {
@@ -981,15 +972,6 @@
         font-size: 12.5px;
         line-height: 1.3;
         opacity: 0.45;
-    }
-
-    .glow-swatch {
-        display: inline-block;
-        width: 22px;
-        height: 13px;
-        border-radius: 2px;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        vertical-align: middle;
     }
 
 </style>
