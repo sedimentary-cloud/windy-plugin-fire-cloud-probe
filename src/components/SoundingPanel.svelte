@@ -310,7 +310,7 @@
                 {#if loading}
                     <div class="sounding-loading" role="status" aria-live="polite">
                         <span class="sounding-spinner" aria-hidden="true"></span>
-                        <b>{t('正在更新探空…')}</b>
+                        <b>{t('加载中…')}</b>
                     </div>
                 {/if}
             </div>
