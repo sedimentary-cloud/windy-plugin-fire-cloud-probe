@@ -336,9 +336,10 @@
     }
 
     .aerosol-group {
-        display: inline-flex;
+        display: flex;
         flex-wrap: wrap;
         align-items: center;
+        width: 100%;
         min-height: 30px;
         height: auto;
         min-width: 0;
@@ -359,8 +360,9 @@
 
     .aerosol-part {
         display: inline-flex;
-        flex: 0 0 auto;
+        flex: 1 1 0;
         align-items: center;
+        justify-content: center;
         gap: 5px;
         height: 30px;
         min-width: 0;
@@ -420,9 +422,10 @@
     }
 
     .auto-h {
-        flex: 0 0 auto;
+        flex: 1 1 0;
         height: 30px;
         padding: 0 8px;
+        text-align: center;
         border: 0;
         border-radius: 0;
         background: transparent;
