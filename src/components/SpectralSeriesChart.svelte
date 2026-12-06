@@ -5,7 +5,6 @@
     import { formatClockSeconds } from '../lib/format';
     import { t } from '../lib/i18n';
     import { buildSpectralSeries } from '../lib/spectralSeries';
-    import { fitBlackbodyTemperature } from '../lib/blackbodyFit';
 
     export let rays: FireRay[] = [];
     export let selectedIndex: number | null = null;
@@ -73,7 +72,6 @@
     $: ratioTicks = [1, 0.1, 0.01, 0.001, RATIO_MIN];
 
     const BOX_W = 166;
-    const BB_BOX_W = 112;
     const BOX_H = 70;
     $: tooltipFontSize = tooltipFontUnits(VIEW_W, chartWidth);
     // The value box is laid out in the old 9-unit metrology, then scaled with
@@ -92,9 +90,6 @@
         selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
             ? rays[selectedIndex]
             : null;
-    $: blackbodyTemperature = selectedRay
-        ? fitBlackbodyTemperature(selectedRay.spectrum)
-        : 0;
     $: selectedValues =
         selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
             ? series.map(item => ({
@@ -105,14 +100,12 @@
                           : item.ratio[selectedIndex],
               }))
             : [];
-    $: tooltipX = (() => {
-        const right = selectedX + 10;
-        const left = selectedX - boxW - 10;
-        const bbRight = 4 + BB_BOX_W + 7;
-        if (right >= bbRight && right + boxW <= VIEW_W - 4) return right;
-        if (left >= bbRight) return left;
-        return bbRight;
-    })();
+    $: tooltipX = Math.max(
+        4,
+        selectedX + 10 + boxW <= VIEW_W - 4
+            ? selectedX + 10
+            : selectedX - boxW - 10,
+    );
 
     const onChartClick = (event: MouseEvent) => {
         if (!svgEl || count === 0) return;
@@ -236,12 +229,6 @@
                         stroke={item.color}
                     />
                 {/each}
-            </g>
-
-            <g class="bb-box" pointer-events="none">
-                <title>{t('黑体辐射温度')}</title>
-                <rect x="4" y="2" width={BB_BOX_W} height="18" rx="4" />
-                <text x="10" y="14">T_bb = {blackbodyTemperature} K</text>
             </g>
 
             {#if selectedValues.length > 0}
@@ -393,17 +380,6 @@
         stroke: rgba(255, 255, 255, 0.38);
         stroke-width: 0.8;
         stroke-dasharray: 3 3;
-    }
-
-    .bb-box rect {
-        fill: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
-        stroke: var(--tooltip-border, rgba(255, 255, 255, 0.18));
-        stroke-width: 0.7;
-    }
-
-    .bb-box text {
-        fill: var(--tooltip-text, #e6e9ef);
-        font-size: 9px;
     }
 
     .value-box rect {

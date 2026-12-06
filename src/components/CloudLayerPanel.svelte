@@ -4,6 +4,7 @@
     import SectionPanel from './SectionPanel.svelte';
     import SpectralSeriesChart from './SpectralSeriesChart.svelte';
     import { rgbToHex } from '../lib/color';
+    import { fitBlackbodyTemperature } from '../lib/blackbodyFit';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
     import { habitLabel, habitSubLabel } from '../lib/habitLabel';
@@ -84,6 +85,9 @@
     $: selectedPalette = detailRay
         ? buildFirePalette(detailRay.spectrum, detailRay.elevation, aerosol)
         : null;
+    $: blackbodyTemperature = detailRay
+        ? fitBlackbodyTemperature(detailRay.spectrum)
+        : 0;
     $: manualGlowSeries = glowSeries.length > 0 && glowSeries[0].time === null;
     $: if (!selectedPalette) selectedPaletteIndex = null;
     $: selectedPaletteCell =
@@ -342,6 +346,7 @@
                             <div class="glow-detail-grid">
                                 <div class="spectrum-box">
                                     <div class="detail-title">{t('云底光谱')}</div>
+                                    <div class="spectrum-plot">
                                     <svg viewBox="0 0 280 64" preserveAspectRatio="none">
                                         <defs>
                                             <linearGradient
@@ -394,6 +399,10 @@
                                             stroke-width="1.3"
                                         />
                                     </svg>
+                                    <div class="spectrum-bb" title={t('黑体辐射温度')}>
+                                        T_bb = {blackbodyTemperature} K
+                                    </div>
+                                    </div>
                                     <div class="spectrum-axis">
                                         <span>400 nm</span><span>550</span><span>700</span>
                                     </div>
@@ -933,6 +942,13 @@
         margin-bottom: 4px;
     }
 
+    .spectrum-plot {
+        position: relative;
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+    }
+
     .spectrum-box svg {
         display: block;
         width: 100%;
@@ -940,6 +956,22 @@
         min-height: 92px;
         background: rgba(0, 0, 0, 0.22);
         border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .spectrum-bb {
+        position: absolute;
+        top: 5px;
+        left: 6px;
+        padding: 2px 6px;
+        color: var(--tooltip-text, #e6e9ef);
+        background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
+        border: 1px solid var(--tooltip-border, rgba(255, 255, 255, 0.18));
+        border-radius: var(--tooltip-radius, 4px);
+        font-family: var(--tooltip-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: 10px;
+        line-height: 1.4;
+        pointer-events: none;
+        white-space: nowrap;
     }
 
     .spectrum-axis,
