@@ -16,8 +16,8 @@
 
     const VIEW_W = 420;
     let chartWidth = VIEW_W;
-    const VIEW_H = 120;
-    const M = { top: 16, bottom: 4 };
+    const VIEW_H = 84;
+    const M = { top: 14, bottom: 4 };
     const plotW = VIEW_W;
     const plotH = VIEW_H - M.top - M.bottom;
     const X_GRID = [0, 0.25, 0.5, 0.75, 1];
@@ -283,32 +283,45 @@
 
     .chart-title {
         color: rgba(230, 233, 239, 0.62);
-        font-size: 11.5px;
+        font-size: 14.375px;
         font-weight: 600;
         letter-spacing: 0.03em;
     }
 
     .mode-toggle {
         display: flex;
-        gap: 4px;
+        gap: 0;
     }
 
     .mode-toggle button {
-        padding: 1px 6px;
-        color: rgba(230, 233, 239, 0.48);
+        height: 27px;
+        padding: 0 10px;
+        color: rgba(230, 233, 239, 0.58);
         background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 0;
         font: inherit;
-        font-size: 9.5px;
+        font-size: 13px;
         cursor: pointer;
+
+        &:first-child {
+            border-radius: 4px 0 0 4px;
+        }
+
+        &:last-child {
+            margin-left: -1px;
+            border-radius: 0 4px 4px 0;
+        }
 
         &.on {
             color: #ffcf87;
             border-color: rgba(255, 207, 135, 0.55);
+            background: rgba(255, 207, 135, 0.06);
         }
 
         &:focus-visible {
+            position: relative;
+            z-index: 1;
             outline: 2px solid rgba(255, 207, 135, 0.65);
             outline-offset: 1px;
         }
@@ -346,7 +359,7 @@
 
     .axis-labels text {
         fill: #98a2b3;
-        font-size: 10px;
+        font-size: 8px;
         opacity: 0.8;
         paint-order: stroke;
         stroke: #1c1f24;
@@ -355,7 +368,7 @@
 
     .axis-labels .unit {
         fill: #98a2b3;
-        font-size: 9.5px;
+        font-size: 7.6px;
         opacity: 0.5;
     }
 
