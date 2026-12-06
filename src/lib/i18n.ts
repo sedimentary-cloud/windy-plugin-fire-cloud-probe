@@ -133,7 +133,6 @@ const EN: Record<string, string> = {
     '天空': 'Sky',
     '霾 ↓': 'Haze ↓',
     '已复制': 'Copied',
-    '光谱包含平坦灰霾近似': 'Spectrum includes the flat haze approximation',
     '手动光路': 'Manual ray',
     '云底光': 'Cloud-base light',
     '光路被地形遮挡': 'Ray blocked by terrain',

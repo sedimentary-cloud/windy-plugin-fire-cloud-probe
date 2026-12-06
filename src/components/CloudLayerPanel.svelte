@@ -68,6 +68,7 @@
     let lastGlowSeries: FireRay[] | null = null;
     let selectedPaletteIndex: number | null = null;
     let hoveredPaletteIndex: number | null = null;
+    let paletteHoverPos: { x: number; y: number } | null = null;
     let copiedPaletteHex = '';
     let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
     let destroyed = false;
@@ -166,6 +167,15 @@
         } else {
             fallback();
         }
+    };
+
+    const onPalettePointerMove = (event: PointerEvent) => {
+        const width = 240;
+        const height = 44;
+        paletteHoverPos = {
+            x: Math.max(8, Math.min(event.clientX + 12, window.innerWidth - width - 8)),
+            y: Math.max(8, Math.min(event.clientY + 12, window.innerHeight - height - 8)),
+        };
     };
 
     onDestroy(() => {
@@ -432,6 +442,11 @@
                                     <div
                                         class="palette-grid"
                                         style={`grid-template-columns:repeat(${selectedPalette.columns},1fr)`}
+                                        on:pointermove={onPalettePointerMove}
+                                        on:pointerleave={() => {
+                                            hoveredPaletteIndex = null;
+                                            paletteHoverPos = null;
+                                        }}
                                     >
                                         {#each selectedPalette.cells as cell, index}
                                             <button
@@ -457,8 +472,11 @@
                                         <span>{t('霾 ↓')}</span>
                                     </div>
 
-                                    {#if hoveredPaletteCell}
-                                        <div class="palette-hover-preview" style="background:{hoveredPaletteCell.css}">
+                                    {#if hoveredPaletteCell && paletteHoverPos}
+                                        <div
+                                            class="palette-hover-preview"
+                                            style="left:{paletteHoverPos.x}px; top:{paletteHoverPos.y}px; background:{hoveredPaletteCell.css}"
+                                        >
                                             <span class="preview-label">
                                                 {t('太阳 {sun}% · 天空 {sky}% · 霾 {haze}% · {hex} · 点击复制', {
                                                     sun: ((1 - hoveredPaletteCell.skyMix) * 100).toFixed(0),
@@ -494,11 +512,6 @@
                                             <div class="spectrum-axis">
                                                 <span>400 nm</span><span>550</span><span>700</span>
                                             </div>
-                                            {#if selectedPaletteCell.haze > 0}
-                                                <div class="palette-note">
-                                                    {t('光谱包含平坦灰霾近似')}
-                                                </div>
-                                            {/if}
                                         </div>
                                     {/if}
                                 </div>
@@ -1027,26 +1040,26 @@
     }
 
     .palette-hover-preview {
+        position: fixed;
+        z-index: 30;
         display: flex;
-        align-items: flex-end;
-        width: 100%;
-        height: 40px;
-        margin-top: 5px;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        background-clip: padding-box;
+        align-items: center;
+        width: max-content;
+        max-width: min(240px, calc(100vw - 16px));
+        padding: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: @r-sm;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
     }
 
     .preview-label {
-        margin: 3px;
         padding: 2px 4px;
-        background: rgba(0, 0, 0, 0.58);
+        background: rgba(0, 0, 0, 0.62);
         color: #ffffff;
         font-size: @fs-sm;
         line-height: 1.3;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: calc(100% - 6px);
+        white-space: normal;
     }
 
     .copy-ok {
@@ -1054,12 +1067,6 @@
         font-size: @fs-sm;
         letter-spacing: 0.03em;
         text-transform: uppercase;
-    }
-
-    .palette-note {
-        margin-top: 2px;
-        font-size: @fs-xs;
-        opacity: 0.4;
     }
 
     @container (max-width: @bp-dense) {
