@@ -79,6 +79,9 @@ API key 在 <https://api.windy.com/keys> 创建。`WINDY_PLUGIN_REPO`
 
 完整限制、指标和光谱模型见 [docs/BEHAVIOR.md](docs/BEHAVIOR.md)。
 
+插件审核中常见的生命周期、请求取消、地图副作用和 store 恢复问题，
+以及本项目对照清单，见 [docs/REVIEW-LESSONS.md](docs/REVIEW-LESSONS.md)。
+
 ## License
 
 MIT © 2026 SedimentaryCloud. See [LICENSE](LICENSE).
