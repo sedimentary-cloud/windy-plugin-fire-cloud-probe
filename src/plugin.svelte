@@ -798,7 +798,7 @@
         color: @text;
         overflow-x: clip;
         --tooltip-font-family: @font-mono;
-        --tooltip-font-size: 12.5px;
+        --tooltip-font-size: @fs-body;
         --tooltip-bg: rgba(16, 18, 22, 0.94);
         --tooltip-border: @line-tooltip;
         --tooltip-text: @text;
@@ -809,7 +809,7 @@
     .mobile-params-toggle {
         display: none;
         width: 100%;
-        font-size: 17px;
+        font-size: @fs-3xl;
         font-weight: 600;
         align-items: center;
         justify-content: space-between;
@@ -819,13 +819,13 @@
         background: transparent;
         color: rgba(230, 233, 239, 0.7);
         font: inherit;
-        font-size: 12px;
+        font-size: @fs-md;
         cursor: pointer;
     }
 
     .mobile-params-toggle .gizmo {
         color: @accent;
-        font-size: 15px;
+        font-size: @fs-2xl;
     }
 
     @container (max-width: @bp-narrow) {
@@ -850,7 +850,7 @@
         align-items: center;
         gap: 6px;
         color: rgba(230, 233, 239, 0.48);
-        font-size: 11px;
+        font-size: @fs-sm;
     }
 
     .language-picker select {
@@ -860,7 +860,7 @@
         border: 1px solid @line-control;
         border-radius: @r-xs;
         font: inherit;
-        font-size: 11px;
+        font-size: @fs-sm;
         color-scheme: dark;
         cursor: pointer;
     }
@@ -944,7 +944,7 @@
         opacity: 0.8;
 
         &.small {
-            font-size: 12.5px;
+            font-size: @fs-body;
             opacity: 0.55;
         }
     }

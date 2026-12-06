@@ -23,7 +23,7 @@
         backdrop-filter: blur(1px);
         -webkit-backdrop-filter: blur(1px);
         color: rgba(230, 233, 239, 0.78);
-        font-size: 13px;
+        font-size: @fs-lg;
         letter-spacing: 0.02em;
         pointer-events: auto;
     }

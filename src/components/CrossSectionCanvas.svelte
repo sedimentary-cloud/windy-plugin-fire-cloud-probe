@@ -321,7 +321,7 @@
             }
 
             span {
-                font-size: 9px;
+                font-size: @fs-2xs;
                 opacity: 0.45;
             }
 

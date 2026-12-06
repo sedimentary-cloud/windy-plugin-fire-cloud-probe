@@ -137,7 +137,7 @@
     .phase-editor {
         margin: -2px 0 8px;
         color: inherit;
-        font-size: 12.5px;
+        font-size: @fs-body;
         opacity: 0.92;
     }
 
@@ -154,14 +154,14 @@
     .summary-hint {
         text-transform: none;
         letter-spacing: 0;
-        font-size: 12px;
+        font-size: @fs-md;
         opacity: 0.5;
     }
 
     .hint {
         margin: 6px 0 8px;
         line-height: 1.5;
-        font-size: 12px;
+        font-size: @fs-md;
         opacity: 0.6;
     }
 
@@ -220,9 +220,9 @@
         color: #e6e9ef;
         background: transparent;
         border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 5px;
+        border-radius: @r-sm;
         font: inherit;
-        font-size: 12px;
+        font-size: @fs-md;
         text-align: center;
         font-variant-numeric: tabular-nums;
         color-scheme: dark;
@@ -250,7 +250,7 @@
         color: rgba(230, 233, 239, 0.62);
         background: transparent;
         border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 5px;
+        border-radius: @r-sm;
         cursor: pointer;
         font: inherit;
         font-size: 11.5px;
@@ -271,7 +271,7 @@
         line-height: 20px;
         color: rgba(230, 233, 239, 0.42);
         border-color: transparent;
-        font-size: 14px;
+        font-size: @fs-xl;
 
         &:hover {
             color: #ff8a8a;

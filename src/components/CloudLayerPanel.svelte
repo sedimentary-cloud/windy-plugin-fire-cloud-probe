@@ -640,12 +640,12 @@
 
     .cloud-empty b {
         color: rgba(230, 233, 239, 0.72);
-        font-size: 13px;
+        font-size: @fs-lg;
         font-weight: 600;
     }
 
     .cloud-empty span {
-        font-size: 11px;
+        font-size: @fs-sm;
         opacity: 0.55;
     }
 
@@ -696,7 +696,7 @@
         border-left: 1px solid @line-divider;
 
         b {
-            font-size: 16.875px;
+            font-size: @fs-3xl;
             font-weight: 700;
             line-height: 1.2;
             color: @accent;
@@ -742,7 +742,7 @@
 
         b {
             display: block;
-            font-size: 16.875px;
+            font-size: @fs-3xl;
             font-weight: 500;
             white-space: normal;
             line-height: 1.2;
@@ -807,7 +807,7 @@
     }
 
     .habit-stack-title {
-        font-size: 12.5px;
+        font-size: @fs-body;
         text-transform: uppercase;
         letter-spacing: 0.04em;
         opacity: 0.42;
@@ -867,14 +867,14 @@
 
     .habit-range {
         color: rgba(255, 255, 255, 0.45);
-        font-size: 12.6px;
+        font-size: @fs-body;
         text-align: center;
         white-space: nowrap;
     }
 
     .habit-percent {
         color: rgba(255, 255, 255, 0.6);
-        font-size: 12.6px;
+        font-size: @fs-body;
         text-align: center;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -885,7 +885,7 @@
         align-items: center;
         height: 20px;
         border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 9px;
+        border-radius: @r-md;
         background: transparent;
         color: inherit;
         font-size: 11.25px;
@@ -910,7 +910,7 @@
         flex-wrap: wrap;
         justify-content: space-between;
         gap: 8px;
-        font-size: 14px;
+        font-size: @fs-xl;
         line-height: 1.3;
         text-transform: uppercase;
         letter-spacing: 0.03em;
@@ -956,7 +956,7 @@
         margin-top: 8px;
         padding-top: 7px;
         border-top: 1px solid @line-panel;
-        font-size: 12.6px;
+        font-size: @fs-body;
     }
 
     .glow-detail-head {
@@ -974,7 +974,7 @@
 
         .hex {
             font-family: ui-monospace, monospace;
-            font-size: 12.6px;
+            font-size: @fs-body;
             color: @accent;
         }
 
@@ -1004,7 +1004,7 @@
     }
 
     .detail-title {
-        font-size: 12.5px;
+        font-size: @fs-body;
         font-weight: 600;
         letter-spacing: 0.03em;
         text-transform: uppercase;
@@ -1073,7 +1073,7 @@
         left: 6px;
         padding: 2px 6px;
         .ui-tooltip-surface();
-        font-size: 10px;
+        font-size: @fs-xs;
         line-height: 1.4;
         pointer-events: none;
         white-space: nowrap;
@@ -1136,7 +1136,7 @@
         b {
             font-family: ui-monospace, monospace;
             color: @accent;
-            font-size: 12px;
+            font-size: @fs-md;
         }
     }
 
@@ -1195,7 +1195,7 @@
         justify-content: space-between;
         gap: 8px;
         margin-top: 3px;
-        font-size: 12.5px;
+        font-size: @fs-body;
         line-height: 1.3;
         opacity: 0.45;
     }

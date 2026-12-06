@@ -820,7 +820,7 @@
         margin: 10px 0 8px;
         padding: 8px 10px;
         border: 1px solid @line-panel;
-        border-radius: 8px;
+        border-radius: @r-md;
         background: rgba(255, 255, 255, 0.02);
     }
 
@@ -831,7 +831,7 @@
         gap: 8px;
         margin-bottom: 5px;
         color: rgba(230, 233, 239, 0.65);
-        font-size: 12.5px;
+        font-size: @fs-body;
         font-weight: 600;
 
         span:last-child {
@@ -866,7 +866,7 @@
         background: transparent;
         color: rgba(230, 233, 239, 0.68);
         font: inherit;
-        font-size: 12px;
+        font-size: @fs-md;
         text-align: left;
         cursor: pointer;
     }
@@ -909,7 +909,7 @@
             gap: 8px;
             padding: 7px 0;
             color: rgba(230, 233, 239, 0.78);
-            font-size: 13px;
+            font-size: @fs-lg;
             font-weight: 600;
             cursor: pointer;
             list-style: none;
@@ -923,7 +923,7 @@
             margin-left: auto;
             color: @accent;
             content: '+';
-            font-size: 15px;
+            font-size: @fs-2xl;
             font-weight: 400;
         }
 
@@ -950,7 +950,7 @@
         summary {
             padding: 5px 0;
             color: rgba(230, 233, 239, 0.7);
-            font-size: 12.5px;
+            font-size: @fs-body;
             font-weight: 600;
             cursor: pointer;
             list-style: none;
@@ -1013,7 +1013,7 @@
             font-family: ui-monospace, monospace;
             font-size: 11.5px;
             background: rgba(255, 255, 255, 0.04);
-            border-radius: 3px;
+            border-radius: @r-xxs;
         }
     }
 

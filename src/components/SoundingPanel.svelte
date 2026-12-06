@@ -362,7 +362,7 @@
         border-radius: @r-sm;
         padding: 6px 8px;
         margin: 6px 0 8px;
-        font-size: 11px;
+        font-size: @fs-sm;
         background: rgba(255, 255, 255, 0.03);
 
         .cp-head {
@@ -379,7 +379,7 @@
 
         .cp-note {
             margin-top: 2px;
-            font-size: 9px;
+            font-size: @fs-2xs;
             opacity: 0.5;
         }
     }
@@ -391,7 +391,7 @@
         margin: 6px 0 8px;
 
         .toggle-label {
-            font-size: 10px;
+            font-size: @fs-xs;
             letter-spacing: 0.02em;
             text-transform: uppercase;
             opacity: 0.5;
@@ -400,10 +400,10 @@
 
         .parcel-toggle {
             font: inherit;
-            font-size: 11px;
+            font-size: @fs-sm;
             font-weight: 600;
             padding: 2px 11px;
-            border-radius: 11px;
+            border-radius: @r-lg;
             cursor: pointer;
             background: transparent;
             border: 1px solid rgba(255, 255, 255, 0.16);
@@ -449,7 +449,7 @@
         align-items: baseline;
         gap: 8px;
         flex-wrap: wrap;
-        font-size: 12.5px;
+        font-size: @fs-body;
         font-weight: 600;
         opacity: 0.7;
         margin: 10px 0 2px;
@@ -460,7 +460,7 @@
     }
 
     .group-title {
-        font-size: 10px;
+        font-size: @fs-xs;
         letter-spacing: 0.02em;
         text-transform: uppercase;
         opacity: 0.45;
@@ -471,7 +471,7 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 4px 14px;
-        font-size: 11px;
+        font-size: @fs-sm;
         margin: 2px 0 6px;
 
         div {
@@ -495,8 +495,8 @@
         background: transparent;
         color: #8fd8fb;
         border: 1px solid rgba(143, 216, 251, 0.4);
-        border-radius: 3px;
-        font-size: 10px;
+        border-radius: @r-xxs;
+        font-size: @fs-xs;
         padding: 2px 6px;
         cursor: pointer;
 
@@ -505,7 +505,7 @@
             width: 100%;
             margin: 6px 0 10px;
             padding: 6px 8px;
-            font-size: 11px;
+            font-size: @fs-sm;
             text-align: center;
         }
     }
@@ -525,7 +525,7 @@
         opacity: 0.8;
 
         &.small {
-            font-size: 12.5px;
+            font-size: @fs-body;
             opacity: 0.55;
         }
     }

@@ -194,7 +194,7 @@
     .group-label {
         flex: 0 0 auto;
         color: rgba(230, 233, 239, 0.38);
-        font-size: 12.35px;
+        font-size: @fs-body;
         font-weight: 500;
         letter-spacing: 0.09em;
         text-transform: uppercase;
@@ -262,7 +262,7 @@
         background: transparent;
         color: @text;
         font: inherit;
-        font-size: 12px;
+        font-size: @fs-md;
         cursor: pointer;
         white-space: nowrap;
         transition:
@@ -272,7 +272,7 @@
         b {
             flex: 0 0 auto;
             color: @accent;
-            font-size: 12px;
+            font-size: @fs-md;
             font-weight: 600;
             letter-spacing: 0.03em;
         }
@@ -282,7 +282,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
             color: rgba(230, 233, 239, 0.55);
-            font-size: 11px;
+            font-size: @fs-sm;
         }
 
         &:hover:not(:disabled) {
@@ -315,7 +315,7 @@
 
         b {
             color: @accent;
-            font-size: 13px;
+            font-size: @fs-lg;
             font-weight: 600;
         }
 
@@ -361,7 +361,7 @@
         .mini-label {
             flex: 0 0 auto;
             color: rgba(230, 233, 239, 0.42);
-            font-size: 10px;
+            font-size: @fs-xs;
             white-space: nowrap;
         }
 
@@ -373,11 +373,11 @@
         .mini-unit {
             flex: 0 0 auto;
             color: rgba(230, 233, 239, 0.4);
-            font-size: 10px;
+            font-size: @fs-xs;
         }
 
         sub {
-            font-size: 9px;
+            font-size: @fs-2xs;
         }
     }
 
@@ -387,7 +387,7 @@
         padding: 0 12px;
         color: rgba(230, 233, 239, 0.5);
         font: inherit;
-        font-size: 11px;
+        font-size: @fs-sm;
         white-space: nowrap;
         .ui-focus-ring(2px);
 

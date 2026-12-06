@@ -135,7 +135,7 @@
     .group-label {
         flex: 0 0 auto;
         color: rgba(230, 233, 239, 0.38);
-        font-size: 12.35px;
+        font-size: @fs-body;
         font-weight: 500;
         letter-spacing: 0.09em;
         text-transform: uppercase;
@@ -157,7 +157,7 @@
     }
 
     .select-label {
-        font-size: 10px;
+        font-size: @fs-xs;
         font-weight: 500;
         letter-spacing: 0.08em;
         text-transform: uppercase;
@@ -178,7 +178,7 @@
         border: 0;
         outline: 0;
         font: inherit;
-        font-size: 14px;
+        font-size: @fs-xl;
         color-scheme: dark;
         appearance: none;
         cursor: pointer;
@@ -210,7 +210,7 @@
         .ui-chip-shell();
         padding: 0 9px;
         color: rgba(230, 233, 239, 0.58);
-        font-size: 13px;
+        font-size: @fs-lg;
         user-select: none;
 
         input {
@@ -240,9 +240,9 @@
         height: 12px;
         flex: 0 0 12px;
         border: 1px solid rgba(230, 233, 239, 0.35);
-        border-radius: 3px;
+        border-radius: @r-xxs;
         color: #20242b;
-        font-size: 9px;
+        font-size: @fs-2xs;
         line-height: 1;
         transition:
             background 0.12s ease,

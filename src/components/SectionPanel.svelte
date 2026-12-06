@@ -48,7 +48,7 @@
     h3 {
         margin: 0;
         color: rgba(230, 233, 239, 0.5);
-        font-size: 12.5px;
+        font-size: @fs-body;
         font-weight: 600;
         letter-spacing: 0.09em;
         text-transform: uppercase;

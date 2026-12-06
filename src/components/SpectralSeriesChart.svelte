@@ -318,16 +318,16 @@
         border: 1px solid @line-control;
         border-radius: 0;
         font: inherit;
-        font-size: 13px;
+        font-size: @fs-lg;
         cursor: pointer;
 
         &:first-child {
-            border-radius: 7px 0 0 7px;
+            border-radius: @r-control 0 0 @r-control;
         }
 
         &:last-child {
             margin-left: -1px;
-            border-radius: 0 7px 7px 0;
+            border-radius: 0 @r-control @r-control 0;
         }
 
         &.on {

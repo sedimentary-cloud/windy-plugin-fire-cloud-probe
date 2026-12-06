@@ -411,7 +411,7 @@
         height: auto;
         display: block;
         background: #1c1f24;
-        border-radius: 6px;
+        border-radius: @r-panel;
         touch-action: none;
         cursor: crosshair;
     }
@@ -463,7 +463,7 @@
     }
 
     .ring-labels text {
-        font-size: 12px;
+        font-size: @fs-md;
         fill: #98a2b3;
         opacity: 0.8;
     }
@@ -473,14 +473,14 @@
     }
     .rm text {
         fill: #ff9c91;
-        font-size: 13px;
+        font-size: @fs-lg;
     }
     .lm circle {
         fill: #4fc3f7;
     }
     .lm text {
         fill: #8fd8fb;
-        font-size: 13px;
+        font-size: @fs-lg;
     }
 
     .motion circle {
@@ -494,16 +494,16 @@
     }
     .motion text {
         fill: #ffffff;
-        font-size: 15px;
+        font-size: @fs-2xl;
     }
 
     .legend-title {
-        font-size: 11px;
+        font-size: @fs-sm;
         fill: #cfd6e1;
         opacity: 0.8;
     }
     .legend-tick {
-        font-size: 10px;
+        font-size: @fs-xs;
         fill: #98a2b3;
     }
 
@@ -527,7 +527,7 @@
     }
 
     .hint {
-        font-size: 12px;
+        font-size: @fs-md;
         opacity: 0.45;
     }
 </style>

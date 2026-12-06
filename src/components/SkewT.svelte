@@ -561,7 +561,7 @@
         height: auto;
         display: block;
         background: #1c1f24;
-        border-radius: 6px;
+        border-radius: @r-panel;
         touch-action: manipulation;
         user-select: none;
         -webkit-touch-callout: none;
@@ -609,7 +609,7 @@
         fill: #cfd6e1;
     }
     .h-label {
-        font-size: 12px;
+        font-size: @fs-md;
         opacity: 0.55;
     }
     .t-label {
@@ -725,7 +725,7 @@
         stroke-dasharray: 3 3;
     }
     .lcl-label {
-        font-size: 12px;
+        font-size: @fs-md;
         fill: #e6e9ef;
     }
 
@@ -744,7 +744,7 @@
     }
 
     .chart.compact .lcl-label {
-        font-size: 17px;
+        font-size: @fs-3xl;
     }
 
     .chart.compact .barbs path {
