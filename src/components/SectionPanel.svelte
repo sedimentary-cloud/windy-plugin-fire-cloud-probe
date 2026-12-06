@@ -47,7 +47,7 @@
     h3 {
         margin: 0;
         color: rgba(230, 233, 239, 0.5);
-        font-size: 10px;
+        font-size: 12.5px;
         font-weight: 600;
         letter-spacing: 0.09em;
         text-transform: uppercase;
@@ -55,7 +55,7 @@
 
     .section--prominent h3 {
         color: rgba(230, 233, 239, 0.72);
-        font-size: 15px;
+        font-size: 18.75px;
         font-weight: 700;
         letter-spacing: 0.05em;
     }

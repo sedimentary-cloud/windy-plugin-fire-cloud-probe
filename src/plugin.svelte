@@ -768,13 +768,13 @@
     }
 
     .plugin__title {
-        font-size: 17.5px;
+        font-size: 21.875px;
         font-weight: 600;
         margin-bottom: 6px;
     }
 
     .plugin__title__subtitle {
-        font-size: 12.5px;
+        font-size: 15.625px;
         font-weight: 400;
         opacity: 0.5;
         margin-top: 2px;
