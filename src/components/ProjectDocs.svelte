@@ -577,7 +577,8 @@
                     <summary>光谱到颜色</summary>
                     <div class="doc-sub-body">
                         <p>
-                            光谱 31 个波长：<b>400–700 nm，每 10 nm</b>。太阳参考谱是 5778 K 黑体谱归一化；
+                            光谱 301 个波长：<b>400–700 nm，每 1 nm</b>。太阳参考谱是 Wehrli 1985
+                            AM0 实测谱归一化，保留 G band、Hβ、Na D、Hα 等夫琅禾费吸收线；
                             用 Wyman 多瓣高斯近似 CIE 1931 2° 颜色匹配函数，再经 XYZ→线性 sRGB 矩阵。
                         </p>
                         <div class="formula">

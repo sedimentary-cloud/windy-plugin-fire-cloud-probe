@@ -18,6 +18,7 @@ import {
     type RGB,
 } from './color';
 import { elevationAtDistance, fieldValueAt, type CrossSection } from './crossSection';
+import { WEHRLI_1985_SPECTRUM_400_700_NM } from './solarSpectrum';
 import type { CloudTableRow } from './cloudTable';
 import { solarElevation } from './sun';
 import {
@@ -32,7 +33,7 @@ import {
 
 export { linearRgbToSrgb, luminanceOfLinearRgb, rgbCss, rgbToHex, type LinearRGB, type RGB } from './color';
 
-export const WAVELENGTHS = Array.from({ length: 31 }, (_, i) => 400 + i * 10);
+export const WAVELENGTHS = Array.from({ length: 301 }, (_, i) => 400 + i);
 
 export interface FireRay {
     /** Selected solar-elevation sweep time, ms; null for an ad-hoc ray. */
@@ -113,17 +114,12 @@ const GEOMETRY_STEP_KM = 10; // polyline / rendering sampling
 const CLOUD_STEP_KM = 1; // cloud-overlap integration step
 const TRACE_TAU_CAP = 700;
 
-const blackbody = (lambdaNm: number): number => {
-    const lambda = lambdaNm * 1e-9;
-    const c2 = 1.4388e-2; // m K
-    return 1 / (Math.pow(lambda, 5) * (Math.exp(c2 / (lambda * 5778)) - 1));
-};
-
-export const SOLAR_SPECTRUM = (() => {
-    const raw = WAVELENGTHS.map(blackbody);
-    const max = Math.max(...raw);
-    return raw.map(v => v / max);
-})();
+/**
+ * Measured Wehrli 1985 AM0 solar spectrum on the 1 nm model grid. It is
+ * normalized to its 400–700 nm maximum, matching the previous blackbody
+ * reference's intensity convention while retaining Fraunhofer absorption.
+ */
+export const SOLAR_SPECTRUM = [...WEHRLI_1985_SPECTRUM_400_700_NM];
 
 /** Very dim sodium/street-light fallback used only when a ray has no light. */
 export const CITY_LIGHT_SPECTRUM = (() => {

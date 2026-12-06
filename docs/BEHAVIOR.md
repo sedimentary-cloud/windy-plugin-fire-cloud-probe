@@ -148,7 +148,9 @@
   `sky gain=0.12`、`haze desat=0.78`、`haze dim=0.55`、
   `saturation=1`、`city light=0.004`。
   改动会即时重新计算调色盘色块；
-- 每个光路得到 400–700 nm 光谱，经 CIE XYZ → sRGB → gamma 得到云底颜色；
+- 每个光路得到 400–700 nm、1 nm 间隔的 301 通道光谱；太阳参考谱使用
+  Wehrli 1985 AM0 实测谱（归一化），保留 G band、Hβ、Na D、Hα 等吸收线；
+  原表 630 nm 后为 2 nm 间隔，已线性插值到 1 nm；经 CIE XYZ → sRGB → gamma 得到云底颜色；
 - 表中 swatch 是当前太阳高度角对应的主光路颜色，截面左边缘也有对应色点；
 - GLOW 色块与调色盘左侧使用完全相同的亮度规则：稳定太阳参考 + 每条光谱自己的亮度 + exposure 3.5；
 - 截面上 fire ray 的透明度由该 ray 的 sRGB 亮度决定：

@@ -4,7 +4,7 @@ import {
     type CrossSection,
     type Level,
 } from '../../src/lib/crossSection';
-import type { FireCloudResult, FireRay } from '../../src/lib/fireCloud';
+import { WAVELENGTHS, type FireCloudResult, type FireRay } from '../../src/lib/fireCloud';
 import {
     drawCrossSection,
     type CrossSectionRenderOptions,
@@ -74,7 +74,7 @@ const makeRay = (elevation: number, time: number): FireRay => ({
     ],
     rgb: { r: 255, g: 132, b: 72 },
     css: 'rgb(255,132,72)',
-    spectrum: Array.from({ length: 31 }, (_, i) => 1 - i / 40),
+    spectrum: Array.from({ length: WAVELENGTHS.length }, (_, i) => Math.max(0, 1 - i / 300)),
     tauCloud: 0.21,
     tauAtm: 0.08,
     tauAerosol: 0.04,

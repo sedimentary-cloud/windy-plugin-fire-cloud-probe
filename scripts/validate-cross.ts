@@ -856,8 +856,8 @@ console.log('Cloud genus instability overrides');
             new Set(series.map(ray => ray.css)).size > 1,
     );
     check(
-        'glow ray carries a 31-band spectrum',
-        series.length > 0 && series[0].spectrum.length === 31,
+        'glow ray carries a 301-band spectrum',
+        series.length > 0 && series[0].spectrum.length === WAVELENGTHS.length,
     );
     check(
         'spectrum area path closes under the curve',
@@ -886,7 +886,7 @@ console.log('Cloud genus instability overrides');
     );
     check(
         'palette cells carry spectra for inspection',
-        palette.cells.every(cell => cell.spectrum.length === 31),
+        palette.cells.every(cell => cell.spectrum.length === WAVELENGTHS.length),
     );
     check(
         'palette sun and sky fractions are oriented correctly',
@@ -939,8 +939,8 @@ console.log('Cloud genus instability overrides');
     const skyEnergy = (model: typeof lowSkyModel) =>
         model.spectrum.reduce((sum, value) => sum + value, 0);
     check(
-        'sky model has 31 wavelengths',
-        lowSkyModel.spectrum.length === 31,
+        'sky model has 301 wavelengths',
+        lowSkyModel.spectrum.length === WAVELENGTHS.length,
         `${lowSkyModel.spectrum.length}`,
     );
     check(
@@ -1065,16 +1065,16 @@ console.log('Cloud genus instability overrides');
         skySum(lowSky) < skySum(highSky),
         `${skySum(lowSky)} vs ${skySum(highSky)}`,
     );
-    const night = spectrumToRgb(new Array(31).fill(0));
+    const night = spectrumToRgb(new Array(WAVELENGTHS.length).fill(0));
     check('no-light sun spectrum is black', night.r + night.g + night.b === 0, rgbToHex(night));
-    const cityPalette = buildFirePalette(new Array(31).fill(0), 5, skyAerosol);
+    const cityPalette = buildFirePalette(new Array(WAVELENGTHS.length).fill(0), 5, skyAerosol);
     check(
         'palette left is black when the supplied spectrum is black',
         cityPalette.cells[0].hex === '#000000',
         cityPalette.cells[0].hex,
     );
-    const blackSunEarly = buildFirePalette(new Array(31).fill(0), -0.1, skyAerosol);
-    const blackSunLate = buildFirePalette(new Array(31).fill(0), -0.65, skyAerosol);
+    const blackSunEarly = buildFirePalette(new Array(WAVELENGTHS.length).fill(0), -0.1, skyAerosol);
+    const blackSunLate = buildFirePalette(new Array(WAVELENGTHS.length).fill(0), -0.65, skyAerosol);
     check(
         'sky corner does not self-normalize to a constant',
         blackSunEarly.cells[19].hex !== blackSunLate.cells[19].hex,
@@ -1720,7 +1720,17 @@ check(
 );
 check(
     'a dark spectrum returns 0 K',
-    fitBlackbodyTemperature(Array.from({ length: 31 }, () => 1e-8)) === 0,
+    fitBlackbodyTemperature(Array.from({ length: WAVELENGTHS.length }, () => 1e-8)) === 0,
+);
+const fraunhofer = [430, 486, 589, 657].map(nm => {
+    const i = WAVELENGTHS.indexOf(nm);
+    const local = Math.max(...SOLAR_SPECTRUM.slice(Math.max(0, i - 3), i + 4));
+    return 1 - SOLAR_SPECTRUM[i] / local;
+});
+check(
+    'measured solar spectrum retains visible Fraunhofer lines',
+    fraunhofer.every(depth => depth > 0.05),
+    fraunhofer.map(depth => `${(depth * 100).toFixed(0)}%`).join(' / '),
 );
 
 console.log('Shared tooltip tokens');
