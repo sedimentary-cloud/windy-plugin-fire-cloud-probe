@@ -64,6 +64,39 @@
     $: absoluteTicks = [0, 0.25, 0.5, 0.75, 1].map(f => f * absoluteMax);
     $: ratioTicks = [1, 0.1, 0.01, 0.001, RATIO_MIN];
 
+    const BOX_W = 158;
+    const BOX_H = 94;
+    $: selectedX =
+        selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
+            ? xOf(selectedIndex)
+            : 0;
+    $: selectedValues =
+        selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
+            ? series.map(item => ({
+                  ...item,
+                  value:
+                      mode === 'absolute'
+                          ? item.absolute[selectedIndex]
+                          : item.ratio[selectedIndex],
+              }))
+            : [];
+    $: tooltipX = Math.max(
+        4,
+        selectedX + 10 + BOX_W <= VIEW_W - 4
+            ? selectedX + 10
+            : selectedX - BOX_W - 10,
+    );
+
+    const formatValue = (value: number): string => {
+        if (mode === 'absolute') {
+            if (value === 0) return '0';
+            if (value >= 0.1) return value.toFixed(3);
+            return value.toPrecision(3);
+        }
+        if (value === 0) return '0';
+        return value.toExponential(2);
+    };
+
     const pathFor = (values: number[], view: 'absolute' | 'ratio'): string =>
         values
             .map((value, index) => `${index === 0 ? 'M' : 'L'}${xOf(index).toFixed(1)},${yOf(value, view).toFixed(1)}`)
@@ -88,12 +121,6 @@
                     on:click={() => (mode = 'ratio')}
                 >{t('相对入射')}</button>
             </div>
-        </div>
-
-        <div class="legend">
-            {#each series as item}
-                <span><i style="background:{item.color}"></i>{item.nm} nm</span>
-            {/each}
         </div>
 
         <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={t('光谱序列折线图')}>
@@ -137,6 +164,34 @@
                     />
                 {/each}
             </g>
+
+            {#if selectedValues.length > 0}
+                <g class="value-box">
+                    <rect x={tooltipX} y={M.top + 4} width={BOX_W} height={BOX_H} rx="3" />
+                    <text class="value-head" x={tooltipX + 8} y={M.top + 18}>
+                        {mode === 'absolute' ? t('绝对强度') : t('相对入射')}
+                    </text>
+                    {#each selectedValues as item, index}
+                        <circle
+                            cx={tooltipX + 11}
+                            cy={M.top + 31 + index * 12}
+                            r="2.5"
+                            fill={item.color}
+                        />
+                        <text
+                            class="value-nm"
+                            x={tooltipX + 18}
+                            y={M.top + 34 + index * 12}
+                        >{item.nm} nm</text>
+                        <text
+                            class="value-number"
+                            x={tooltipX + BOX_W - 8}
+                            y={M.top + 34 + index * 12}
+                            text-anchor="end"
+                        >{formatValue(item.value)}</text>
+                    {/each}
+                </g>
+            {/if}
         </svg>
     </div>
 {/if}
@@ -188,28 +243,6 @@
         }
     }
 
-    .legend {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 2px 10px;
-        margin-bottom: 2px;
-        color: rgba(230, 233, 239, 0.42);
-        font-size: 10px;
-    }
-
-    .legend span {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-
-    .legend i {
-        display: inline-block;
-        width: 9px;
-        height: 2px;
-        border-radius: 1px;
-    }
-
     svg {
         display: block;
         width: 100%;
@@ -252,5 +285,32 @@
         stroke: rgba(255, 255, 255, 0.38);
         stroke-width: 0.8;
         stroke-dasharray: 3 3;
+    }
+
+    .value-box rect {
+        fill: rgba(8, 10, 13, 0.94);
+        stroke: rgba(255, 255, 255, 0.16);
+        stroke-width: 0.7;
+    }
+
+    .value-box text {
+        font-size: 9.5px;
+        fill: rgba(230, 233, 239, 0.72);
+    }
+
+    .value-box .value-head {
+        fill: rgba(230, 233, 239, 0.45);
+        font-size: 9px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .value-box .value-nm {
+        fill: rgba(230, 233, 239, 0.62);
+    }
+
+    .value-box .value-number {
+        fill: #e6e9ef;
+        font-variant-numeric: tabular-nums;
     }
 </style>
