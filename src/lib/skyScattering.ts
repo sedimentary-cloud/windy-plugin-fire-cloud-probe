@@ -15,6 +15,7 @@ import {
     WAVELENGTHS,
     type AerosolOptions,
 } from './fireCloud';
+import { ozoneChappuisTau } from './ozone';
 
 const H_RAYLEIGH = 8500; // m
 const TAU_RAYLEIGH_550 = 0.1;
@@ -92,7 +93,9 @@ export const buildSkySpectrum = (
             const rhoR = Math.exp(-z / H_RAYLEIGH);
             const rhoA = Math.exp(-z / hAerosol);
             // Optical depth above z along the slant sun path.
-            const sunTau = sunAirmass * (tauR * rhoR + tauA * rhoA);
+            const sunTau =
+                sunAirmass * (tauR * rhoR + tauA * rhoA) +
+                ozoneChappuisTau(lambda);
             const sunlight = SOLAR_SPECTRUM[wi] * Math.exp(-sunTau);
             // Vertical optical depth below z (source -> observer).
             const belowTau = tauR * (1 - rhoR) + tauA * (1 - rhoA);

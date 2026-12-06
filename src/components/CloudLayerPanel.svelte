@@ -12,6 +12,8 @@
     import { buildFirePalette } from '../lib/firePalette';
     import {
         rayVertexKm,
+        SOLAR_SPECTRUM,
+        WAVELENGTHS,
         type AerosolOptions,
         type FireCloudResult,
         type FireRay,
@@ -47,7 +49,19 @@
     const sunEventLabel = (type: SunEventChoice['type']): string =>
         type === 'sunrise' ? t('日出') : t('日落');
 
+    const onSpectrumPointer = (event: PointerEvent) => {
+        const svg = event.currentTarget as SVGSVGElement | null;
+        if (!svg || !detailRay) return;
+        const rect = svg.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        const index = Math.round(fraction * (WAVELENGTHS.length - 1));
+        spectrumHover = { index, x: fraction * 280 };
+    };
+
     let selectedGlowIndex: number | null = null;
+    let spectrumHover: { index: number; x: number } | null = null;
+    let lastDetailRay: FireRay | null = null;
     let lastGlowSeries: FireRay[] | null = null;
     let selectedPaletteIndex: number | null = null;
     let hoveredPaletteIndex: number | null = null;
@@ -88,6 +102,22 @@
     $: blackbodyTemperature = detailRay
         ? fitBlackbodyTemperature(detailRay.spectrum)
         : 0;
+    $: if (detailRay !== lastDetailRay) {
+        lastDetailRay = detailRay;
+        spectrumHover = null;
+    }
+    $: spectrumHoverValue =
+        spectrumHover && detailRay
+            ? (() => {
+                  const intensity = detailRay.spectrum[spectrumHover.index] ?? 0;
+                  const incident = SOLAR_SPECTRUM[spectrumHover.index] ?? 0;
+                  return {
+                      nm: WAVELENGTHS[spectrumHover.index] ?? 0,
+                      intensity,
+                      ratio: incident > 0 ? intensity / incident : 0,
+                  };
+              })()
+            : null;
     $: manualGlowSeries = glowSeries.length > 0 && glowSeries[0].time === null;
     $: if (!selectedPalette) selectedPaletteIndex = null;
     $: selectedPaletteCell =
@@ -347,7 +377,13 @@
                                 <div class="spectrum-box">
                                     <div class="detail-title">{t('云底光谱')}</div>
                                     <div class="spectrum-plot">
-                                    <svg viewBox="0 0 280 64" preserveAspectRatio="none">
+                                    <svg
+                                        viewBox="0 0 280 64"
+                                        preserveAspectRatio="none"
+                                        on:pointermove={onSpectrumPointer}
+                                        on:pointerdown={onSpectrumPointer}
+                                        on:pointerleave={() => (spectrumHover = null)}
+                                    >
                                         <defs>
                                             <linearGradient
                                                 id="cloud-spectrum-rainbow"
@@ -392,6 +428,15 @@
                                                 stroke-width="0.6"
                                             />
                                         {/each}
+                                        {#if spectrumHover}
+                                            <line
+                                                class="spectrum-cursor"
+                                                x1={spectrumHover.x}
+                                                x2={spectrumHover.x}
+                                                y1="0"
+                                                y2="64"
+                                            />
+                                        {/if}
                                         <polyline
                                             points={spectrumPolyline(detailRay.spectrum)}
                                             fill="none"
@@ -402,6 +447,15 @@
                                     <div class="spectrum-bb" title={t('黑体辐射温度')}>
                                         T_bb = {blackbodyTemperature} K
                                     </div>
+                                    {#if spectrumHoverValue}
+                                        <div class="spectrum-hover">
+                                            <b>{spectrumHoverValue.nm} nm</b>
+                                            <span>I = {spectrumHoverValue.intensity.toPrecision(3)}</span>
+                                            <span>I/I₀ = {spectrumHoverValue.ratio < 0.01 && spectrumHoverValue.ratio > 0
+                                                ? spectrumHoverValue.ratio.toExponential(2)
+                                                : spectrumHoverValue.ratio.toFixed(3)}</span>
+                                        </div>
+                                    {/if}
                                     </div>
                                     <div class="spectrum-axis">
                                         <span>400 nm</span><span>550</span><span>700</span>
@@ -956,6 +1010,40 @@
         min-height: 92px;
         background: rgba(0, 0, 0, 0.22);
         border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .spectrum-cursor {
+        stroke: rgba(255, 255, 255, 0.55);
+        stroke-width: 0.8;
+        stroke-dasharray: 2 2;
+    }
+
+    .spectrum-hover {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 3px 6px;
+        color: var(--tooltip-text, #e6e9ef);
+        background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
+        border: 1px solid var(--tooltip-border, rgba(255, 255, 255, 0.18));
+        border-radius: var(--tooltip-radius, 4px);
+        font-family: var(--tooltip-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: 9.5px;
+        line-height: 1.35;
+        pointer-events: none;
+        white-space: nowrap;
+
+        b {
+            color: #ffffff;
+            font-weight: 500;
+        }
+
+        span {
+            color: var(--tooltip-muted, #b8c2d0);
+        }
     }
 
     .spectrum-bb {
