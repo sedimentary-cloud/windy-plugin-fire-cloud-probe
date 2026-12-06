@@ -58,6 +58,15 @@ export const formatSunDateShort = (date: Date | null | undefined): string => {
 export const formatSunJumpTime = (date: Date | null | undefined): string =>
     date ? formatSunTime(roundToLocalHour(date)) : '—';
 
+export const formatClockSeconds = (time: number | null): string =>
+    time !== null
+        ? new Date(time).toLocaleTimeString(locale, {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+          })
+        : '—';
+
 export const formatFullTime = (time: number | null): string =>
     time
         ? new Date(time).toLocaleString(locale, {

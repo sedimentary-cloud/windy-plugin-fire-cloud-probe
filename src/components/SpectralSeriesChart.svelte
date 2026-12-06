@@ -1,12 +1,16 @@
 <script lang="ts">
+    import { createEventDispatcher } from 'svelte';
     import type { FireRay } from '../lib/fireCloud';
+    import { formatClockSeconds } from '../lib/format';
     import { t } from '../lib/i18n';
     import { buildSpectralSeries } from '../lib/spectralSeries';
 
     export let rays: FireRay[] = [];
     export let selectedIndex: number | null = null;
 
+    const dispatch = createEventDispatcher<{ selectindex: number }>();
     let mode: 'absolute' | 'ratio' = 'absolute';
+    let svgEl: SVGSVGElement;
 
     const VIEW_W = 420;
     const VIEW_H = 120;
@@ -64,12 +68,16 @@
     $: absoluteTicks = [0, 0.25, 0.5, 0.75, 1].map(f => f * absoluteMax);
     $: ratioTicks = [1, 0.1, 0.01, 0.001, RATIO_MIN];
 
-    const BOX_W = 158;
-    const BOX_H = 82;
+    const BOX_W = 176;
+    const BOX_H = 88;
     $: selectedX =
         selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
             ? xOf(selectedIndex)
             : 0;
+    $: selectedRay =
+        selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
+            ? rays[selectedIndex]
+            : null;
     $: selectedValues =
         selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
             ? series.map(item => ({
@@ -86,6 +94,30 @@
             ? selectedX + 10
             : selectedX - BOX_W - 10,
     );
+
+    const onChartClick = (event: MouseEvent) => {
+        if (!svgEl || count === 0) return;
+        const rect = svgEl.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const x = ((event.clientX - rect.left) / rect.width) * VIEW_W;
+        const index = Math.max(
+            0,
+            Math.min(count - 1, Math.floor((x / VIEW_W) * count)),
+        );
+        dispatch('selectindex', index);
+    };
+
+    const onChartKeydown = (event: KeyboardEvent) => {
+        if (count === 0) return;
+        let next = selectedIndex ?? 0;
+        if (event.key === 'ArrowLeft') next = Math.max(0, next - 1);
+        else if (event.key === 'ArrowRight') next = Math.min(count - 1, next + 1);
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = count - 1;
+        else return;
+        event.preventDefault();
+        dispatch('selectindex', next);
+    };
 
     const formatValue = (value: number): string => {
         if (mode === 'absolute') {
@@ -123,7 +155,18 @@
             </div>
         </div>
 
-        <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={t('光谱序列折线图')}>
+        <svg
+            bind:this={svgEl}
+            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+            role="slider"
+            tabindex="0"
+            aria-label={t('光谱序列折线图')}
+            aria-valuemin="0"
+            aria-valuemax={Math.max(0, count - 1)}
+            aria-valuenow={selectedIndex ?? 0}
+            on:click={onChartClick}
+            on:keydown={onChartKeydown}
+        >
             <g class="grid">
                 {#each mode === 'absolute' ? absoluteTicks : ratioTicks as tick}
                     {@const y = yOf(tick, mode)}
@@ -168,25 +211,32 @@
             {#if selectedValues.length > 0}
                 <g class="value-box">
                     <rect x={tooltipX} y={M.top + 3} width={BOX_W} height={BOX_H} rx="4" />
-                    <text class="value-head" x={tooltipX + 8} y={M.top + 16}>
+                    <text class="value-head" x={tooltipX + 8} y={M.top + 14}>
                         {mode === 'absolute' ? t('绝对强度') : t('相对入射')}
+                    </text>
+                    <text class="value-time" x={tooltipX + 8} y={M.top + 25}>
+                        {#if selectedRay && selectedRay.time !== null}
+                            {t('时间')} {formatClockSeconds(selectedRay.time)}
+                        {:else if selectedRay}
+                            {t('高度角')} {selectedRay.elevation.toFixed(1)}°
+                        {/if}
                     </text>
                     {#each selectedValues as item, index}
                         <circle
                             cx={tooltipX + 11}
-                            cy={M.top + 28 + index * 11}
-                            r="2.5"
+                            cy={M.top + 35 + index * 10}
+                            r="2.3"
                             fill={item.color}
                         />
                         <text
                             class="value-nm"
                             x={tooltipX + 18}
-                            y={M.top + 31 + index * 11}
+                            y={M.top + 38 + index * 10}
                         >{item.nm} nm</text>
                         <text
                             class="value-number"
                             x={tooltipX + BOX_W - 8}
-                            y={M.top + 31 + index * 11}
+                            y={M.top + 38 + index * 10}
                             text-anchor="end"
                         >{formatValue(item.value)}</text>
                     {/each}
@@ -250,6 +300,13 @@
         overflow: hidden;
         background: #1c1f24;
         border-radius: 6px;
+        cursor: crosshair;
+        touch-action: manipulation;
+    }
+
+    svg:focus-visible {
+        outline: 2px solid rgba(255, 207, 135, 0.65);
+        outline-offset: 1px;
     }
 
     svg text {
@@ -302,19 +359,25 @@
     }
 
     .value-box text {
-        font-size: 10.5px;
+        font-size: 9px;
         fill: #e6e9ef;
     }
 
     .value-box .value-head {
         fill: #b8c2d0;
-        font-size: 9.5px;
+        font-size: 8.5px;
         letter-spacing: 0.04em;
         text-transform: uppercase;
     }
 
+    .value-box .value-time {
+        fill: #b8c2d0;
+        font-size: 8.5px;
+    }
+
     .value-box .value-nm {
         fill: #b8c2d0;
+        font-size: 9px;
     }
 
     .value-box .value-number {

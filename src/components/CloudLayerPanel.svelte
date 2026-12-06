@@ -248,7 +248,11 @@
             {#if showFireRays && (glowSeries.length > 0 || (detailRay && selectedPalette))}
                 <SectionPanel title={t('光路详情')} subtitle={detailLabel} variant="content" prominent>
                 {#if glowSeries.length > 0}
-                    <SpectralSeriesChart rays={glowSeries} selectedIndex={selectedGlowIndex} />
+                    <SpectralSeriesChart
+                        rays={glowSeries}
+                        selectedIndex={selectedGlowIndex}
+                        on:selectindex={event => (selectedGlowIndex = event.detail)}
+                    />
                 {/if}
                 <div class="glow-series">
                     {#if glowSeries.length > 0}
