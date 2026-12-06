@@ -99,57 +99,55 @@
 <div class="parameter-sections">
 <SectionPanel title={t('气溶胶')} prominent>
 <div class="aerosol-row">
-    <div class="aerosol-group">
-        <label
-            class="aerosol-part"
-            title={autoAerosolScale
-                ? t('自动 H 开启时 AOD 锁定；关闭自动后可手动修改')
-                : aerosolAodAuto
-                  ? t('AOD550 默认来自 Open-Meteo（截面起点、最近小时）；手动修改后固定')
-                  : t('手动 AOD550')}
-        >
-            <span class="mini-label">AOD<sub>550</sub></span>
-            <input
-                type="number"
-                min="0"
-                step="0.05"
-                bind:value={aerosolAod}
-                disabled={autoAerosolScale}
-                on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
-                aria-label={t('550 nm 气溶胶光学厚度')}
-            />
-        </label>
-        <span class="part-divider" aria-hidden="true"></span>
-        <label class="aerosol-part">
-            <span class="mini-label">{t('标高 H')}</span>
-            <input
-                type="number"
-                min="0.2"
-                step="0.5"
-                value={aerosolScaleKm}
-                disabled={autoAerosolScale}
-                on:input={event =>
-                    dispatch('aerosolchange', {
-                        aod: aerosolAod,
-                        scaleKm: event.currentTarget.valueAsNumber,
-                    })}
-                aria-label={t('气溶胶标高，单位 km')}
-            />
-            <span class="mini-unit">km</span>
-        </label>
-        <span class="part-divider" aria-hidden="true"></span>
-        <button
-            type="button"
-            class="auto-h"
-            class:on={autoAerosolScale}
-            title={autoAerosolScale
-                ? t('H 由 0–3 km 平均干稳定度自动估计；点击切换手动')
-                : t('手动 H；点击恢复自动估计')}
-            on:click={() => dispatch('aerosolscaleautochange', !autoAerosolScale)}
-        >
-            {t('自动')}
-        </button>
-    </div>
+    <label
+        class="aerosol-field"
+        title={autoAerosolScale
+            ? t('自动 H 开启时 AOD 锁定；关闭自动后可手动修改')
+            : aerosolAodAuto
+              ? t('AOD550 默认来自 Open-Meteo（截面起点、最近小时）；手动修改后固定')
+              : t('手动 AOD550')}
+    >
+        <span class="mini-label">AOD<sub>550</sub></span>
+        <input
+            type="number"
+            min="0"
+            step="0.05"
+            bind:value={aerosolAod}
+            disabled={autoAerosolScale}
+            on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
+            aria-label={t('550 nm 气溶胶光学厚度')}
+        />
+    </label>
+
+    <label class="aerosol-field">
+        <span class="mini-label">{t('标高 H')}</span>
+        <input
+            type="number"
+            min="0.2"
+            step="0.5"
+            value={aerosolScaleKm}
+            disabled={autoAerosolScale}
+            on:input={event =>
+                dispatch('aerosolchange', {
+                    aod: aerosolAod,
+                    scaleKm: event.currentTarget.valueAsNumber,
+                })}
+            aria-label={t('气溶胶标高，单位 km')}
+        />
+        <span class="mini-unit">km</span>
+    </label>
+
+    <button
+        type="button"
+        class="auto-h"
+        class:on={autoAerosolScale}
+        title={autoAerosolScale
+            ? t('H 由 0–3 km 平均干稳定度自动估计；点击切换手动')
+            : t('手动 H；点击恢复自动估计')}
+        on:click={() => dispatch('aerosolscaleautochange', !autoAerosolScale)}
+    >
+        {t('自动')}
+    </button>
 </div>
 </SectionPanel>
 
@@ -329,22 +327,19 @@
     }
 
     .aerosol-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
         gap: 6px;
+        align-items: center;
     }
 
-    .aerosol-group {
-        display: flex;
-        flex-wrap: wrap;
+    .aerosol-field {
+        display: inline-flex;
         align-items: center;
-        width: 100%;
-        min-height: 30px;
-        height: auto;
+        gap: 5px;
+        height: 30px;
         min-width: 0;
-        max-width: 100%;
-        overflow: visible;
+        padding: 0 7px;
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 7px;
         background: transparent;
@@ -356,21 +351,6 @@
         &:focus-within {
             border-color: rgba(255, 207, 135, 0.65);
         }
-    }
-
-    .aerosol-part {
-        display: inline-flex;
-        flex: 1 1 0;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        height: 30px;
-        min-width: 0;
-        padding: 0 7px;
-
-        &:focus-within {
-            background: transparent;
-        }
 
         .mini-label {
             flex: 0 0 auto;
@@ -380,7 +360,9 @@
         }
 
         input {
-            width: 42px;
+            flex: 1 1 auto;
+            width: 0;
+            min-width: 0;
             padding: 0;
             color: #e6e9ef;
             background: transparent;
@@ -404,6 +386,7 @@
         }
 
         .mini-unit {
+            flex: 0 0 auto;
             color: rgba(230, 233, 239, 0.4);
             font-size: 10px;
         }
@@ -413,21 +396,11 @@
         }
     }
 
-    .part-divider {
-        width: 1px;
-        height: 16px;
-        flex: 0 0 1px;
-        align-self: center;
-        background: rgba(255, 255, 255, 0.1);
-    }
-
     .auto-h {
-        flex: 1 1 0;
         height: 30px;
-        padding: 0 8px;
-        text-align: center;
-        border: 0;
-        border-radius: 0;
+        padding: 0 12px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 7px;
         background: transparent;
         color: rgba(230, 233, 239, 0.5);
         font: inherit;
@@ -436,112 +409,26 @@
         white-space: nowrap;
         transition:
             color 0.12s ease,
+            border-color 0.12s ease,
             background 0.12s ease;
 
         &:hover {
             color: #e6e9ef;
-            background: transparent;
+            border-color: rgba(255, 255, 255, 0.26);
         }
 
         &:focus-visible {
             outline: 2px solid rgba(255, 207, 135, 0.7);
-            outline-offset: -2px;
+            outline-offset: 2px;
         }
 
         &.on {
             color: #ffcf87;
-            background: transparent;
+            border-color: rgba(255, 207, 135, 0.55);
+            background: rgba(255, 207, 135, 0.06);
         }
     }
 
-    .note {
-        line-height: 1.5;
-        opacity: 0.8;
-
-        &.error {
-            color: #ff8a8a;
-            opacity: 1;
-        }
-    }
-
-    .azimuth {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-        margin: 0;
-
-        .azimuth-label {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 8px;
-
-            b {
-                color: #e6e9ef;
-                font-size: 12.5px;
-                font-weight: 500;
-            }
-
-            span {
-                color: rgba(230, 233, 239, 0.38);
-                font-size: 10px;
-            }
-        }
-
-        input[type='range'] {
-            width: 100%;
-            height: 18px;
-            margin: 0;
-            background: transparent;
-            appearance: none;
-            cursor: pointer;
-
-            &::-webkit-slider-runnable-track {
-                height: 4px;
-                border-radius: 2px;
-                background: linear-gradient(
-                    90deg,
-                    rgba(255, 207, 135, 0.5),
-                    rgba(255, 255, 255, 0.14)
-                );
-            }
-
-            &::-webkit-slider-thumb {
-                width: 14px;
-                height: 14px;
-                margin-top: -5px;
-                border: 0;
-                border-radius: 50%;
-                background: #ffcf87;
-                appearance: none;
-            }
-
-            &::-moz-range-track {
-                height: 4px;
-                border-radius: 2px;
-                background: linear-gradient(
-                    90deg,
-                    rgba(255, 207, 135, 0.5),
-                    rgba(255, 255, 255, 0.14)
-                );
-            }
-
-            &::-moz-range-thumb {
-                width: 10px;
-                height: 10px;
-                border: 0;
-                border-radius: 50%;
-                background: #ffcf87;
-            }
-
-            &:focus-visible {
-                outline: 2px solid rgba(255, 207, 135, 0.7);
-                outline-offset: 2px;
-                border-radius: 3px;
-            }
-        }
-    }
     @media (max-width: 680px) {
         .parameter-sections {
             grid-template-columns: 1fr;
