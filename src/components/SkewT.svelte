@@ -56,6 +56,7 @@
     const PLOT_RIGHT = 470;
     const BARB_X = 506;
     const LABEL_X = 548;
+    $: labelX = compact ? 514 : LABEL_X;
     const CLIP_ID = 'skewt-plot-clip';
 
     // Pressure levels that get text labels (grid lines are still drawn for all).
@@ -503,9 +504,9 @@
 
     <g class="axis">
         {#each pressureLabels as tick}
-            <text x={LABEL_X} y={tick.y + 4} class="p-label">{tick.p}</text>
+            <text x={labelX} y={tick.y + 4} class="p-label">{tick.p}</text>
             {#if !compact}
-                <text x={LABEL_X} y={tick.y + 20} class="h-label">{tick.height}</text>
+                <text x={labelX} y={tick.y + 20} class="h-label">{tick.height}</text>
             {/if}
         {/each}
         {#each temperatureTicks as tick}
@@ -529,16 +530,18 @@
 
     {#if activeHover}
         {@const l = activeHover.level}
-        {@const boxW = 330}
-        {@const boxH = 62}
+        {@const boxW = compact ? 420 : 330}
+        {@const boxH = compact ? 82 : 62}
+        {@const line1 = compact ? 28 : 22}
+        {@const line2 = compact ? 60 : 46}
         {@const bx = Math.min(Math.max(activeHover.x + 14, M.left + 4), PLOT_RIGHT - boxW - 4)}
         {@const by = Math.min(Math.max(activeHover.y - boxH - 10, M.top + 4), VIEW_H - M.bottom - boxH - 4)}
         <g class="tooltip" pointer-events="none">
             <rect x={bx} y={by} width={boxW} height={boxH} rx="4" />
-            <text x={bx + 8} y={by + 22} class="tip-main">
+            <text x={bx + 8} y={by + line1} class="tip-main">
                 {`${l.p.toFixed(0)} hPa · ${(l.z / 1000).toFixed(2)} km`}
             </text>
-            <text x={bx + 8} y={by + 46} class="tip-sub">
+            <text x={bx + 8} y={by + line2} class="tip-sub">
                 {`T ${l.t.toFixed(1)}°  Td ${l.td.toFixed(1)}°  RH ${
                     Number.isFinite(l.rh) ? l.rh.toFixed(0) : '–'
                 }%`}
@@ -747,5 +750,9 @@
 
     .chart.compact .barbs .calm {
         stroke-width: 1.4;
+    }
+
+    .chart.compact .tooltip text {
+        font-size: 23px;
     }
 </style>
