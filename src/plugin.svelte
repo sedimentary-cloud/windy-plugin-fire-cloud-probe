@@ -572,7 +572,7 @@
         aria-expanded={mobileParamsOpen}
         on:click={() => (mobileParamsOpen = !mobileParamsOpen)}
     >
-        <span>{t('参数')}</span>
+        <span>{t(mobileParamsOpen ? '收起参数' : '编辑参数')}</span>
         <span class="gizmo" aria-hidden="true">{mobileParamsOpen ? '−' : '+'}</span>
     </button>
 

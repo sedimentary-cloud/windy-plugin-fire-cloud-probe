@@ -37,6 +37,8 @@ const EN: Record<string, string> = {
     '方位角': 'Azimuth',
     '数据': 'Data',
     '参数': 'Parameters',
+    '编辑参数': 'Edit parameters',
+    '收起参数': 'Hide parameters',
     '← 横向滑动查看完整探空 →': '← Swipe horizontally for the full sounding →',
     '显示': 'Display',
     '模式': 'Model',
