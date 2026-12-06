@@ -7,8 +7,10 @@
 
 ## 界面语言
 
-- 主界面跟随 `navigator.language`：`zh*` 使用中文，其他语言使用英文；
-- 开发时可用页面 URL 的 `?lang=zh` / `?lang=en` 强制语言；
+- 主界面默认跟随 `navigator.language`：`zh*` 使用中文，其他语言使用英文；
+- 顶部语言下拉可在 中文 / English 间切换，选择写入 `localStorage`；
+- 页面 URL 的 `?lang=zh` / `?lang=en` 优先级最高，便于测试；
+- 切换语言会重建界面子树，日期格式、单位、图表 tooltip 一并更新；
 - 底部“说明文档”目前固定为中文，不参与界面语言切换。
 
 

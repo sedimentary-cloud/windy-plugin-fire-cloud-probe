@@ -29,7 +29,7 @@ import { computeSunEvents, roundToLocalHour } from '../src/lib/sun';
 import { profileFromCrossPoint } from '../src/lib/profileFromPoint';
 import { spectrumAreaPath } from '../src/lib/format';
 import { cloudGenusLabel } from '../src/lib/cloudGenus';
-import { language, translate } from '../src/lib/i18n';
+import { currentLanguage, currentLocale, setLanguage, t, translate } from '../src/lib/i18n';
 import { TOOLTIP, tooltipFontUnits } from '../src/lib/chartTooltip';
 import { buildSpectralSeries } from '../src/lib/spectralSeries';
 import { fitBlackbodyTemperature } from '../src/lib/blackbodyFit';
@@ -434,7 +434,13 @@ console.log('Fire-cloud 0 km table');
     check('major habit is never uncertain at ice saturation', majorIceHabit(-60) !== 'uncertain');
 
     console.log('UI localisation');
-check('non-browser language defaults to Chinese', language === 'zh');
+check('non-browser language defaults to Chinese', currentLanguage() === 'zh');
+setLanguage('en');
+check(
+    'runtime language switch updates translations and locale',
+    currentLanguage() === 'en' && currentLocale() === 'en-US' && t('数据') === 'Data',
+);
+setLanguage('zh');
 check('English dictionary translates labels', translate('模式', 'en') === 'Model');
 check(
     'English placeholders are interpolated',

@@ -4,7 +4,11 @@
  * remain easy to migrate. The help document intentionally stays Chinese.
  */
 
+import { derived, get, writable } from 'svelte/store';
+
 export type Language = 'zh' | 'en';
+
+const STORAGE_KEY = 'fire-cloud-probe-language';
 
 const detectLanguage = (): Language => {
     // Node 22 exposes a navigator object; only a real browser window should
@@ -16,14 +20,31 @@ const detectLanguage = (): Language => {
     } catch {
         // Ignore malformed URLs in embedded contexts.
     }
+    try {
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        if (stored === 'zh' || stored === 'en') return stored;
+    } catch {
+        // Storage can be unavailable in private/embedded contexts.
+    }
     if (typeof navigator === 'undefined') return 'zh';
     const candidate = navigator.language || navigator.languages?.[0] || '';
     return candidate.toLowerCase().startsWith('zh') ? 'zh' : candidate ? 'en' : 'zh';
 };
 
-export const language: Language = detectLanguage();
-export const locale = language === 'zh' ? 'zh-CN' : 'en-US';
-export const currentLanguage = (): Language => language;
+export const language = writable<Language>(detectLanguage());
+export const locale = derived(language, lang => (lang === 'zh' ? 'zh-CN' : 'en-US'));
+
+export const currentLanguage = (): Language => get(language);
+export const currentLocale = (): string => get(locale);
+
+export const setLanguage = (lang: Language): void => {
+    language.set(lang);
+    try {
+        window.localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+        // Persisting is best-effort.
+    }
+};
 
 const EN: Record<string, string> = {
     '火烧云探针 - sunsetbot': 'Fire Cloud Probe - sunsetbot',
@@ -60,6 +81,7 @@ const EN: Record<string, string> = {
     '无日落': 'No sunset',
     '极昼': 'Polar day',
     '极夜': 'Polar night',
+    '语言': 'Language',
     '手动 AOD550': 'Manual AOD550',
     '自动 H 开启时 AOD 锁定；关闭自动后可手动修改':
         'AOD is locked while auto H is on; turn auto off to edit it',
@@ -242,4 +264,4 @@ export const translate = (
 
 /** Translate a Chinese UI source string to the active UI language. */
 export const t = (source: string, vars?: Record<string, string | number>): string =>
-    translate(source, language, vars);
+    translate(source, currentLanguage(), vars);

@@ -63,6 +63,11 @@ API key 在 <https://api.windy.com/keys> 创建。`WINDY_PLUGIN_REPO`
 默认从 `git remote get-url origin` 推断，也可显式指定 `owner/repo`；
 `WINDY_PLUGIN_OWNER` 默认取 repo 的 owner。
 
+## 界面语言
+
+顶部语言下拉支持中文 / English；默认跟随浏览器语言，选择会保存在
+`localStorage`，也可用 `?lang=zh` / `?lang=en` 强制。说明文档保持中文。
+
 ## 当前限制
 
 - 水平方向是 21 个单柱探空的插值，不是模式网格；

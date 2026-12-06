@@ -19,7 +19,13 @@
     import SoundingPanel from './components/SoundingPanel.svelte';
     import ProjectDocs from './components/ProjectDocs.svelte';
     import config from './pluginConfig';
-    import { locale, t } from './lib/i18n';
+    import {
+        currentLocale,
+        language,
+        setLanguage,
+        t,
+        type Language,
+    } from './lib/i18n';
     import { cloudTableAtOrigin, type CloudTableRow } from './lib/cloudTable';
     import {
         DEFAULT_CLOUD_OVERLAP_POINTS,
@@ -555,24 +561,42 @@
         removeMapLine();
     });
 
-    $: validDateLabel = Number.isFinite(section?.validTs)
-        ? new Date(section!.validTs).toLocaleDateString(locale, {
-              year: 'numeric',
-              month: 'short',
-              day: '2-digit',
-          })
-        : '';
-    $: validTimeLabel = Number.isFinite(section?.validTs)
-        ? new Date(section!.validTs).toLocaleTimeString(locale, {
-              hour: '2-digit',
-              minute: '2-digit',
-          })
-        : '';
+    $: validDateLabel =
+        $language && Number.isFinite(section?.validTs)
+            ? new Date(section!.validTs).toLocaleDateString(currentLocale(), {
+                  year: 'numeric',
+                  month: 'short',
+                  day: '2-digit',
+              })
+            : '';
+    $: validTimeLabel =
+        $language && Number.isFinite(section?.validTs)
+            ? new Date(section!.validTs).toLocaleTimeString(currentLocale(), {
+                  hour: '2-digit',
+                  minute: '2-digit',
+              })
+            : '';
+
+    const onLanguageChange = (event: Event) => {
+        const value = (event.currentTarget as HTMLSelectElement).value as Language;
+        if (value === 'zh' || value === 'en') setLanguage(value);
+    };
 </script>
 
+{#key $language}
 <div class="plugin__mobile-header">{t(title)}</div>
 
 <section class="plugin__content">
+    <div class="plugin__topline">
+        <label class="language-picker">
+            <span>{t('语言')}</span>
+            <select value={$language} on:change={onLanguageChange} aria-label={t('语言')}>
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+            </select>
+        </label>
+    </div>
+
     <div class="plugin__title">
         <div class="plugin__title__line">
             <span>{t(titleMain)}</span>
@@ -761,6 +785,7 @@
 
     <ProjectDocs />
 </section>
+{/key}
 
 <style lang="less">
     .plugin__content {
@@ -809,6 +834,37 @@
         .params-stack.collapsed {
             display: none;
         }
+    }
+
+    .plugin__topline {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 2px;
+    }
+
+    .language-picker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: rgba(230, 233, 239, 0.48);
+        font-size: 11px;
+    }
+
+    .language-picker select {
+        padding: 2px 5px;
+        color: rgba(230, 233, 239, 0.72);
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 4px;
+        font: inherit;
+        font-size: 11px;
+        color-scheme: dark;
+        cursor: pointer;
+    }
+
+    .language-picker select:focus-visible {
+        outline: 2px solid rgba(255, 207, 135, 0.65);
+        outline-offset: 1px;
     }
 
     .plugin__title {
