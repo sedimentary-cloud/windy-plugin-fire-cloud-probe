@@ -9,8 +9,8 @@
     let mode: 'absolute' | 'ratio' = 'absolute';
 
     const VIEW_W = 420;
-    const VIEW_H = 180;
-    const M = { top: 20, bottom: 6 };
+    const VIEW_H = 120;
+    const M = { top: 16, bottom: 4 };
     const plotW = VIEW_W;
     const plotH = VIEW_H - M.top - M.bottom;
     const X_GRID = [0, 0.25, 0.5, 0.75, 1];
@@ -65,7 +65,7 @@
     $: ratioTicks = [1, 0.1, 0.01, 0.001, RATIO_MIN];
 
     const BOX_W = 158;
-    const BOX_H = 94;
+    const BOX_H = 82;
     $: selectedX =
         selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
             ? xOf(selectedIndex)
@@ -167,26 +167,26 @@
 
             {#if selectedValues.length > 0}
                 <g class="value-box">
-                    <rect x={tooltipX} y={M.top + 4} width={BOX_W} height={BOX_H} rx="4" />
-                    <text class="value-head" x={tooltipX + 8} y={M.top + 18}>
+                    <rect x={tooltipX} y={M.top + 3} width={BOX_W} height={BOX_H} rx="4" />
+                    <text class="value-head" x={tooltipX + 8} y={M.top + 16}>
                         {mode === 'absolute' ? t('绝对强度') : t('相对入射')}
                     </text>
                     {#each selectedValues as item, index}
                         <circle
                             cx={tooltipX + 11}
-                            cy={M.top + 31 + index * 12}
+                            cy={M.top + 28 + index * 11}
                             r="2.5"
                             fill={item.color}
                         />
                         <text
                             class="value-nm"
                             x={tooltipX + 18}
-                            y={M.top + 34 + index * 12}
+                            y={M.top + 31 + index * 11}
                         >{item.nm} nm</text>
                         <text
                             class="value-number"
                             x={tooltipX + BOX_W - 8}
-                            y={M.top + 34 + index * 12}
+                            y={M.top + 31 + index * 11}
                             text-anchor="end"
                         >{formatValue(item.value)}</text>
                     {/each}
