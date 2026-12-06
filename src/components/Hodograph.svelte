@@ -463,7 +463,7 @@
     }
 
     .ring-labels text {
-        font-size: @fs-md;
+        font-size: @fs-body;
         fill: #98a2b3;
         opacity: 0.8;
     }
@@ -527,7 +527,7 @@
     }
 
     .hint {
-        font-size: @fs-md;
+        font-size: @fs-body;
         opacity: 0.45;
     }
 </style>

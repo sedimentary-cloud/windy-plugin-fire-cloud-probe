@@ -324,7 +324,7 @@
 
     .chart-title {
         color: rgba(230, 233, 239, 0.62);
-        font-size: 14.375px;
+        font-size: @fs-xl;
         font-weight: 600;
         letter-spacing: 0.03em;
     }

@@ -609,7 +609,7 @@
         fill: #cfd6e1;
     }
     .h-label {
-        font-size: @fs-md;
+        font-size: @fs-body;
         opacity: 0.55;
     }
     .t-label {
@@ -725,7 +725,7 @@
         stroke-dasharray: 3 3;
     }
     .lcl-label {
-        font-size: @fs-md;
+        font-size: @fs-body;
         fill: #e6e9ef;
     }
 

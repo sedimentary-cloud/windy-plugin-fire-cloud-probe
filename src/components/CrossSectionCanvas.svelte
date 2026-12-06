@@ -326,7 +326,7 @@
             }
 
             b {
-                font-size: 10.5px;
+                font-size: @fs-xs;
                 color: @accent;
                 white-space: nowrap;
             }

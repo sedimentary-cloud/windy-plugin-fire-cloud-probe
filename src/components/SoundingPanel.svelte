@@ -514,7 +514,7 @@
         margin: 4px 0 7px;
 
         b {
-            font-size: 14.5px;
+            font-size: @fs-xl;
             color: #ffffff;
             font-weight: 600;
         }

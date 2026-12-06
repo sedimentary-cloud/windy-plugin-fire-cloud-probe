@@ -62,14 +62,14 @@
 
     .section--prominent h3 {
         color: rgba(230, 233, 239, 0.72);
-        font-size: 18.75px;
+        font-size: @fs-title;
         font-weight: 700;
         letter-spacing: 0.05em;
     }
 
     .section-subtitle {
         color: rgba(230, 233, 239, 0.32);
-        font-size: 9.5px;
+        font-size: @fs-xs;
         letter-spacing: 0.03em;
     }
 

@@ -579,7 +579,7 @@
 
         b {
             display: block;
-            font-size: 21px;
+            font-size: @fs-4xl;
             line-height: 1.1;
         }
     }
@@ -603,7 +603,7 @@
         span {
             margin-bottom: 1px;
             color: rgba(255, 255, 255, 0.42);
-            font-size: 11.25px;
+            font-size: @fs-sm;
             font-weight: 400;
             letter-spacing: 0.04em;
             white-space: nowrap;
@@ -630,7 +630,7 @@
 
         span {
             display: block;
-            font-size: 11.25px;
+            font-size: @fs-sm;
             letter-spacing: 0.04em;
             text-transform: uppercase;
             opacity: 0.42;
@@ -736,7 +736,7 @@
 
         b {
             display: block;
-            font-size: 16.8px;
+            font-size: @fs-3xl;
             font-weight: 600;
             white-space: normal;
             overflow-wrap: anywhere;
@@ -745,7 +745,7 @@
 
         .habit-detail {
             color: rgba(255, 255, 255, 0.5);
-            font-size: 13.2px;
+            font-size: @fs-lg;
             font-weight: 400;
         }
 
@@ -782,7 +782,7 @@
         border-radius: @r-md;
         background: transparent;
         color: inherit;
-        font-size: 11.25px;
+        font-size: @fs-sm;
         padding: 1px 6px;
         opacity: 0.55;
         white-space: nowrap;
@@ -862,7 +862,7 @@
         opacity: 0.85;
 
         b {
-            font-size: 13.8px;
+            font-size: @fs-xl;
             font-weight: 600;
         }
 
@@ -875,7 +875,7 @@
         .blocked {
             color: @danger;
             text-transform: uppercase;
-            font-size: 10.8px;
+            font-size: @fs-sm;
         }
     }
 
@@ -924,7 +924,7 @@
         padding: 3px 6px;
         .ui-tooltip-surface();
         max-width: 220px;
-        font-size: 10.925px;
+        font-size: @fs-sm;
         line-height: 1.35;
         pointer-events: none;
         white-space: normal;
@@ -964,7 +964,7 @@
         display: flex;
         justify-content: space-between;
         gap: 6px;
-        font-size: 9.6px;
+        font-size: @fs-xs;
         opacity: 0.45;
         margin-top: 2px;
     }
@@ -1002,7 +1002,7 @@
         margin-top: 5px;
         padding-top: 5px;
         border-top: 1px solid @line-panel;
-        font-size: 11.4px;
+        font-size: @fs-sm;
     }
 
     .palette-detail-head {
@@ -1016,7 +1016,7 @@
         b {
             font-family: ui-monospace, monospace;
             color: @accent;
-            font-size: @fs-md;
+            font-size: @fs-body;
         }
     }
 
@@ -1035,7 +1035,7 @@
         padding: 2px 4px;
         background: rgba(0, 0, 0, 0.58);
         color: #ffffff;
-        font-size: 10.8px;
+        font-size: @fs-sm;
         line-height: 1.3;
         white-space: nowrap;
         overflow: hidden;
@@ -1045,14 +1045,14 @@
 
     .copy-ok {
         color: #8fe3a3;
-        font-size: 10.8px;
+        font-size: @fs-sm;
         letter-spacing: 0.03em;
         text-transform: uppercase;
     }
 
     .palette-note {
         margin-top: 2px;
-        font-size: 9.6px;
+        font-size: @fs-xs;
         opacity: 0.4;
     }
 

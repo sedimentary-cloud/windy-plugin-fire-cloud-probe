@@ -173,14 +173,14 @@
     .summary-hint {
         text-transform: none;
         letter-spacing: 0;
-        font-size: @fs-md;
+        font-size: @fs-body;
         opacity: 0.5;
     }
 
     .hint {
         margin: 6px 0 8px;
         line-height: 1.5;
-        font-size: @fs-md;
+        font-size: @fs-body;
         opacity: 0.6;
     }
 
@@ -196,7 +196,7 @@
         padding: 0 6px 4px;
         text-align: center;
         font-weight: 500;
-        font-size: 10.5px;
+        font-size: @fs-xs;
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: rgba(230, 233, 239, 0.48);
@@ -241,7 +241,7 @@
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: @r-sm;
         font: inherit;
-        font-size: @fs-md;
+        font-size: @fs-body;
         text-align: center;
         font-variant-numeric: tabular-nums;
         color-scheme: dark;
@@ -272,7 +272,7 @@
         border-radius: @r-sm;
         cursor: pointer;
         font: inherit;
-        font-size: 11.5px;
+        font-size: @fs-sm;
 
         &:hover {
             color: #e6e9ef;

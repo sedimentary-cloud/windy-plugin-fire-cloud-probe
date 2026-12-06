@@ -849,7 +849,7 @@
     .plugin__content {
         container-type: inline-size;
         padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
-        font-size: 13.75px;
+        font-size: @fs-xl;
         color: @text;
         overflow-x: clip;
         --tooltip-font-family: @font-mono;
@@ -952,7 +952,7 @@
     }
 
     .plugin__title {
-        font-size: 21.875px;
+        font-size: @fs-display;
         font-weight: 600;
         line-height: 1.18;
         margin-bottom: 6px;
@@ -972,7 +972,7 @@
     }
 
     .plugin__title__subtitle {
-        font-size: 15.625px;
+        font-size: @fs-2xl;
         font-weight: 400;
         opacity: 0.5;
         margin-top: 5px;
@@ -1003,13 +1003,13 @@
         margin: 4px 0 7px;
 
         b {
-            font-size: 14.5px;
+            font-size: @fs-xl;
             color: #ffffff;
             font-weight: 600;
         }
 
         .dim {
-            font-size: 10.5px;
+            font-size: @fs-xs;
             opacity: 0.5;
         }
 

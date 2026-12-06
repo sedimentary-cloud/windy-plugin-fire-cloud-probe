@@ -836,7 +836,7 @@
 
         span:last-child {
             color: rgba(230, 233, 239, 0.35);
-            font-size: 10.5px;
+            font-size: @fs-xs;
             font-weight: 400;
         }
     }
@@ -866,7 +866,7 @@
         background: transparent;
         color: rgba(230, 233, 239, 0.68);
         font: inherit;
-        font-size: @fs-md;
+        font-size: @fs-body;
         text-align: left;
         cursor: pointer;
     }
@@ -879,7 +879,7 @@
 
     .toc-child {
         color: rgba(230, 233, 239, 0.42);
-        font-size: 11.5px;
+        font-size: @fs-sm;
     }
 
     .toc-chapter:hover,
@@ -935,7 +935,7 @@
     .chapter-index {
         color: @accent;
         opacity: 0.55;
-        font-size: 10.5px;
+        font-size: @fs-xs;
         font-weight: 500;
         letter-spacing: 0.06em;
     }
@@ -976,7 +976,7 @@
     .doc-sub-body {
         padding: 1px 0 8px 12px;
         color: rgba(230, 233, 239, 0.65);
-        font-size: 12.2px;
+        font-size: @fs-body;
         line-height: 1.65;
 
         p {
@@ -1011,7 +1011,7 @@
             padding: 0 3px;
             color: @accent;
             font-family: ui-monospace, monospace;
-            font-size: 11.5px;
+            font-size: @fs-sm;
             background: rgba(255, 255, 255, 0.04);
             border-radius: @r-xxs;
         }
@@ -1024,7 +1024,7 @@
         background: rgba(255, 255, 255, 0.025);
         color: rgba(230, 233, 239, 0.78);
         font-family: ui-monospace, monospace;
-        font-size: 11.5px;
+        font-size: @fs-sm;
         line-height: 1.7;
     }
 
@@ -1032,7 +1032,7 @@
         width: 100%;
         margin: 5px 0 7px;
         border-collapse: collapse;
-        font-size: 11.5px;
+        font-size: @fs-sm;
 
         th,
         td {
@@ -1051,7 +1051,7 @@
     .doc-footnote {
         margin: 8px 0 0;
         color: rgba(230, 233, 239, 0.3);
-        font-size: 10.5px;
+        font-size: @fs-xs;
     }
 
     @container (max-width: @bp-dense) {

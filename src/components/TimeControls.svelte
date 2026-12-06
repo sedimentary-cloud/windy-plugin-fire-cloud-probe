@@ -216,7 +216,7 @@
             border: 0;
             outline: 0;
             font: inherit;
-            font-size: 13.5px;
+            font-size: @fs-xl;
             color-scheme: dark;
         }
     }
@@ -231,7 +231,7 @@
         border-radius: 999px;
         background: transparent;
         color: rgba(230, 233, 239, 0.55);
-        font-size: 10.5px;
+        font-size: @fs-xs;
     }
 
     .sun-group {
@@ -262,7 +262,7 @@
         background: transparent;
         color: @text;
         font: inherit;
-        font-size: @fs-md;
+        font-size: @fs-body;
         cursor: pointer;
         white-space: nowrap;
         transition:
@@ -272,7 +272,7 @@
         b {
             flex: 0 0 auto;
             color: @accent;
-            font-size: @fs-md;
+            font-size: @fs-body;
             font-weight: 600;
             letter-spacing: 0.03em;
         }
@@ -321,7 +321,7 @@
 
         span {
             color: rgba(230, 233, 239, 0.4);
-            font-size: 10.5px;
+            font-size: @fs-xs;
         }
     }
 
