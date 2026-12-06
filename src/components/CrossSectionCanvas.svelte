@@ -50,6 +50,10 @@
     let hoverValues: HoverValues = EMPTY_HOVER_VALUES;
     let hoverLeft = 4;
     let hoverTop = 4;
+    let plotLeft = 52;
+    let plotRight = 64;
+    let plotTop = 24;
+    let plotBottom = 34;
     let hoverInfoEl: HTMLDivElement | undefined;
     let resizeObserver: ResizeObserver | null = null;
 
@@ -77,6 +81,10 @@
     const updateHoverAt = (x: number, y: number, rect: DOMRect) => {
         if (!section) return;
         const margin = plotMarginForWidth(rect.width);
+        plotLeft = margin.left;
+        plotRight = margin.right;
+        plotTop = margin.top;
+        plotBottom = margin.bottom;
         const plotW = rect.width - margin.left - margin.right;
         const plotH = rect.height - margin.top - margin.bottom;
         if (
@@ -215,7 +223,14 @@
             on:click={onCanvasClick}
         ></canvas>
         {#if hover}
-            <div class="hover-line" style="left:{hover.x}px"></div>
+            <div
+                class="hover-line"
+                style="left:{hover.x}px; top:{plotTop}px; bottom:{plotBottom}px"
+            ></div>
+            <div
+                class="hover-line-horizontal"
+                style="top:{hover.y}px; left:{plotLeft}px; right:{plotRight}px"
+            ></div>
             <div
                 class="hover-info"
                 bind:this={hoverInfoEl}
@@ -247,13 +262,19 @@
 
 
 <style lang="less">
-    .hover-line {
+    .hover-line,
+    .hover-line-horizontal {
         position: absolute;
-        top: 24px;
-        bottom: 34px;
-        width: 1px;
         background: rgba(255, 207, 135, 0.55);
         pointer-events: none;
+    }
+
+    .hover-line {
+        width: 1px;
+    }
+
+    .hover-line-horizontal {
+        height: 1px;
     }
 
     .hover-info {
