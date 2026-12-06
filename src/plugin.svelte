@@ -864,8 +864,6 @@
     .mobile-params-toggle {
         display: none;
         width: 100%;
-        font-size: @fs-3xl;
-        font-weight: 600;
         align-items: center;
         justify-content: space-between;
         padding: 6px 9px;
@@ -874,7 +872,8 @@
         background: transparent;
         color: rgba(230, 233, 239, 0.7);
         font: inherit;
-        font-size: @fs-md;
+        font-size: @fs-3xl;
+        font-weight: 600;
         cursor: pointer;
     }
 
@@ -905,19 +904,20 @@
     .language-picker {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         color: rgba(230, 233, 239, 0.48);
-        font-size: @fs-sm;
+        font-size: @fs-xl;
     }
 
     .language-picker select {
-        padding: 2px 5px;
+        height: 29px;
+        padding: 0 7px;
         color: rgba(230, 233, 239, 0.72);
         background: transparent;
         border: 1px solid @line-control;
-        border-radius: @r-xs;
+        border-radius: @r-sm;
         font: inherit;
-        font-size: @fs-sm;
+        font-size: @fs-xl;
         color-scheme: dark;
         cursor: pointer;
     }
