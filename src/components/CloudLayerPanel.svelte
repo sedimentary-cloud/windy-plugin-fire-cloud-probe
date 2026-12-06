@@ -1029,8 +1029,8 @@
 
     .spectrum-hover {
         position: absolute;
-        top: 5px;
         right: 6px;
+        bottom: 5px;
         display: flex;
         flex-direction: column;
         gap: 1px;
@@ -1041,7 +1041,7 @@
         border-radius: var(--tooltip-radius, 4px);
         font-family: var(--tooltip-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
         max-width: 220px;
-        font-size: 9.5px;
+        font-size: 10.925px;
         line-height: 1.35;
         pointer-events: none;
         white-space: normal;
