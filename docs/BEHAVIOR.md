@@ -133,7 +133,7 @@
   H 默认由 0 km 探空 0–3 km AGL 的
   平均干稳定度（Γ_dry − Γ_environment）自动估计（稳定→1 km，中性→2 km，
   不稳定→3 km，线性），可点“自动”
-  在自动/手动间切换；
+  在自动/手动间切换；自动 H 开启时 AOD 输入锁定，关闭自动 H 后才可手动修改；
   Windy point-forecast 本身不返回 `aod550`；AOD 默认值来自独立的 Open-Meteo 请求；
   H 的自动估计只是边界层粗略近似，不是气溶胶廓线反演；
 - `palette exposure` 固定为 **3.50**，前端滑杆已移除；

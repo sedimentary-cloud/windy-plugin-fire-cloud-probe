@@ -102,9 +102,11 @@
     <div class="aerosol-group">
         <label
             class="aerosol-part"
-            title={aerosolAodAuto
-                ? t('AOD550 默认来自 Open-Meteo（截面起点、最近小时）；手动修改后固定')
-                : t('手动 AOD550')}
+            title={autoAerosolScale
+                ? t('自动 H 开启时 AOD 锁定；关闭自动后可手动修改')
+                : aerosolAodAuto
+                  ? t('AOD550 默认来自 Open-Meteo（截面起点、最近小时）；手动修改后固定')
+                  : t('手动 AOD550')}
         >
             <span class="mini-label">AOD<sub>550</sub></span>
             <input
@@ -112,6 +114,7 @@
                 min="0"
                 step="0.05"
                 bind:value={aerosolAod}
+                disabled={autoAerosolScale}
                 on:input={() => dispatch('aerosolchange', { aod: aerosolAod, scaleKm: aerosolScaleKm })}
                 aria-label={t('550 nm 气溶胶光学厚度')}
             />

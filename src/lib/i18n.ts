@@ -57,6 +57,8 @@ const EN: Record<string, string> = {
     '极昼': 'Polar day',
     '极夜': 'Polar night',
     '手动 AOD550': 'Manual AOD550',
+    '自动 H 开启时 AOD 锁定；关闭自动后可手动修改':
+        'AOD is locked while auto H is on; turn auto off to edit it',
     '标高 H': 'Scale height H',
     '自动': 'Auto',
     '0 = 北 · 90 = 东': '0 = N · 90 = E',
