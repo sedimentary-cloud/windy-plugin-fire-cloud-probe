@@ -12,6 +12,7 @@
     const dispatch = createEventDispatcher<{ selectindex: number }>();
     let mode: 'absolute' | 'ratio' = 'absolute';
     let svgEl: SVGSVGElement;
+    let hover: { index: number; x: number } | null = null;
     let svgResizeObserver: ResizeObserver | null = null;
 
     const VIEW_W = 420;
@@ -82,41 +83,54 @@
     $: effectiveTooltipFont = 9 * tooltipScale;
     $: boxW = BOX_W * tooltipScale;
     $: boxH = BOX_H * tooltipScale;
-    $: selectedX =
-        selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
-            ? xOf(selectedIndex)
-            : 0;
-    $: selectedRay =
-        selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
-            ? rays[selectedIndex]
+    $: hoverX = hover?.x ?? 0;
+    $: hoverIndex = hover?.index ?? null;
+    $: hoverRay =
+        hoverIndex !== null && hoverIndex >= 0 && hoverIndex < count
+            ? rays[hoverIndex]
             : null;
-    $: selectedValues =
-        selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
+    $: hoverValues =
+        hoverIndex !== null && hoverIndex >= 0 && hoverIndex < count
             ? series.map(item => ({
                   ...item,
                   value:
                       mode === 'absolute'
-                          ? item.absolute[selectedIndex]
-                          : item.ratio[selectedIndex],
+                          ? item.absolute[hoverIndex]
+                          : item.ratio[hoverIndex],
               }))
             : [];
     $: tooltipX = Math.max(
         4,
-        selectedX + 10 + boxW <= VIEW_W - 4
-            ? selectedX + 10
-            : selectedX - boxW - 10,
+        hoverX + 10 + boxW <= VIEW_W - 4
+            ? hoverX + 10
+            : hoverX - boxW - 10,
     );
 
-    const onChartClick = (event: MouseEvent) => {
-        if (!svgEl || count === 0) return;
+    const chartIndexAt = (clientX: number): { index: number; x: number } | null => {
+        if (!svgEl || count === 0) return null;
         const rect = svgEl.getBoundingClientRect();
-        if (rect.width <= 0) return;
-        const x = ((event.clientX - rect.left) / rect.width) * VIEW_W;
-        const index = Math.max(
-            0,
-            Math.min(count - 1, Math.floor((x / VIEW_W) * count)),
-        );
-        dispatch('selectindex', index);
+        if (rect.width <= 0) return null;
+        const x = Math.max(0, Math.min(VIEW_W, ((clientX - rect.left) / rect.width) * VIEW_W));
+        return {
+            x,
+            index: Math.max(0, Math.min(count - 1, Math.floor((x / VIEW_W) * count))),
+        };
+    };
+
+    const onChartPointerMove = (event: PointerEvent) => {
+        if (event.pointerType === 'touch') return;
+        const next = chartIndexAt(event.clientX);
+        if (next) hover = next;
+    };
+
+    const onChartPointerLeave = () => {
+        hover = null;
+    };
+
+    const onChartClick = (event: MouseEvent) => {
+        const next = chartIndexAt(event.clientX);
+        if (!next) return;
+        dispatch('selectindex', next.index);
     };
 
     const onChartKeydown = (event: KeyboardEvent) => {
@@ -189,6 +203,8 @@
             aria-valuenow={selectedIndex ?? 0}
             on:click={onChartClick}
             on:keydown={onChartKeydown}
+            on:pointermove={onChartPointerMove}
+            on:pointerleave={onChartPointerLeave}
         >
             <g class="grid">
                 {#each mode === 'absolute' ? absoluteTicks : ratioTicks as tick}
@@ -212,11 +228,11 @@
                 </text>
             </g>
 
-            {#if selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count}
+            {#if hover}
                 <line
-                    class="selected-line"
-                    x1={xOf(selectedIndex)}
-                    x2={xOf(selectedIndex)}
+                    class="hover-line"
+                    x1={hover.x}
+                    x2={hover.x}
                     y1={M.top}
                     y2={M.top + plotH}
                 />
@@ -231,18 +247,18 @@
                 {/each}
             </g>
 
-            {#if selectedValues.length > 0}
+            {#if hoverValues.length > 0}
                 <g class="value-box" style="font-size:{effectiveTooltipFont}px">
                     <rect x={tooltipX} y={M.top + 3} width={boxW} height={boxH} rx="4" />
                     <text class="value-time" x={tooltipX + 8 * tooltipScale} y={M.top + 13 * tooltipScale}>
                         {mode === 'absolute' ? 'I' : 'I / I₀'}
-                        {#if selectedRay && selectedRay.time !== null}
-                            · {formatClockSeconds(selectedRay.time)}
-                        {:else if selectedRay}
-                            · {selectedRay.elevation.toFixed(1)}°
+                        {#if hoverRay && hoverRay.time !== null}
+                            · {formatClockSeconds(hoverRay.time)}
+                        {:else if hoverRay}
+                            · {hoverRay.elevation.toFixed(1)}°
                         {/if}
                     </text>
-                    {#each selectedValues as item, index}
+                    {#each hoverValues as item, index}
                         <circle
                             cx={tooltipX + 11 * tooltipScale}
                             cy={M.top + (22 + index * 10) * tooltipScale}
@@ -376,7 +392,7 @@
         opacity: 0.92;
     }
 
-    .selected-line {
+    .hover-line {
         stroke: rgba(255, 255, 255, 0.38);
         stroke-width: 0.8;
         stroke-dasharray: 3 3;
