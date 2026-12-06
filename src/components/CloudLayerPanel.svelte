@@ -823,7 +823,7 @@
     }
 
     .glow-series {
-        margin-top: 7px;
+        margin-top: 4px;
     }
 
     .glow-series-head {

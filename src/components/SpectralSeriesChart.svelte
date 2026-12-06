@@ -68,8 +68,8 @@
     $: absoluteTicks = [0, 0.25, 0.5, 0.75, 1].map(f => f * absoluteMax);
     $: ratioTicks = [1, 0.1, 0.01, 0.001, RATIO_MIN];
 
-    const BOX_W = 176;
-    const BOX_H = 88;
+    const BOX_W = 166;
+    const BOX_H = 70;
     $: selectedX =
         selectedIndex !== null && selectedIndex >= 0 && selectedIndex < count
             ? xOf(selectedIndex)
@@ -211,32 +211,30 @@
             {#if selectedValues.length > 0}
                 <g class="value-box">
                     <rect x={tooltipX} y={M.top + 3} width={BOX_W} height={BOX_H} rx="4" />
-                    <text class="value-head" x={tooltipX + 8} y={M.top + 14}>
+                    <text class="value-time" x={tooltipX + 8} y={M.top + 13}>
                         {mode === 'absolute' ? t('绝对强度') : t('相对入射')}
-                    </text>
-                    <text class="value-time" x={tooltipX + 8} y={M.top + 25}>
                         {#if selectedRay && selectedRay.time !== null}
-                            {t('时间')} {formatClockSeconds(selectedRay.time)}
+                            · {formatClockSeconds(selectedRay.time)}
                         {:else if selectedRay}
-                            {t('高度角')} {selectedRay.elevation.toFixed(1)}°
+                            · {selectedRay.elevation.toFixed(1)}°
                         {/if}
                     </text>
                     {#each selectedValues as item, index}
                         <circle
                             cx={tooltipX + 11}
-                            cy={M.top + 35 + index * 10}
+                            cy={M.top + 22 + index * 10}
                             r="2.3"
                             fill={item.color}
                         />
                         <text
                             class="value-nm"
                             x={tooltipX + 18}
-                            y={M.top + 38 + index * 10}
+                            y={M.top + 25 + index * 10}
                         >{item.nm} nm</text>
                         <text
                             class="value-number"
                             x={tooltipX + BOX_W - 8}
-                            y={M.top + 38 + index * 10}
+                            y={M.top + 25 + index * 10}
                             text-anchor="end"
                         >{formatValue(item.value)}</text>
                     {/each}
@@ -248,7 +246,7 @@
 
 <style lang="less">
     .spectral-chart {
-        margin: 3px 0 6px;
+        margin: 2px 0 4px;
     }
 
     .chart-head {
@@ -256,13 +254,13 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
-        margin-bottom: 3px;
+        gap: 4px;
+        margin-bottom: 1px;
     }
 
     .chart-title {
         color: rgba(230, 233, 239, 0.62);
-        font-size: 12.5px;
+        font-size: 11.5px;
         font-weight: 600;
         letter-spacing: 0.03em;
     }
@@ -273,13 +271,13 @@
     }
 
     .mode-toggle button {
-        padding: 2px 7px;
+        padding: 1px 6px;
         color: rgba(230, 233, 239, 0.48);
         background: transparent;
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 4px;
         font: inherit;
-        font-size: 10.5px;
+        font-size: 9.5px;
         cursor: pointer;
 
         &.on {
@@ -361,13 +359,6 @@
     .value-box text {
         font-size: 9px;
         fill: #e6e9ef;
-    }
-
-    .value-box .value-head {
-        fill: #b8c2d0;
-        font-size: 8.5px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
     }
 
     .value-box .value-time {
