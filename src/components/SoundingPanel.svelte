@@ -133,7 +133,7 @@
                 {/if}
             </p>
 
-            <div class="profile-grid" class:loading>
+            <div class="profile-grid">
                 <div class="skewt-col">
                     <div class="skewt-wrap">
                         <SkewT
@@ -317,6 +317,7 @@
     {/if}
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .skewt-panel {
         min-width: 0;
     }
@@ -338,9 +339,9 @@
     .skewt-wrap,
     .hodo-wrap {
         width: 100%;
-        border-radius: 6px;
+        border-radius: @r-panel;
         overflow: hidden;
-        background: #1c1f24;
+        background: @chart-bg;
     }
 
     .hodo-wrap {
@@ -353,8 +354,8 @@
     }
 
     .custom-parcel {
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 5px;
+        border: 1px solid @line-control;
+        border-radius: @r-sm;
         padding: 6px 8px;
         margin: 6px 0 8px;
         font-size: 11px;
@@ -430,7 +431,7 @@
             }
 
             &.ml.on {
-                border-color: #7ee787;
+                border-color: @success;
                 background: rgba(126, 231, 135, 0.13);
                 color: #b6f2bc;
             }
@@ -524,7 +525,7 @@
             opacity: 0.55;
         }
     }
-    @container (max-width: 560px) {
+    @container (max-width: @bp-narrow) {
         .profile-grid {
             grid-template-columns: minmax(0, 1fr);
         }

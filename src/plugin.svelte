@@ -790,17 +790,18 @@
 {/key}
 
 <style lang="less">
+    @import './styles/tokens.less';
     .plugin__content {
         container-type: inline-size;
         padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
         font-size: 13.75px;
-        color: #e6e9ef;
+        color: @text;
         overflow-x: clip;
-        --tooltip-font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        --tooltip-font-family: @font-mono;
         --tooltip-font-size: 12.5px;
         --tooltip-bg: rgba(16, 18, 22, 0.94);
-        --tooltip-border: rgba(255, 255, 255, 0.18);
-        --tooltip-text: #e6e9ef;
+        --tooltip-border: @line-tooltip;
+        --tooltip-text: @text;
         --tooltip-muted: #b8c2d0;
         --tooltip-radius: 4px;
     }
@@ -814,7 +815,7 @@
         justify-content: space-between;
         padding: 6px 9px;
         border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 6px;
+        border-radius: @r-panel;
         background: transparent;
         color: rgba(230, 233, 239, 0.7);
         font: inherit;
@@ -823,11 +824,11 @@
     }
 
     .mobile-params-toggle .gizmo {
-        color: #ffcf87;
+        color: @accent;
         font-size: 15px;
     }
 
-    @container (max-width: 560px) {
+    @container (max-width: @bp-narrow) {
         .mobile-params-toggle {
             display: flex;
             margin-bottom: 8px;
@@ -856,8 +857,8 @@
         padding: 2px 5px;
         color: rgba(230, 233, 239, 0.72);
         background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 4px;
+        border: 1px solid @line-control;
+        border-radius: @r-xs;
         font: inherit;
         font-size: 11px;
         color-scheme: dark;
@@ -865,7 +866,7 @@
     }
 
     .language-picker select:focus-visible {
-        outline: 2px solid rgba(255, 207, 135, 0.65);
+        outline: 2px solid @accent-line;
         outline-offset: 1px;
     }
 
@@ -897,7 +898,7 @@
         text-align: center;
     }
 
-    @container (max-width: 560px) {
+    @container (max-width: @bp-narrow) {
         .plugin__title {
             text-align: center;
         }
@@ -935,7 +936,7 @@
     .optics-stack :global(.overlap-editor) {
         margin-top: 0;
         padding-top: 7px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid @line-divider;
     }
 
     .note {

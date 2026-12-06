@@ -19,6 +19,7 @@
 </section>
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .section {
         min-width: 0;
         margin-bottom: 8px;
@@ -26,15 +27,15 @@
 
     .section--panel {
         padding: 8px 10px 10px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 10px;
+        border: 1px solid @line-panel;
+        border-radius: @r-lg;
         background: rgba(255, 255, 255, 0.022);
     }
 
     .section--content {
         margin-top: 10px;
         padding-top: 10px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid @line-panel;
     }
 
     .section-head {

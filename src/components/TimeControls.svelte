@@ -175,6 +175,7 @@
 {/if}
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .time-row {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
@@ -206,16 +207,16 @@
         gap: 7px;
         height: 30px;
         padding: 0 8px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 7px;
+        border: 1px solid @line-control;
+        border-radius: @r-control;
         background: transparent;
 
         &:hover {
-            border-color: rgba(255, 255, 255, 0.24);
+            border-color: @line-control-hover;
         }
 
         &:focus-within {
-            border-color: rgba(255, 207, 135, 0.65);
+            border-color: @accent-line;
         }
 
         input {
@@ -223,7 +224,7 @@
             max-width: 210px;
             height: 24px;
             padding: 0;
-            color: #e6e9ef;
+            color: @text;
             background: transparent;
             border: 0;
             outline: 0;
@@ -239,7 +240,7 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         padding: 4px 7px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid @line-divider;
         border-radius: 999px;
         background: transparent;
         color: rgba(230, 233, 239, 0.55);
@@ -249,7 +250,7 @@
     .sun-group {
         flex-wrap: wrap;
         padding-left: 20px;
-        border-left: 1px solid rgba(255, 255, 255, 0.08);
+        border-left: 1px solid @line-divider;
     }
 
     .sun-buttons {
@@ -269,10 +270,10 @@
         min-width: 0;
         width: 100%;
         padding: 5px 9px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 7px;
+        border: 1px solid @line-control;
+        border-radius: @r-control;
         background: transparent;
-        color: #e6e9ef;
+        color: @text;
         font: inherit;
         font-size: 12px;
         cursor: pointer;
@@ -283,7 +284,7 @@
 
         b {
             flex: 0 0 auto;
-            color: #ffcf87;
+            color: @accent;
             font-size: 12px;
             font-weight: 600;
             letter-spacing: 0.03em;
@@ -303,7 +304,7 @@
         }
 
         &:focus-visible {
-            outline: 2px solid rgba(255, 207, 135, 0.7);
+            outline: 2px solid @accent-line-strong;
             outline-offset: 1px;
         }
 
@@ -326,7 +327,7 @@
         gap: 8px;
 
         b {
-            color: #ffcf87;
+            color: @accent;
             font-size: 13px;
             font-weight: 600;
         }
@@ -341,7 +342,7 @@
         display: block;
         width: 100%;
         margin: 0;
-        accent-color: #ffcf87;
+        accent-color: @accent;
         cursor: pointer;
     }
 
@@ -372,16 +373,16 @@
         height: 30px;
         min-width: 0;
         padding: 0 7px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 7px;
+        border: 1px solid @line-control;
+        border-radius: @r-control;
         background: transparent;
 
         &:hover {
-            border-color: rgba(255, 255, 255, 0.24);
+            border-color: @line-control-hover;
         }
 
         &:focus-within {
-            border-color: rgba(255, 207, 135, 0.65);
+            border-color: @accent-line;
         }
 
         .mini-label {
@@ -396,7 +397,7 @@
             width: 0;
             min-width: 0;
             padding: 0;
-            color: #e6e9ef;
+            color: @text;
             background: transparent;
             border: 0;
             outline: 0;
@@ -431,8 +432,8 @@
     .auto-h {
         height: 30px;
         padding: 0 12px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 7px;
+        border: 1px solid @line-control;
+        border-radius: @r-control;
         background: transparent;
         color: rgba(230, 233, 239, 0.5);
         font: inherit;
@@ -445,23 +446,33 @@
             background 0.12s ease;
 
         &:hover {
-            color: #e6e9ef;
+            color: @text;
             border-color: rgba(255, 255, 255, 0.26);
         }
 
         &:focus-visible {
-            outline: 2px solid rgba(255, 207, 135, 0.7);
+            outline: 2px solid @accent-line-strong;
             outline-offset: 2px;
         }
 
         &.on {
-            color: #ffcf87;
+            color: @accent;
             border-color: rgba(255, 207, 135, 0.55);
-            background: rgba(255, 207, 135, 0.06);
+            background: @accent-wash;
         }
     }
 
-    @media (max-width: 680px) {
+    .note {
+        line-height: 1.5;
+        opacity: 0.8;
+
+        &.error {
+            color: @danger;
+            opacity: 0.9;
+        }
+    }
+
+    @media (max-width: @bp-mid) {
         .parameter-sections {
             grid-template-columns: 1fr;
         }
@@ -474,12 +485,12 @@
         .sun-group {
             padding-top: 10px;
             padding-left: 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid @line-divider;
             border-left: 0;
         }
     }
 
-    @container (max-width: 560px) {
+    @container (max-width: @bp-narrow) {
         .parameter-sections {
             grid-template-columns: 1fr;
         }
@@ -492,7 +503,7 @@
         .sun-group {
             padding-top: 10px;
             padding-left: 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid @line-divider;
             border-left: 0;
         }
     }

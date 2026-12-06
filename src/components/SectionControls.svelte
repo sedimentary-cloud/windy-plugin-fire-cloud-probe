@@ -116,6 +116,7 @@
 </div>
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .controls {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -155,16 +156,16 @@
         gap: 6px;
         height: 30px;
         padding: 0 7px 0 8px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 7px;
+        border: 1px solid @line-control;
+        border-radius: @r-control;
         background: transparent;
 
         &:hover {
-            border-color: rgba(255, 255, 255, 0.24);
+            border-color: @line-control-hover;
         }
 
         &:focus-within {
-            border-color: rgba(255, 207, 135, 0.65);
+            border-color: @accent-line;
         }
     }
 
@@ -181,7 +182,7 @@
         min-width: 0;
         height: 24px;
         padding: 0 20px 0 1px;
-        color: #e6e9ef;
+        color: @text;
         background-color: transparent;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a8b0bd' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
         background-repeat: no-repeat;
@@ -196,7 +197,7 @@
         cursor: pointer;
 
         option {
-            color: #e6e9ef;
+            color: @text;
             background: #20242b;
         }
 
@@ -208,7 +209,7 @@
 
     .display-group {
         padding-left: 20px;
-        border-left: 1px solid rgba(255, 255, 255, 0.08);
+        border-left: 1px solid @line-divider;
     }
 
     .chips {
@@ -224,8 +225,8 @@
         gap: 6px;
         height: 30px;
         padding: 0 9px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 7px;
+        border: 1px solid @line-control;
+        border-radius: @r-control;
         background: transparent;
         color: rgba(230, 233, 239, 0.58);
         font-size: 13px;
@@ -250,12 +251,12 @@
         }
 
         &:focus-within {
-            border-color: rgba(255, 207, 135, 0.65);
+            border-color: @accent-line;
         }
 
         &.on {
-            color: #ffcf87;
-            border-color: rgba(255, 207, 135, 0.65);
+            color: @accent;
+            border-color: @accent-line;
             background: transparent;
         }
     }
@@ -277,8 +278,8 @@
             border-color 0.12s ease;
 
         .chip.on & {
-            border-color: #ffcf87;
-            background: #ffcf87;
+            border-color: @accent;
+            background: @accent;
 
             &::after {
                 content: '✓';
@@ -286,7 +287,7 @@
         }
     }
 
-    @media (max-width: 680px) {
+    @media (max-width: @bp-mid) {
         .controls {
             grid-template-columns: 1fr;
             gap: 10px;
@@ -295,12 +296,12 @@
         .display-group {
             padding-top: 10px;
             padding-left: 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid @line-divider;
             border-left: 0;
         }
     }
 
-    @container (max-width: 560px) {
+    @container (max-width: @bp-narrow) {
         .controls {
             grid-template-columns: 1fr;
             gap: 10px;
@@ -309,7 +310,7 @@
         .display-group {
             padding-top: 10px;
             padding-left: 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid @line-divider;
             border-left: 0;
         }
     }

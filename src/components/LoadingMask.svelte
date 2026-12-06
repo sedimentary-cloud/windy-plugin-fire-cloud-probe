@@ -8,6 +8,7 @@
 </div>
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .loading-mask {
         position: absolute;
         inset: 0;
@@ -17,7 +18,7 @@
         align-items: center;
         justify-content: center;
         gap: 8px;
-        border-radius: 6px;
+        border-radius: @r-panel;
         background: rgba(20, 24, 30, 0.55);
         backdrop-filter: blur(1px);
         -webkit-backdrop-filter: blur(1px);
@@ -31,7 +32,7 @@
         width: 16px;
         height: 16px;
         border: 2px solid rgba(255, 255, 255, 0.2);
-        border-top-color: #ffcf87;
+        border-top-color: @accent;
         border-radius: 50%;
         animation: loading-spin 0.8s linear infinite;
     }

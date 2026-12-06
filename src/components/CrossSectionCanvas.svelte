@@ -263,6 +263,7 @@
 
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .hover-line,
     .hover-line-horizontal {
         position: absolute;
@@ -283,11 +284,11 @@
         z-index: 2;
         width: 216px;
         padding: 6px 8px;
-        border: 1px solid var(--tooltip-border, rgba(255, 255, 255, 0.18));
+        border: 1px solid var(--tooltip-border, @line-tooltip);
         border-radius: var(--tooltip-radius, 4px);
         background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
         pointer-events: none;
-        font-family: var(--tooltip-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-family: var(--tooltip-font-family, @font-mono);
         font-size: var(--tooltip-font-size, 12.5px);
         line-height: 1.45;
 
@@ -302,7 +303,7 @@
         }
 
         b {
-            color: var(--tooltip-text, #e6e9ef);
+            color: var(--tooltip-text, @text);
             font-weight: 500;
             white-space: nowrap;
         }
@@ -313,7 +314,7 @@
             gap: 4px 8px;
             margin-top: 4px;
             padding-top: 4px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid @line-panel;
 
             > div {
                 display: flex;
@@ -329,7 +330,7 @@
 
             b {
                 font-size: 10.5px;
-                color: #ffcf87;
+                color: @accent;
                 white-space: nowrap;
             }
         }
@@ -337,8 +338,8 @@
         .below {
             margin-top: 3px;
             padding-top: 3px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            color: #ffcf87;
+            border-top: 1px solid @line-panel;
+            color: @accent;
             opacity: 0.9;
         }
     }
@@ -347,10 +348,10 @@
         position: relative;
         width: 100%;
         height: 430px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 6px;
+        border: 1px solid @line-panel;
+        border-radius: @r-panel;
         overflow: hidden;
-        background: #1c2027;
+        background: @canvas-bg;
 
         canvas {
             display: block;
@@ -358,12 +359,12 @@
             height: 100%;
             touch-action: manipulation;
         }
+    }
 
-        @container (max-width: 560px) {
+    @container (max-width: @bp-narrow) {
         .canvas-wrap {
             height: 300px;
         }
-    }
     }
 
 </style>

@@ -815,10 +815,11 @@
 </SectionPanel>
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .doc-toc {
         margin: 10px 0 8px;
         padding: 8px 10px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid @line-panel;
         border-radius: 8px;
         background: rgba(255, 255, 255, 0.02);
     }
@@ -883,11 +884,11 @@
 
     .toc-chapter:hover,
     .toc-child:hover {
-        color: #ffcf87;
+        color: @accent;
     }
 
     .toc-index {
-        color: #ffcf87;
+        color: @accent;
         opacity: 0.65;
         font-variant-numeric: tabular-nums;
     }
@@ -900,7 +901,7 @@
     }
 
     .doc-chapter {
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid @line-divider;
 
         > summary {
             display: flex;
@@ -920,7 +921,7 @@
 
         > summary::after {
             margin-left: auto;
-            color: #ffcf87;
+            color: @accent;
             content: '+';
             font-size: 15px;
             font-weight: 400;
@@ -932,7 +933,7 @@
     }
 
     .chapter-index {
-        color: #ffcf87;
+        color: @accent;
         opacity: 0.55;
         font-size: 10.5px;
         font-weight: 500;
@@ -962,7 +963,7 @@
         summary::before {
             display: inline-block;
             width: 12px;
-            color: rgba(255, 207, 135, 0.65);
+            color: @accent-line;
             content: '›';
         }
 
@@ -997,7 +998,7 @@
         }
 
         a {
-            color: #ffcf87;
+            color: @accent;
             text-decoration: none;
             border-bottom: 1px solid rgba(255, 207, 135, 0.35);
         }
@@ -1008,7 +1009,7 @@
 
         code {
             padding: 0 3px;
-            color: #ffcf87;
+            color: @accent;
             font-family: ui-monospace, monospace;
             font-size: 11.5px;
             background: rgba(255, 255, 255, 0.04);
@@ -1036,7 +1037,7 @@
         th,
         td {
             padding: 3px 6px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            border-bottom: 1px solid @line-divider;
             text-align: left;
             vertical-align: top;
         }
@@ -1053,7 +1054,7 @@
         font-size: 10.5px;
     }
 
-    @media (max-width: 680px) {
+    @media (max-width: @bp-mid) {
         .doc-toc ul {
             margin-left: 0;
         }

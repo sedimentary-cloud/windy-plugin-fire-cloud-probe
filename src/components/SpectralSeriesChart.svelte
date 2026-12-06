@@ -284,6 +284,7 @@
 {/if}
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .spectral-chart {
         margin: 2px 0 4px;
     }
@@ -314,7 +315,7 @@
         padding: 0 10px;
         color: rgba(230, 233, 239, 0.58);
         background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        border: 1px solid @line-control;
         border-radius: 0;
         font: inherit;
         font-size: 13px;
@@ -330,15 +331,15 @@
         }
 
         &.on {
-            color: #ffcf87;
+            color: @accent;
             border-color: rgba(255, 207, 135, 0.55);
-            background: rgba(255, 207, 135, 0.06);
+            background: @accent-wash;
         }
 
         &:focus-visible {
             position: relative;
             z-index: 1;
-            outline: 2px solid rgba(255, 207, 135, 0.65);
+            outline: 2px solid @accent-line;
             outline-offset: 1px;
         }
     }
@@ -348,15 +349,20 @@
         width: 100%;
         height: auto;
         overflow: hidden;
-        background: #1c1f24;
-        border-radius: 6px;
+        background: @chart-bg;
+        border-radius: @r-panel;
         cursor: crosshair;
         touch-action: manipulation;
         outline: none;
     }
 
+    svg:focus-visible {
+        outline: 2px solid @accent-line;
+        outline-offset: -2px;
+    }
+
     svg text {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-family: @font-mono;
     }
 
     .h-grid {
@@ -370,16 +376,16 @@
     }
 
     .axis-labels text {
-        fill: #98a2b3;
+        fill: @text-muted;
         font-size: 8px;
         opacity: 0.8;
         paint-order: stroke;
-        stroke: #1c1f24;
+        stroke: @chart-bg;
         stroke-width: 2.2px;
     }
 
     .axis-labels .unit {
-        fill: #98a2b3;
+        fill: @text-muted;
         font-size: 7.6px;
         opacity: 0.5;
     }
@@ -400,13 +406,13 @@
 
     .value-box rect {
         fill: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
-        stroke: var(--tooltip-border, rgba(255, 255, 255, 0.18));
+        stroke: var(--tooltip-border, @line-tooltip);
         stroke-width: 0.8;
     }
 
     .value-box text {
         font-size: 1em;
-        fill: var(--tooltip-text, #e6e9ef);
+        fill: var(--tooltip-text, @text);
     }
 
     .value-box .value-time {
@@ -420,7 +426,7 @@
     }
 
     .value-box .value-number {
-        fill: var(--tooltip-text, #e6e9ef);
+        fill: var(--tooltip-text, @text);
         font-size: 1em;
         font-variant-numeric: tabular-nums;
     }

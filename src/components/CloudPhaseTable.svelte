@@ -211,7 +211,7 @@
 
     input {
         display: block;
-        width: 74pxpx;
+        width: 74px;
         height: 26px;
         margin: 0 auto;
         padding: 0 4px;

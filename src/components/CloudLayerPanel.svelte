@@ -613,11 +613,12 @@
 
 
 <style lang="less">
+    @import '../styles/tokens.less';
     .fire-table {
         position: relative;
         margin-top: 12px;
         padding-top: 8px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid @line-panel;
     }
 
     .cloud-cards {
@@ -632,7 +633,7 @@
         gap: 2px;
         padding: 9px 10px;
         border: 1px dashed rgba(255, 255, 255, 0.16);
-        border-radius: 6px;
+        border-radius: @r-panel;
         background: rgba(255, 255, 255, 0.018);
         color: rgba(230, 233, 239, 0.55);
     }
@@ -650,7 +651,7 @@
 
     .cloud-card {
         border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 6px;
+        border-radius: @r-panel;
         background: rgba(255, 255, 255, 0.035);
         padding: 7px 9px;
         min-width: 0;
@@ -662,8 +663,8 @@
         }
 
         &.selected {
-            border-color: rgba(255, 207, 135, 0.65);
-            background: rgba(255, 207, 135, 0.06);
+            border-color: @accent-line;
+            background: @accent-wash;
         }
     }
 
@@ -692,13 +693,13 @@
         gap: 0;
         justify-self: stretch;
         padding: 0 10px;
-        border-left: 1px solid rgba(255, 255, 255, 0.08);
+        border-left: 1px solid @line-divider;
 
         b {
             font-size: 16.875px;
             font-weight: 700;
             line-height: 1.2;
-            color: #ffcf87;
+            color: @accent;
         }
 
         span {
@@ -716,14 +717,14 @@
         grid-template-columns: 1.2fr 1.2fr 0.8fr 0.8fr;
         min-width: 0;
         padding-left: 10px;
-        border-left: 1px solid rgba(255, 255, 255, 0.08);
+        border-left: 1px solid @line-divider;
     }
 
     .card-fact {
         min-width: 0;
         padding: 0 8px;
         text-align: center;
-        border-left: 1px solid rgba(255, 255, 255, 0.08);
+        border-left: 1px solid @line-divider;
 
         &:first-child {
             border-left: 0;
@@ -749,7 +750,7 @@
         }
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: @bp-dense) {
         .card-summary {
             grid-template-columns: auto minmax(0, 1fr) auto;
             grid-template-areas:
@@ -774,24 +775,24 @@
             grid-area: facts;
             padding-top: 5px;
             padding-left: 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid @line-divider;
             border-left: 0;
         }
     }
 
-    @container (max-width: 560px) {
+    @container (max-width: @bp-narrow) {
         .card-facts {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .card-fact {
             padding: 4px 6px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid @line-divider;
             border-left: 0;
         }
 
         .card-fact:nth-child(even) {
-            border-left: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 1px solid @line-divider;
         }
 
         .card-fact:nth-child(-n + 2) {
@@ -802,7 +803,7 @@
     .habit-stack {
         margin-top: 7px;
         padding-top: 6px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid @line-panel;
     }
 
     .habit-stack-title {
@@ -833,7 +834,7 @@
     }
 
     .habit-row + .habit-row {
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid @line-divider;
     }
 
     .habit-name {
@@ -858,7 +859,7 @@
             display: inline;
             font-size: 0.72em;
             font-weight: 400;
-            color: #ffcf87;
+            color: @accent;
             opacity: 0.7;
             white-space: nowrap;
         }
@@ -894,9 +895,9 @@
 
         &.on {
             opacity: 1;
-            border-color: #ffcf87;
+            border-color: @accent;
             background: rgba(255, 207, 135, 0.15);
-            color: #ffcf87;
+            color: @accent;
         }
     }
 
@@ -932,7 +933,7 @@
         padding: 0;
         border-radius: 0;
         border: 0;
-        border-right: 1px solid rgba(255, 255, 255, 0.18);
+        border-right: 1px solid @line-tooltip;
         cursor: pointer;
 
         &:last-child {
@@ -946,7 +947,7 @@
         }
 
         &:focus-visible {
-            outline: 2px solid #ffcf87;
+            outline: 2px solid @accent;
             outline-offset: -2px;
         }
     }
@@ -954,7 +955,7 @@
     .glow-detail {
         margin-top: 8px;
         padding-top: 7px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid @line-panel;
         font-size: 12.6px;
     }
 
@@ -974,11 +975,11 @@
         .hex {
             font-family: ui-monospace, monospace;
             font-size: 12.6px;
-            color: #ffcf87;
+            color: @accent;
         }
 
         .blocked {
-            color: #ff8a8a;
+            color: @danger;
             text-transform: uppercase;
             font-size: 10.8px;
         }
@@ -987,7 +988,7 @@
     .detail-swatch {
         width: 24px;
         height: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.35);
+        border: 1px solid @line-strong;
     }
 
     .glow-detail-grid {
@@ -1041,11 +1042,11 @@
         flex-direction: column;
         gap: 1px;
         padding: 3px 6px;
-        color: var(--tooltip-text, #e6e9ef);
+        color: var(--tooltip-text, @text);
         background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
-        border: 1px solid var(--tooltip-border, rgba(255, 255, 255, 0.18));
+        border: 1px solid var(--tooltip-border, @line-tooltip);
         border-radius: var(--tooltip-radius, 4px);
-        font-family: var(--tooltip-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-family: var(--tooltip-font-family, @font-mono);
         max-width: 220px;
         font-size: 10.925px;
         line-height: 1.35;
@@ -1062,7 +1063,7 @@
         }
 
         span.line {
-            color: #ffcf87;
+            color: @accent;
         }
 
         span.band {
@@ -1075,11 +1076,11 @@
         top: 5px;
         left: 6px;
         padding: 2px 6px;
-        color: var(--tooltip-text, #e6e9ef);
+        color: var(--tooltip-text, @text);
         background: var(--tooltip-bg, rgba(16, 18, 22, 0.94));
-        border: 1px solid var(--tooltip-border, rgba(255, 255, 255, 0.18));
+        border: 1px solid var(--tooltip-border, @line-tooltip);
         border-radius: var(--tooltip-radius, 4px);
-        font-family: var(--tooltip-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-family: var(--tooltip-font-family, @font-mono);
         font-size: 10px;
         line-height: 1.4;
         pointer-events: none;
@@ -1120,7 +1121,7 @@
         }
 
         &:focus-visible {
-            outline: 2px solid #ffcf87;
+            outline: 2px solid @accent;
             outline-offset: -2px;
         }
     }
@@ -1128,7 +1129,7 @@
     .palette-detail {
         margin-top: 5px;
         padding-top: 5px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid @line-panel;
         font-size: 11.4px;
     }
 
@@ -1142,7 +1143,7 @@
 
         b {
             font-family: ui-monospace, monospace;
-            color: #ffcf87;
+            color: @accent;
             font-size: 12px;
         }
     }
