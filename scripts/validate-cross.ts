@@ -48,6 +48,7 @@ import {
     aerosolOptionsFromUi,
     computeFireCloud,
     computeFireCloudAtBase,
+    EXTERNAL_TAU_550,
     cloudExtinctionApplies,
     computeGlowSeries,
     localViewingAngleDeg,
@@ -503,6 +504,12 @@ console.log('Cloud genus instability overrides');
         scaleHeightM: 2000,
     });
     check('one glow per cloud layer', fire.glows.length === rows.length);
+    check(
+        'rays leaving the model top receive the external optical-depth correction',
+        manualSeries.some(ray => ray.tauExternal === EXTERNAL_TAU_550) &&
+            manualSeries.every(ray => ray.blocked || ray.tauExternal >= 0),
+        `${manualSeries.filter(ray => ray.tauExternal > 0).length} corrected`,
+    );
     check(
         'cloud-free manual rays use the same 50-ray sweep',
         manualSeries.length === 50 && manualSeries.every(ray => ray.time === null),

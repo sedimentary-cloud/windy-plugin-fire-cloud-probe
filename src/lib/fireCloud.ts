@@ -47,6 +47,8 @@ export interface FireRay {
     tauCloud: number;
     tauAtm: number;
     tauAerosol: number; // 550 nm
+    /** Constant above-model-top bias correction included in tauAtm. */
+    tauExternal: number;
 }
 
 export interface AerosolOptions {
@@ -103,6 +105,8 @@ export const effectiveEarthRadiusM = (baseZ: number): number =>
 const HEIGHT_SCALE = 8500; // m
 const RAYLEIGH_VERTICAL = 0.1; // optical depth at 550 nm, vertical
 const RAYLEIGH_EXP = 4.08;
+/** Remaining Rayleigh column above the 16 km model top (with a slant margin). */
+export const EXTERNAL_TAU_550 = 0.02;
 const AEROSOL_EXP = 1.2;
 export const CLOUD_EXTINCTION_MAX_ELEVATION_DEG = 5;
 const GEOMETRY_STEP_KM = 10; // polyline / rendering sampling
@@ -333,7 +337,8 @@ const traceRay = (
         cloudTransmission > 0
             ? Math.min(TRACE_TAU_CAP, -Math.log(cloudTransmission))
             : TRACE_TAU_CAP;
-    const tauAtm = RAYLEIGH_VERTICAL * airmass;
+    const tauExternal = !blocked && exit ? EXTERNAL_TAU_550 : 0;
+    const tauAtm = RAYLEIGH_VERTICAL * airmass + tauExternal;
     const tauAerosol = Math.max(0, aerosol.aod550) * aerosolAirmass;
     const spectrum = WAVELENGTHS.map((lambda, i) => {
         if (blocked) return 0;
@@ -355,6 +360,7 @@ const traceRay = (
         tauCloud,
         tauAtm,
         tauAerosol,
+        tauExternal,
     };
 };
 

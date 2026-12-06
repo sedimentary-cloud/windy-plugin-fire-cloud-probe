@@ -140,6 +140,8 @@
   在自动/手动间切换；自动 H 开启时 AOD 输入锁定，关闭自动 H 后才可手动修改；
   Windy point-forecast 本身不返回 `aod550`；AOD 默认值来自独立的 Open-Meteo 请求；
   H 的自动估计只是边界层粗略近似，不是气溶胶廓线反演；
+  16 km 模式顶以上的剩余 Rayleigh 柱用固定 `EXTERNAL_TAU_550=0.02` 补偿，
+  仅对未被地形遮挡、从模式顶离开的光线生效；
 - `palette exposure` 固定为 **3.50**，前端滑杆已移除；
 - 其余渲染参数固定为：
   `sky gain=0.12`、`haze desat=0.78`、`haze dim=0.55`、
