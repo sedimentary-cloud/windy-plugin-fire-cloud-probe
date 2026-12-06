@@ -349,11 +349,7 @@
         border-radius: 6px;
         cursor: crosshair;
         touch-action: manipulation;
-    }
-
-    svg:focus-visible {
-        outline: 2px solid rgba(255, 207, 135, 0.65);
-        outline-offset: 1px;
+        outline: none;
     }
 
     svg text {
