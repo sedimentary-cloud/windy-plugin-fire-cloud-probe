@@ -337,11 +337,13 @@
 
     .aerosol-group {
         display: inline-flex;
+        flex-wrap: wrap;
         align-items: center;
-        height: 30px;
+        min-height: 30px;
+        height: auto;
         min-width: 0;
         max-width: 100%;
-        overflow: hidden;
+        overflow: visible;
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 7px;
         background: transparent;
@@ -357,24 +359,26 @@
 
     .aerosol-part {
         display: inline-flex;
+        flex: 0 0 auto;
         align-items: center;
         gap: 5px;
-        height: 100%;
+        height: 30px;
         min-width: 0;
-        padding: 0 9px;
+        padding: 0 7px;
 
         &:focus-within {
             background: transparent;
         }
 
         .mini-label {
+            flex: 0 0 auto;
             color: rgba(230, 233, 239, 0.42);
             font-size: 10px;
             white-space: nowrap;
         }
 
         input {
-            width: 44px;
+            width: 42px;
             padding: 0;
             color: #e6e9ef;
             background: transparent;
@@ -411,12 +415,14 @@
         width: 1px;
         height: 16px;
         flex: 0 0 1px;
+        align-self: center;
         background: rgba(255, 255, 255, 0.1);
     }
 
     .auto-h {
-        height: 100%;
-        padding: 0 10px;
+        flex: 0 0 auto;
+        height: 30px;
+        padding: 0 8px;
         border: 0;
         border-radius: 0;
         background: transparent;

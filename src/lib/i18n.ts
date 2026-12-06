@@ -85,7 +85,7 @@ const EN: Record<string, string> = {
     '手动 AOD550': 'Manual AOD550',
     '自动 H 开启时 AOD 锁定；关闭自动后可手动修改':
         'AOD is locked while auto H is on; turn auto off to edit it',
-    '标高 H': 'Scale height H',
+    '标高 H': 'Scale H',
     '自动': 'Auto',
     '0 = 北 · 90 = 东': '0 = N · 90 = E',
     '云重叠 L(T)': 'Cloud overlap L(T)',
@@ -140,7 +140,7 @@ const EN: Record<string, string> = {
     '云量': 'Cloud',
     '云底': 'Base',
     '云顶': 'Top',
-    '厚度': 'Thickness',
+    '厚度': 'Thick',
     '不稳定': 'Unstable',
     '纬度': 'Latitude',
     '经度': 'Longitude',
