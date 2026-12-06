@@ -82,6 +82,7 @@ const EN: Record<string, string> = {
     '极昼': 'Polar day',
     '极夜': 'Polar night',
     '语言': 'Language',
+    '关闭插件': 'Close plugin',
     '手动 AOD550': 'Manual AOD550',
     '自动 H 开启时 AOD 锁定；关闭自动后可手动修改':
         'AOD is locked while auto H is on; turn auto off to edit it',

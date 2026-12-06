@@ -1,5 +1,6 @@
 <script lang="ts">
     import { map } from '@windy/map';
+    import bcast from '@windy/broadcast';
     import * as windyProducts from '@windy/products';
     import { singleclick } from '@windy/singleclick';
     import store from '@windy/store';
@@ -98,6 +99,9 @@
     let lastAerosolAodKey = '';
     let placeName = '';
     let placeNameRequest = 0;
+    let initialTimestamp: number | null = null;
+    let timestampTouched = false;
+    let aerosolAodAbort: AbortController | null = null;
     let manualAerosolScaleKm = DEFAULT_AEROSOL.scaleHeightM / 1000;
     let cloudOverlapPoints: CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS.map(
         point => ({ ...point }),
@@ -131,6 +135,7 @@
     const sectionLoader = new SectionLoader({
         fetchForecast: fetchPointForecast,
         cache: sectionCache,
+        concurrency: 3,
     });
 
     let hoverMarker: L.CircleMarker | null = null;
@@ -190,7 +195,9 @@
      */
     const setStoreTimestamp = (ts: number): boolean => {
         const changed = store.set('timestamp', ts);
-        return changed !== false || Number(store.get('timestamp')) === ts;
+        const accepted = changed !== false || Number(store.get('timestamp')) === ts;
+        if (accepted && changed !== false) timestampTouched = true;
+        return accepted;
     };
 
     const refreshCalendar = () => {
@@ -303,8 +310,14 @@
         if (key === lastAerosolAodKey) return;
         lastAerosolAodKey = key;
         const request = ++aerosolAodRequest;
+        aerosolAodAbort?.abort();
+        const controller = new AbortController();
+        aerosolAodAbort = controller;
         try {
-            const response = await fetch(buildAerosolAodUrl(origin.lat, origin.lon, targetTs));
+            const response = await fetch(buildAerosolAodUrl(origin.lat, origin.lon, targetTs), {
+                signal: controller.signal,
+            });
+            if (request !== aerosolAodRequest) return;
             if (!response.ok) {
                 lastAerosolAodKey = '';
                 return;
@@ -314,8 +327,11 @@
             if (value !== null) aerosolAod = value;
             else lastAerosolAodKey = '';
         } catch {
+            if (request !== aerosolAodRequest) return;
             // Keep the manual/default fallback when the optional source fails.
             lastAerosolAodKey = '';
+        } finally {
+            if (aerosolAodAbort === controller) aerosolAodAbort = null;
         }
     };
 
@@ -552,7 +568,10 @@
                 })
               : [];
 
+    const closePlugin = () => bcast.emit('rqstClose', name);
+
     onMount(() => {
+        initialTimestamp = Number(store.get('timestamp'));
         singleclick.on(name, onMapClick);
         map.on('click', onMapClickFallback);
         store.on('timestamp', onTimelineChange);
@@ -566,8 +585,15 @@
         store.off('timestamp', onTimelineChange);
         if (timelineTimer !== null) clearTimeout(timelineTimer);
         sectionLoader.abort();
+        aerosolAodAbort?.abort();
+        aerosolAodAbort = null;
+        aerosolAodRequest++;
+        placeNameRequest++;
         hoverMarker?.remove();
         removeMapLine();
+        if (timestampTouched && initialTimestamp !== null && Number.isFinite(initialTimestamp)) {
+            store.set('timestamp', initialTimestamp);
+        }
     });
 
     $: validDateLabel =
@@ -604,6 +630,13 @@
                 <option value="en">English</option>
             </select>
         </label>
+        <button
+            type="button"
+            class="plugin-close"
+            aria-label={t('关闭插件')}
+            title={t('关闭插件')}
+            on:click={closePlugin}
+        >×</button>
     </div>
 
     <div class="plugin__title">
@@ -800,7 +833,7 @@
 {/key}
 
 <style lang="less">
-    @import './styles/tokens.less';
+    @import './styles/mixins.less';
     .plugin__content {
         container-type: inline-size;
         padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
@@ -851,7 +884,9 @@
 
     .plugin__topline {
         display: flex;
+        align-items: center;
         justify-content: flex-end;
+        gap: 6px;
         margin-bottom: 2px;
     }
 
@@ -878,6 +913,30 @@
     .language-picker select:focus-visible {
         outline: 2px solid @accent-line;
         outline-offset: 1px;
+    }
+
+    .plugin-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 1px solid @line-control;
+        border-radius: @r-xs;
+        background: transparent;
+        color: rgba(230, 233, 239, 0.5);
+        font: inherit;
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover {
+            color: @text;
+            border-color: @line-control-hover;
+        }
+
+        .ui-focus-ring(1px);
     }
 
     .plugin__title {

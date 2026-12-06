@@ -5,6 +5,13 @@
 
 ## 做什么
 
+## 生命周期
+
+- 右上角提供明确的关闭按钮（`rqstClose`）；
+- 打开时快照 Windy `timestamp`，关闭时如插件改过时间则恢复；
+- 加载器在关闭时 abort 所有在途 section 请求；AOD 请求也会 abort；
+- 地图线、hover marker、定时器和事件监听在关闭时清理。
+
 ## 界面语言
 
 - 主界面默认跟随 `navigator.language`：`zh*` 使用中文，其他语言使用英文；
