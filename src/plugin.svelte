@@ -931,15 +931,15 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 22px;
-        height: 22px;
+        width: 29px;
+        height: 29px;
         padding: 0;
         border: 1px solid @line-control;
-        border-radius: @r-xs;
+        border-radius: @r-sm;
         background: transparent;
         color: rgba(230, 233, 239, 0.5);
         font: inherit;
-        font-size: 16px;
+        font-size: @fs-4xl;
         line-height: 1;
         cursor: pointer;
 
