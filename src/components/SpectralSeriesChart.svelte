@@ -167,7 +167,7 @@
 
             {#if selectedValues.length > 0}
                 <g class="value-box">
-                    <rect x={tooltipX} y={M.top + 4} width={BOX_W} height={BOX_H} rx="3" />
+                    <rect x={tooltipX} y={M.top + 4} width={BOX_W} height={BOX_H} rx="4" />
                     <text class="value-head" x={tooltipX + 8} y={M.top + 18}>
                         {mode === 'absolute' ? t('绝对强度') : t('相对入射')}
                     </text>
@@ -247,30 +247,38 @@
         display: block;
         width: 100%;
         height: auto;
-        overflow: visible;
+        overflow: hidden;
+        background: #1c1f24;
+        border-radius: 6px;
+    }
+
+    svg text {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     .h-grid {
-        stroke: rgba(255, 255, 255, 0.065);
-        stroke-width: 0.65;
+        stroke: rgba(255, 255, 255, 0.09);
+        stroke-width: 0.8;
     }
 
     .v-grid {
-        stroke: rgba(255, 255, 255, 0.045);
-        stroke-width: 0.65;
+        stroke: rgba(255, 255, 255, 0.06);
+        stroke-width: 0.8;
     }
 
     .axis-labels text {
-        fill: rgba(230, 233, 239, 0.44);
-        font-size: 9.5px;
+        fill: #98a2b3;
+        font-size: 10px;
+        opacity: 0.8;
         paint-order: stroke;
         stroke: #1c1f24;
         stroke-width: 2.2px;
     }
 
     .axis-labels .unit {
-        fill: rgba(230, 233, 239, 0.32);
-        font-size: 9px;
+        fill: #98a2b3;
+        font-size: 9.5px;
+        opacity: 0.5;
     }
 
     .lines path {
@@ -288,25 +296,25 @@
     }
 
     .value-box rect {
-        fill: rgba(8, 10, 13, 0.94);
-        stroke: rgba(255, 255, 255, 0.16);
-        stroke-width: 0.7;
+        fill: rgba(16, 18, 22, 0.94);
+        stroke: rgba(255, 255, 255, 0.18);
+        stroke-width: 0.8;
     }
 
     .value-box text {
-        font-size: 9.5px;
-        fill: rgba(230, 233, 239, 0.72);
+        font-size: 10.5px;
+        fill: #e6e9ef;
     }
 
     .value-box .value-head {
-        fill: rgba(230, 233, 239, 0.45);
-        font-size: 9px;
+        fill: #b8c2d0;
+        font-size: 9.5px;
         letter-spacing: 0.04em;
         text-transform: uppercase;
     }
 
     .value-box .value-nm {
-        fill: rgba(230, 233, 239, 0.62);
+        fill: #b8c2d0;
     }
 
     .value-box .value-number {
