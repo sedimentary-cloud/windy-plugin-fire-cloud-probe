@@ -2,17 +2,20 @@ import { WAVELENGTHS } from './fireCloud';
 
 const C2 = 1.4388e-2; // m K
 const DARK_SPECTRUM_MAX = 1e-6;
-const T_MIN = 2000;
-const T_MAX = 12000;
+const T_MIN = 1000;
+const T_MAX = 6000;
 
 /** Relative Planck spectrum; shape only, amplitude is irrelevant. */
-const planckShape = (temperature: number): number[] =>
-    WAVELENGTHS.map(nm => {
+const planckShape = (temperature: number): number[] => {
+    // Work in log space so 1000 K is still representable: a direct
+    // exp(-x) underflows for every visible wavelength at the low end.
+    const logs = WAVELENGTHS.map(nm => {
         const x = C2 / (nm * 1e-9 * temperature);
-        if (!Number.isFinite(x) || x > 700) return 0;
-        // Stable form of 1 / (lambda^5 * (exp(x) - 1)).
-        return Math.exp(-x) / (Math.pow(nm * 1e-9, 5) * (1 - Math.exp(-x)));
+        return -5 * Math.log(nm * 1e-9) - Math.log(-Math.expm1(-x)) - x;
     });
+    const maxLog = Math.max(...logs);
+    return logs.map(value => Math.exp(value - maxLog));
+};
 
 const normalise = (values: number[]): number[] => {
     const norm = Math.sqrt(values.reduce((sum, value) => sum + value * value, 0));
