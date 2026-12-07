@@ -27,11 +27,15 @@
     export let fireCloud: FireCloudResult | null = null;
     export let glowSeries: FireRay[] = [];
     export let selectedCloudLayer: number | null = null;
+    export let selectedGlowIndex: number | null = null;
+    export let autoSelectFirst = true;
     export let selectedGlowEvent: SunEventChoice | null = null;
     export let aerosol: AerosolOptions;
     export let showFireRays = false;
     export let hasSection = false;
     export let loading = false;
+    export let exportMode = false;
+    export let spectralViewWidth: number | null = null;
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
@@ -48,7 +52,6 @@
         type === 'sunrise' ? t('日出') : t('日落');
 
 
-    let selectedGlowIndex: number | null = null;
     let lastGlowSeries: FireRay[] | null = null;
     let selectedPaletteIndex: number | null = null;
     let hoveredPaletteIndex: number | null = null;
@@ -61,7 +64,13 @@
     // user's click selection until the series itself changes.
     $: if (glowSeries !== lastGlowSeries) {
         lastGlowSeries = glowSeries;
-        selectedGlowIndex = glowSeries.length > 0 ? 0 : null;
+        if (
+            autoSelectFirst ||
+            selectedGlowIndex === null ||
+            selectedGlowIndex >= glowSeries.length
+        ) {
+            selectedGlowIndex = glowSeries.length > 0 ? 0 : null;
+        }
     }
     $: if (selectedGlowIndex !== null && selectedGlowIndex >= glowSeries.length) {
         selectedGlowIndex = null;
@@ -148,7 +157,7 @@
 </script>
 
     {#if cloudTable.length > 0 || (showFireRays && detailRay) || (hasSection && cloudTable.length === 0)}
-        <div class="fire-table">
+        <div class="fire-table" class:export-mode={exportMode}>
             {#if loading}
                 <LoadingMask />
             {/if}
@@ -270,6 +279,7 @@
                     <SpectralSeriesChart
                         rays={glowSeries}
                         selectedIndex={selectedGlowIndex}
+                        fixedViewWidth={spectralViewWidth}
                         on:selectindex={event => (selectedGlowIndex = event.detail)}
                     />
                 {/if}
@@ -968,4 +978,57 @@
         opacity: 0.45;
     }
 
+
+    // Export-only typography: the share card is viewed at a smaller physical
+    // size, so labels need to be larger and higher contrast than in-app UI.
+    .fire-table.export-mode {
+        .card-cloud span,
+        .card-fact span {
+            font-size: 13px;
+            opacity: 0.64;
+        }
+
+        .card-cloud b,
+        .card-fact b {
+            font-size: 20px;
+        }
+
+        .card-type b {
+            font-size: 24px;
+        }
+
+        .layer-pick {
+            font-size: 12px;
+        }
+
+        .habit-stack-title {
+            font-size: 13px;
+            opacity: 0.62;
+        }
+
+        .habit-range,
+        .habit-percent {
+            font-size: 13px;
+        }
+
+        .glow-series-head {
+            font-size: 17px;
+            opacity: 0.7;
+        }
+
+        .detail-title {
+            font-size: 14px;
+            opacity: 0.72;
+        }
+
+        .spectrum-axis,
+        .palette-axis {
+            font-size: 12px;
+            opacity: 0.6;
+        }
+
+        .palette-detail {
+            font-size: 12px;
+        }
+    }
 </style>

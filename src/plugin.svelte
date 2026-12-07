@@ -16,6 +16,7 @@
     import CloudPhaseTable from './components/CloudPhaseTable.svelte';
     import CloudOverlapTable from './components/CloudOverlapTable.svelte';
     import CrossSectionCanvas from './components/CrossSectionCanvas.svelte';
+    import ShareCardButton from './components/ShareCardButton.svelte';
     import SectionControls from './components/SectionControls.svelte';
     import SectionPanel from './components/SectionPanel.svelte';
     import TimeControls from './components/TimeControls.svelte';
@@ -147,6 +148,7 @@
     let cloudTable: CloudTableRow[] = [];
     let fireCloud: FireCloudResult | null = null;
     let selectedCloudLayer: number | null = null;
+    let selectedGlowIndex: number | null = null;
     let manualFireBaseZ: number | null = null;
     let selectedGlowEvent: SunEventChoice | null = null;
     let glowSeries: FireRay[] = [];
@@ -668,6 +670,31 @@
                 <option value="en">English</option>
             </select>
         </label>
+        <!-- Optional share-card feature: remove this button and ShareCardButton.svelte. -->
+        <ShareCardButton
+            {section}
+            {start}
+            {placeName}
+            {model}
+            {azimuth}
+            {selectedDistanceKm}
+            {validDateLabel}
+            {validTimeLabel}
+            ready={status === 'ready'}
+            {variable}
+            {showClouds}
+            {showBarbs}
+            {showFireRays}
+            {barbProjection}
+            {fireCloud}
+            {glowSeries}
+            {selectedCloudLayer}
+            {selectedGlowEvent}
+            {selectedGlowIndex}
+            aerosol={aerosolOptions}
+            {cloudTable}
+            {status}
+        />
         <button
             type="button"
             class="plugin-close"
@@ -845,6 +872,7 @@
     </SectionPanel>
 
     <CloudLayerPanel
+        bind:selectedGlowIndex
         {cloudTable}
         {fireCloud}
         {glowSeries}
