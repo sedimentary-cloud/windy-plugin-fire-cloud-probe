@@ -128,7 +128,7 @@
         }
         if (images.length === 0) return null;
 
-        const imageY = wide ? 365 : 490;
+        const imageY = wide ? 365 : 540;
         const gap = 28;
         const imagesHeight =
             images.reduce((sum, item) => sum + item.height, 0) +
@@ -161,14 +161,16 @@
         const muted = '#9aa6b5';
         const dim = '#6f7b8b';
 
-        // Header.
+        // Header. Mobile gets a 30% type increase for the title block.
+        const titleSize = wide ? 44 : 57;
+        const subtitleSize = wide ? 21 : 27;
         ctx.fillStyle = accent;
-        ctx.fillRect(64, 58, 7, 104);
-        ctx.font = '600 44px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(`${t('火烧云探针')} · sunsetbot`, 94, 104);
+        ctx.fillRect(64, 58, 7, wide ? 104 : 126);
+        ctx.font = `600 ${titleSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+        ctx.fillText(`${t('火烧云探针')} · sunsetbot`, 94, wide ? 104 : 112);
         ctx.fillStyle = muted;
-        ctx.font = '400 21px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(t('大气截面与光谱'), 96, 140);
+        ctx.font = `400 ${subtitleSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+        ctx.fillText(t('大气截面与光谱'), 96, wide ? 140 : 160);
 
         // Location and time.
         const location = placeName || `${formatLat(start.lat)} ${formatLon(start.lon)}`;
@@ -210,40 +212,40 @@
             // Phones get a single-column metadata block: the two-column
             // version makes location/time too small to read.
             ctx.fillStyle = dim;
-            ctx.font = '500 22px system-ui, -apple-system, "Segoe UI", sans-serif';
-            ctx.fillText(t('地点'), 64, 220);
+            ctx.font = '500 29px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(t('地点'), 64, 226);
             ctx.fillStyle = text;
-            ctx.font = '600 36px system-ui, -apple-system, "Segoe UI", sans-serif';
-            ctx.fillText(fitText(ctx, location, 1072), 64, 264);
+            ctx.font = '600 47px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(fitText(ctx, location, 1072), 64, 274);
             ctx.fillStyle = muted;
-            ctx.font = '400 20px ui-monospace, SFMono-Regular, Menlo, monospace';
-            ctx.fillText(`${formatLat(start.lat)}  ${formatLon(start.lon)}`, 64, 296);
+            ctx.font = '400 26px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillText(`${formatLat(start.lat)}  ${formatLon(start.lon)}`, 64, 308);
 
             ctx.strokeStyle = 'rgba(255,255,255,0.12)';
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(64, 326);
-            ctx.lineTo(1136, 326);
+            ctx.moveTo(64, 338);
+            ctx.lineTo(1136, 338);
             ctx.stroke();
 
             ctx.fillStyle = dim;
-            ctx.font = '500 22px system-ui, -apple-system, "Segoe UI", sans-serif';
-            ctx.fillText(t('有效时间'), 64, 362);
+            ctx.font = '500 29px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(t('有效时间'), 64, 378);
             ctx.fillStyle = text;
-            ctx.font = '500 32px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.font = '500 42px system-ui, -apple-system, "Segoe UI", sans-serif';
             ctx.fillText(
                 fitText(ctx, `${validDateLabel} ${validTimeLabel}`.trim(), 1072),
                 64,
-                402,
+                426,
             );
             ctx.fillStyle = muted;
-            ctx.font = '400 20px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.font = '400 26px system-ui, -apple-system, "Segoe UI", sans-serif';
             ctx.fillText(
                 selectedDistanceKm !== null
                     ? `${t('选中距离')} ${selectedDistanceKm.toFixed(0)} km`
                     : `${t('方位角')} ${azimuth.toFixed(0)}°`,
                 64,
-                432,
+                460,
             );
 
             ctx.fillStyle = dim;
@@ -251,7 +253,7 @@
             ctx.fillText(
                 `${model.toUpperCase()}  ·  ${t('方位角')} ${azimuth.toFixed(0)}°`,
                 64,
-                466,
+                500,
             );
         }
 
