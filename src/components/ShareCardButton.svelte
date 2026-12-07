@@ -75,7 +75,10 @@
      * canvases are replaced by data-URL images. No map tiles or remote images
      * are present in these sections, so the resulting canvas stays untainted.
      */
-    const captureElement = async (element: HTMLElement, scale = 2): Promise<HTMLCanvasElement | null> => {
+    const captureElementImpl = async (
+        element: HTMLElement,
+        scale = 2,
+    ): Promise<HTMLCanvasElement | null> => {
         const rect = element.getBoundingClientRect();
         if (rect.width < 40 || rect.height < 40) return null;
 
@@ -88,6 +91,7 @@
 
         const sourceCanvases = Array.from(element.querySelectorAll('canvas'));
         const cloneCanvases = Array.from(clone.querySelectorAll('canvas'));
+        let canvasFailed = false;
         cloneCanvases.forEach((target, index) => {
             const source = sourceCanvases[index] as HTMLCanvasElement | undefined;
             if (!source) return;
@@ -100,10 +104,13 @@
                 image.setAttribute('width', String(Math.round(sourceRect.width)));
                 image.setAttribute('height', String(Math.round(sourceRect.height)));
                 target.replaceWith(image);
-            } catch {
+            } catch (error) {
+                canvasFailed = true;
+                console.warn('[share-card] canvas snapshot failed', error);
                 target.remove();
             }
         });
+        if (canvasFailed) return null;
 
         const computed = getComputedStyle(element);
         const root = document.createElement('div');
@@ -145,10 +152,23 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
             return canvas;
-        } catch {
+        } catch (error) {
+            console.warn('[share-card] foreignObject snapshot failed', error);
             return null;
         } finally {
             URL.revokeObjectURL(url);
+        }
+    };
+
+    const captureElement = async (
+        element: HTMLElement,
+        scale = 2,
+    ): Promise<HTMLCanvasElement | null> => {
+        try {
+            return await captureElementImpl(element, scale);
+        } catch (error) {
+            console.warn('[share-card] section snapshot exception', error);
+            return null;
         }
     };
 
@@ -176,6 +196,7 @@
                 '#share-cross-section canvas',
             );
             if (fallback && fallback.width > 0 && fallback.height > 0) {
+                console.warn('[share-card] using canvas-only fallback');
                 images.push({
                     canvas: fallback,
                     height: (fallback.height / fallback.width) * imageW,
@@ -191,15 +212,20 @@
             Math.max(0, images.length - 1) * gap;
         const footerY = Math.max(imageY + imagesHeight + 52, 1280);
         const Hbase = Math.max(1500, footerY + 70);
-        const W = Math.round(BASE_W * k);
-        const H = Math.round(Hbase * k);
+        let W = Math.round(BASE_W * k);
+        let H = Math.round(Hbase * k);
+        // Keep the bitmap within common browser canvas limits.
+        const down = Math.min(1, 8192 / W, 8192 / H);
+        W = Math.max(1, Math.round(W * down));
+        H = Math.max(1, Math.round(H * down));
+        if (down < 1) console.warn('[share-card] shrinking oversized card', { W, H });
 
         const card = document.createElement('canvas');
         card.width = W;
         card.height = H;
         const ctx = card.getContext('2d');
         if (!ctx) return null;
-        ctx.scale(k, k);
+        ctx.scale(k * down, k * down);
 
         const bg = ctx.createLinearGradient(0, 0, BASE_W, Hbase);
         bg.addColorStop(0, '#121923');
@@ -316,11 +342,23 @@
             const card = await drawCard();
             const blob = card ? await canvasToBlob(card) : null;
             if (!blob) {
+                console.error('[share-card] drawCard/toBlob failed', {
+                    hasCard: Boolean(card),
+                    size: card ? `${card.width}x${card.height}` : null,
+                });
                 setState('error');
                 return;
             }
-            const file = new File([blob], filename(), { type: 'image/png' });
-            if (navigator.canShare?.({ files: [file] })) {
+            let canShareFile = false;
+            let file: File | null = null;
+            try {
+                file = new File([blob], filename(), { type: 'image/png' });
+                canShareFile = Boolean(navigator.canShare?.({ files: [file] }));
+            } catch (error) {
+                console.warn('[share-card] file/share support check failed', error);
+            }
+
+            if (file && canShareFile) {
                 try {
                     await navigator.share({
                         files: [file],
@@ -334,11 +372,13 @@
                         setState('idle');
                         return;
                     }
+                    console.warn('[share-card] navigator.share failed, downloading', error);
                 }
             }
             download(blob);
             setState('done');
-        } catch {
+        } catch (error) {
+            console.error('[share-card] export failed', error);
             setState('error');
         }
     };
