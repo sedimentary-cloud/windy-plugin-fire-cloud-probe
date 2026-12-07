@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
+    import html2canvas from 'html2canvas';
     import { currentLocale, t } from '../lib/i18n';
     import { formatLat, formatLon } from '../lib/format';
     import type { CrossSection, LatLon } from '../lib/crossSection';
@@ -60,114 +61,33 @@
         return `${value}…`;
     };
 
-    const loadImage = (url: string): Promise<HTMLImageElement> =>
-        new Promise((resolve, reject) => {
-            const image = new Image();
-            image.onload = () => resolve(image);
-            image.onerror = () => reject(new Error('snapshot image failed'));
-            image.src = url;
-        });
-
     /**
-     * Snapshot one rendered section without an external dependency.
-     *
-     * The DOM is cloned into an SVG foreignObject with all page styles, and
-     * canvases are replaced by data-URL images. No map tiles or remote images
-     * are present in these sections, so the resulting canvas stays untainted.
+     * Rasterize one rendered section. html2canvas draws the DOM directly
+     * instead of loading an SVG foreignObject, so the resulting canvas stays
+     * origin-clean and can be passed to toBlob/Web Share.
      */
-    const captureElementImpl = async (
+    const captureElement = async (
         element: HTMLElement,
         scale = 2,
     ): Promise<HTMLCanvasElement | null> => {
         const rect = element.getBoundingClientRect();
         if (rect.width < 40 || rect.height < 40) return null;
-
-        const clone = element.cloneNode(true) as HTMLElement;
-        clone.removeAttribute('id');
-        clone.style.width = `${rect.width}px`;
-        clone.style.height = `${rect.height}px`;
-        clone.style.margin = '0';
-        clone.style.transform = 'none';
-
-        const sourceCanvases = Array.from(element.querySelectorAll('canvas'));
-        const cloneCanvases = Array.from(clone.querySelectorAll('canvas'));
-        let canvasFailed = false;
-        cloneCanvases.forEach((target, index) => {
-            const source = sourceCanvases[index] as HTMLCanvasElement | undefined;
-            if (!source) return;
-            try {
-                const image = document.createElement('img');
-                image.src = source.toDataURL('image/png');
-                const sourceRect = source.getBoundingClientRect();
-                image.style.width = `${sourceRect.width}px`;
-                image.style.height = `${sourceRect.height}px`;
-                image.setAttribute('width', String(Math.round(sourceRect.width)));
-                image.setAttribute('height', String(Math.round(sourceRect.height)));
-                target.replaceWith(image);
-            } catch (error) {
-                canvasFailed = true;
-                console.warn('[share-card] canvas snapshot failed', error);
-                target.remove();
-            }
-        });
-        if (canvasFailed) return null;
-
-        const computed = getComputedStyle(element);
-        const root = document.createElement('div');
-        root.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
-        root.style.cssText = [
-            `width:${rect.width}px`,
-            `height:${rect.height}px`,
-            'overflow:hidden',
-            'container-type:inline-size',
-            'background:#121923',
-            `color:${computed.color || '#e6e9ef'}`,
-            `font-family:${computed.fontFamily || 'system-ui, sans-serif'}`,
-            `font-size:${computed.fontSize || '14px'}`,
-            `line-height:${computed.lineHeight || 'normal'}`,
-        ].join(';');
-
-        const style = document.createElement('style');
-        style.textContent = Array.from(document.querySelectorAll('style'))
-            .map(node => node.textContent ?? '')
-            .join('\n');
-        root.append(style, clone);
-
-        const serialized = new XMLSerializer().serializeToString(root);
-        const svg =
-            `<svg xmlns="http://www.w3.org/2000/svg" width="${rect.width}" height="${rect.height}" ` +
-            `viewBox="0 0 ${rect.width} ${rect.height}">` +
-            `<foreignObject x="0" y="0" width="100%" height="100%">${serialized}</foreignObject>` +
-            '</svg>';
-
-        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
         try {
-            const image = await loadImage(url);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(rect.width * scale));
-            canvas.height = Math.max(1, Math.round(rect.height * scale));
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return null;
-            ctx.fillStyle = '#121923';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-            return canvas;
+            return await html2canvas(element, {
+                backgroundColor: '#121923',
+                scale,
+                logging: false,
+                useCORS: true,
+                allowTaint: false,
+                width: Math.ceil(rect.width),
+                height: Math.ceil(rect.height),
+                windowWidth: document.documentElement.clientWidth,
+                windowHeight: document.documentElement.clientHeight,
+                scrollX: 0,
+                scrollY: 0,
+            });
         } catch (error) {
-            console.warn('[share-card] foreignObject snapshot failed', error);
-            return null;
-        } finally {
-            URL.revokeObjectURL(url);
-        }
-    };
-
-    const captureElement = async (
-        element: HTMLElement,
-        scale = 2,
-    ): Promise<HTMLCanvasElement | null> => {
-        try {
-            return await captureElementImpl(element, scale);
-        } catch (error) {
-            console.warn('[share-card] section snapshot exception', error);
+            console.warn('[share-card] html2canvas snapshot failed', error);
             return null;
         }
     };
