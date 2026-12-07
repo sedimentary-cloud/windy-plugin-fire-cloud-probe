@@ -3,21 +3,16 @@
     import HabitIcon from './HabitIcon.svelte';
     import SectionPanel from './SectionPanel.svelte';
     import SpectralSeriesChart from './SpectralSeriesChart.svelte';
-    import SpectrumPlot from './SpectrumPlot.svelte';
     import SpectrumInspector from './SpectrumInspector.svelte';
     import LoadingMask from './LoadingMask.svelte';
     import { rgbToHex } from '../lib/color';
-    import { blackbodyFitOutOfRange, fitBlackbodyTemperature } from '../lib/blackbodyFit';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
     import { habitLabel, habitSubLabel } from '../lib/habitLabel';
-    import { spectralFeatureAt } from '../lib/spectralFeatures';
     import { t } from '../lib/i18n';
     import { buildFirePalette } from '../lib/firePalette';
     import {
         rayVertexKm,
-        SOLAR_SPECTRUM,
-        WAVELENGTHS,
         type AerosolOptions,
         type FireCloudResult,
         type FireRay,
@@ -52,19 +47,8 @@
     const sunEventLabel = (type: SunEventChoice['type']): string =>
         type === 'sunrise' ? t('日出') : t('日落');
 
-    const onSpectrumPointer = (event: PointerEvent) => {
-        const plot = event.currentTarget as HTMLElement | null;
-        if (!plot || !detailRay) return;
-        const rect = plot.getBoundingClientRect();
-        if (rect.width <= 0) return;
-        const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-        const index = Math.round(fraction * (WAVELENGTHS.length - 1));
-        spectrumHover = { index, x: fraction * 280 };
-    };
 
     let selectedGlowIndex: number | null = null;
-    let spectrumHover: { index: number; x: number } | null = null;
-    let lastDetailRay: FireRay | null = null;
     let lastGlowSeries: FireRay[] | null = null;
     let selectedPaletteIndex: number | null = null;
     let hoveredPaletteIndex: number | null = null;
@@ -104,28 +88,6 @@
     $: selectedPalette = detailRay
         ? buildFirePalette(detailRay.spectrum, detailRay.elevation, aerosol)
         : null;
-    $: blackbodyTemperature = detailRay
-        ? fitBlackbodyTemperature(detailRay.spectrum)
-        : 0;
-    $: blackbodyOutOfRange = blackbodyFitOutOfRange(blackbodyTemperature);
-    $: if (detailRay !== lastDetailRay) {
-        lastDetailRay = detailRay;
-        spectrumHover = null;
-    }
-    $: spectrumHoverValue =
-        spectrumHover && detailRay
-            ? (() => {
-                  const intensity = detailRay.spectrum[spectrumHover.index] ?? 0;
-                  const incident = SOLAR_SPECTRUM[spectrumHover.index] ?? 0;
-                  const nm = WAVELENGTHS[spectrumHover.index] ?? 0;
-                  return {
-                      nm,
-                      intensity,
-                      ratio: incident > 0 ? intensity / incident : 0,
-                      feature: spectralFeatureAt(nm),
-                  };
-              })()
-            : null;
     $: manualGlowSeries = glowSeries.length > 0 && glowSeries[0].time === null;
     $: if (!selectedPalette) selectedPaletteIndex = null;
     $: selectedPaletteCell =
@@ -399,41 +361,11 @@
                             <div class="glow-detail-grid">
                                 <div class="spectrum-box">
                                     <div class="detail-title">{t('云底光谱')}</div>
-                                    <div
-                                        class="spectrum-plot"
-                                        on:pointermove={onSpectrumPointer}
-                                        on:pointerdown={onSpectrumPointer}
-                                        on:pointerleave={() => (spectrumHover = null)}
-                                    >
-                                        <SpectrumPlot
-                                            spectrum={detailRay.spectrum}
-                                            gradientId="cloud-spectrum-rainbow"
-                                            cursorX={spectrumHover?.x ?? null}
-                                            fill
-                                        />
-                                    <div class="spectrum-bb" title={t('黑体辐射温度')}>
-                                        {#if blackbodyOutOfRange}
-                                            T_bb：{t('超出拟合范围')}
-                                        {:else}
-                                            T_bb = {blackbodyTemperature} K
-                                        {/if}
-                                    </div>
-                                    {#if spectrumHoverValue}
-                                        <div class="spectrum-hover">
-                                            <b>{spectrumHoverValue.nm} nm</b>
-                                            {#if spectrumHoverValue.feature}
-                                                <span
-                                                    class:line={spectrumHoverValue.feature.kind === 'line'}
-                                                    class:band={spectrumHoverValue.feature.kind === 'band'}
-                                                >{t(spectrumHoverValue.feature.label)}</span>
-                                            {/if}
-                                            <span>I = {spectrumHoverValue.intensity.toPrecision(3)}</span>
-                                            <span>I/I₀ = {spectrumHoverValue.ratio < 0.01 && spectrumHoverValue.ratio > 0
-                                                ? spectrumHoverValue.ratio.toExponential(2)
-                                                : spectrumHoverValue.ratio.toFixed(3)}</span>
-                                        </div>
-                                    {/if}
-                                    </div>
+                                    <SpectrumInspector
+                                        spectrum={detailRay.spectrum}
+                                        gradientId="cloud-spectrum-rainbow"
+                                        fill
+                                    />
                                     <div class="spectrum-axis">
                                         <span>400 nm</span><span>550</span><span>700</span>
                                     </div>
@@ -927,60 +859,6 @@
         text-transform: uppercase;
         opacity: 0.58;
         margin-bottom: 4px;
-    }
-
-    .spectrum-plot {
-        position: relative;
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        width: 100%;
-        min-height: 112px;
-    }
-
-    .spectrum-hover {
-        position: absolute;
-        right: 6px;
-        bottom: 5px;
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        padding: 3px 6px;
-        .ui-tooltip-surface();
-        max-width: 220px;
-        font-size: @fs-sm;
-        line-height: 1.35;
-        pointer-events: none;
-        white-space: normal;
-
-        b {
-            color: #ffffff;
-            font-weight: 500;
-        }
-
-        span {
-            color: var(--tooltip-muted, #b8c2d0);
-        }
-
-        span.line {
-            color: @accent;
-        }
-
-        span.band {
-            color: #8fd8fb;
-        }
-    }
-
-    .spectrum-bb {
-        position: absolute;
-        top: 5px;
-        left: 6px;
-        padding: 2px 6px;
-        .ui-tooltip-surface();
-        font-size: @fs-xs;
-        line-height: 1.4;
-        pointer-events: none;
-        white-space: nowrap;
     }
 
     .spectrum-axis,
