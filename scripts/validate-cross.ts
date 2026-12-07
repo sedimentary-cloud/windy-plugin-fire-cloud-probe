@@ -121,6 +121,7 @@ import {
 } from './test/windyFixture';
 import { buildRenderGolden, buildRenderSnapshot } from './test/renderFixture';
 import { plotMarginForWidth, rayDisplayAlpha } from '../src/render/crossSection';
+import { verticalCloudCover } from '../src/lib/cloudBands';
 
 let passed = 0;
 let failed = 0;
@@ -1692,6 +1693,45 @@ console.log('Fire glow');
             }).length === 0,
         );
     }
+}
+
+console.log('Vertical cloud transmittance');
+{
+    const layer = (cloud: number, tempC: number): Level[] => [
+        { p: 900, z: 1000, t: tempC, td: tempC - 5, rh: 80, cloud, wind: 5, windDir: 270 },
+        { p: 800, z: 2000, t: tempC, td: tempC - 5, rh: 80, cloud, wind: 5, windDir: 280 },
+        { p: 700, z: 3000, t: tempC, td: tempC - 5, rh: 80, cloud, wind: 5, windDir: 290 },
+    ];
+    near(
+        'partly cloudy opaque layer yields effective cloud amount above its base fraction',
+        verticalCloudCover(layer(50, 5), 1000, 3000, []) ?? -1,
+        68.4,
+        1,
+        '%',
+    );
+    near(
+        'a non-extinguishing cloud contributes no cloud amount',
+        verticalCloudCover(layer(50, 5), 1000, 3000, [], [
+            { tempC: 0, extinctionPerKm: 0 },
+        ]) ?? -1,
+        0,
+        0.01,
+        '%',
+    );
+    near(
+        '100% opaque cloud is fully opaque',
+        verticalCloudCover(layer(100, 5), 1000, 3000, []) ?? -1,
+        100,
+        0.5,
+        '%',
+    );
+    near(
+        'thin cold cirrus keeps some vertical transmission',
+        verticalCloudCover(layer(100, -60), 1000, 5000, []) ?? -1,
+        33,
+        1,
+        '%',
+    );
 }
 
 console.log('Stored cloud bands');

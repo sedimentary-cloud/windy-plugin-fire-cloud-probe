@@ -1,5 +1,13 @@
 import type { CloudBand, Level } from './crossSection';
 import { valueAtZ } from './vertical';
+import {
+    cloudClearTransition,
+    cloudOverlapAt,
+    cloudPhaseTransmission,
+    DEFAULT_CLOUD_PHASE_POINTS,
+    type CloudOverlapPoint,
+    type CloudPhasePoint,
+} from './cloudOverlap';
 
 export interface CloudBandOptions {
     /** Minimum local peak cloud cover (%). */
@@ -92,4 +100,67 @@ export const detectCloudBands = (
         }
     }
     return merged;
+};
+
+
+/**
+ * Effective cloud amount of a vertical column through a detected band.
+ *
+ * This is the vertical-only application of the same two-state ER/Markov
+ * model used by the fire-ray cloud extinction: horizontal separation is
+ * exactly 0, so only Lv controls the transition, and each in-cloud segment
+ * is attenuated by the temperature-dependent phase extinction. The result
+ * is `1 - (pClear + pCloudTransmitted)`, i.e. one minus the total vertical
+ * transmittance, not a peak or a simple mean.
+ */
+export const verticalCloudCover = (
+    levels: Level[],
+    lowZ: number,
+    highZ: number,
+    overlap: readonly CloudOverlapPoint[],
+    phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
+): number | null => {
+    const valid = levels
+        .filter(l => Number.isFinite(l.cloud) && Number.isFinite(l.z))
+        .sort((a, b) => a.z - b.z);
+    if (valid.length < 2 || !(highZ > lowZ)) return null;
+
+    const span = highZ - lowZ;
+    const count = Math.max(2, Math.ceil(span / 25));
+    const first = interpolateCloud(valid, lowZ);
+    if (first === null) return null;
+
+    let previousCloud = Math.max(0, Math.min(1, first / 100));
+    let previousZ = lowZ;
+    // The layer boundary already carries the model cloud fraction. Starting
+    // in a stationary state avoids assuming that the column is clear exactly
+    // at the detected cloud base.
+    let pClear = 1 - previousCloud;
+    let pCloud = previousCloud;
+
+    for (let i = 1; i <= count; i++) {
+        const z = lowZ + (span * i) / count;
+        const cloud = interpolateCloud(valid, z);
+        if (cloud === null) continue;
+        const fraction = Math.max(0, Math.min(1, cloud / 100));
+        const dzM = z - previousZ;
+        const temperature = valueAtZ(valid, z, 't');
+        const transition = cloudClearTransition(
+            previousCloud,
+            fraction,
+            0,
+            dzM,
+            cloudOverlapAt(overlap, temperature),
+        );
+        const transmission = cloudPhaseTransmission(phase, temperature, dzM / 1000);
+        const nextClear = pClear * (1 - transition.a) + pCloud * transition.b;
+        const nextCloud =
+            (pClear * transition.a + pCloud * (1 - transition.b)) * transmission;
+        pClear = nextClear;
+        pCloud = nextCloud;
+        previousCloud = fraction;
+        previousZ = z;
+    }
+
+    return Math.max(0, Math.min(1, 1 - (pClear + pCloud))) * 100;
 };

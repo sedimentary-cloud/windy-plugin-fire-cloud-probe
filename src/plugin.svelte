@@ -545,7 +545,7 @@
     $: aerosolOptions = aerosolOptionsFromUi(aerosolAod, aerosolScaleKm);
     $: cloudOverlap = resolveCloudOverlapPoints(cloudOverlapPoints);
     $: cloudPhase = resolveCloudPhasePoints(cloudPhasePoints);
-    $: cloudTable = section ? cloudTableAtOrigin(section) : [];
+    $: cloudTable = section ? cloudTableAtOrigin(section, cloudOverlap, cloudPhase) : [];
     $: fireCloud =
         section && cloudTable.length > 0
             ? computeFireCloud(

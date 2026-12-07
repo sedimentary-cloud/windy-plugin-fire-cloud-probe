@@ -315,7 +315,7 @@
                         <div class="formula">threshold = min(0.5 · peak, 30 %)</div>
                         <p>
                             也就是取“半峰值”和“绝对 30 %”中更低（更宽）的那个。首末样本的峰值/平台也算峰值；
-                            重叠区间在 25 m 内合并。最终云量显示的是<b>峰值云量</b>，不是层平均云量。
+                            重叠区间在 25 m 内合并。云带只负责确定层边界；卡片云量是对该层做垂直二态 Markov + 相态消光积分：<code>T = pClear + pCloudTransmitted</code>，<code>云量 = 1 − T</code>。水平距离固定为 0，只由 <code>Lv</code> 和 <code>κ(T)</code> 控制。
                         </p>
                     </div>
                 </details>
@@ -330,7 +330,7 @@
                             分类器还会给出置信度，但当前卡片不展示置信度。
                         </p>
                         <p>
-                            云量是峰值云量（%），来自上面的云带识别；中文云属名与缩写来自
+                            云量是整层 <code>1 − 垂直透过率</code>（%），不是峰值；中文云属名与缩写来自
                             <code>cloudGenusLabel</code>，未知类别会显示“未知”。
                         </p>
                     </div>
@@ -778,7 +778,7 @@
                             <thead><tr><th>显示项</th><th>实际口径</th><th>性质</th></tr></thead>
                             <tbody>
                                 <tr><td>云层卡片范围</td><td>只取 0 km 起点的一根探空</td><td>自定义</td></tr>
-                                <tr><td>云量</td><td>云带峰值云量，不是层平均</td><td>自定义阈值</td></tr>
+                                <tr><td>云量</td><td>1 − 垂直透过率（含 Lv 与 κ(T)）</td><td>自定义模型</td></tr>
                                 <tr><td>冰晶百分比</td><td>检测厚度 / 云带厚度，可重叠</td><td>自定义</td></tr>
                                 <tr><td>云相态 κ(T)</td><td>温度键控有效消光，非实测相态</td><td>经验表</td></tr>
                                 <tr><td>云重叠 Lh/Lv</td><td>温度键控相关长度 + ER/Markov</td><td>自定义</td></tr>

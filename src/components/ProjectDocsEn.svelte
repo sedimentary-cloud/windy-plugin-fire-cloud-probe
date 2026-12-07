@@ -340,8 +340,11 @@
                         <p>
                             That is, the lower (wider) of “half the peak” and “absolute 30 %”. Peaks/plateaus
                             at the first and last samples also count as peaks; overlapping intervals merge
-                            within 25 m. The displayed cloud cover is the <b>peak cloud cover</b>, not the
-                            layer mean.
+                            within 25 m. The band only defines the layer bounds; the card cloud amount is a
+                            vertical two-state Markov + phase-extinction integral:
+                            <code>T = pClear + pCloudTransmitted</code>,
+                            <code>cloud amount = 1 − T</code>. Horizontal separation is fixed at 0, so
+                            only <code>Lv</code> and <code>κ(T)</code> control it.
                         </p>
                     </div>
                 </details>
@@ -357,8 +360,8 @@
                             display it.
                         </p>
                         <p>
-                            Cloud cover is the peak cloud cover (%), from the cloud-band detection above; the
-                            genus label and abbreviation come from <code>cloudGenusLabel</code>, and unknown
+                            Cloud cover is the whole-layer <code>1 − vertical transmittance</code> (%), not a
+                            peak; the genus label and abbreviation come from <code>cloudGenusLabel</code>, and unknown
                             categories show “Unknown”.
                         </p>
                     </div>
@@ -863,7 +866,7 @@
                             <thead><tr><th>Item</th><th>Actual definition</th><th>Type</th></tr></thead>
                             <tbody>
                                 <tr><td>Cloud-layer card range</td><td>single sounding at the 0 km start point only</td><td>Custom</td></tr>
-                                <tr><td>Cloud cover</td><td>peak cover of the band, not the layer mean</td><td>Custom threshold</td></tr>
+                                <tr><td>Cloud cover</td><td>1 − vertical transmittance (includes Lv and κ(T))</td><td>Custom model</td></tr>
                                 <tr><td>Ice-crystal percentage</td><td>detected thickness / band thickness, may overlap</td><td>Custom</td></tr>
                                 <tr><td>Cloud phase κ(T)</td><td>temperature-keyed effective extinction, not measured phase</td><td>Empirical table</td></tr>
                                 <tr><td>Cloud overlap Lh/Lv</td><td>temperature-keyed correlation lengths + ER/Markov</td><td>Custom</td></tr>

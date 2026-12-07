@@ -171,7 +171,7 @@
                         aria-pressed={selectedCloudLayer === row.index}
                         aria-label={t('{genus}，云量 {cloud}%，{state}', {
                             genus: cloudGenusLabel(row.genus),
-                            cloud: row.maxCloud.toFixed(0),
+                            cloud: row.cloudCover.toFixed(0),
                             state: t(selectedCloudLayer === row.index ? '已选中' : '选择该层'),
                         })}
                         on:click={() => selectLayer(row.index)}
@@ -190,7 +190,7 @@
                             </div>
                             <div class="card-cloud">
                                 <span>{t('云量')}</span>
-                                <b>{row.maxCloud.toFixed(0)}%</b>
+                                <b>{row.cloudCover.toFixed(0)}%</b>
                             </div>
                             <div class="card-facts">
                                 <div class="card-fact">

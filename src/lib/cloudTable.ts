@@ -1,9 +1,15 @@
-import { detectCloudBands } from './cloudBands';
+import { detectCloudBands, verticalCloudCover } from './cloudBands';
 import { stabilityMarginKPerKm } from './stability';
 import { HABIT_ORDER, habitSet, type HabitBroad } from './habit';
 import { valueAtZ } from './vertical';
 import { classifyGenus } from '@sedimentary-cloud/cloud-genus';
 import type { CrossSection, CrossPoint, Level } from './crossSection';
+import {
+    DEFAULT_CLOUD_OVERLAP_POINTS,
+    DEFAULT_CLOUD_PHASE_POINTS,
+    type CloudOverlapPoint,
+    type CloudPhasePoint,
+} from './cloudOverlap';
 
 const tempAtZ = (levels: Level[], z: number): number => {
     const withHeight = levels.filter(l => Number.isFinite(l.z));
@@ -53,7 +59,7 @@ export interface CloudTableRow {
     baseZ: number; // m AGL
     topZ: number; // m AGL
     thickness: number; // m
-    maxCloud: number; // %
+    cloudCover: number; // %
     /** Temperature at the detected cloud base, °C (NaN when unavailable). */
     baseTempC: number;
     /** Temperature at the detected cloud top, °C (NaN when unavailable). */
@@ -183,11 +189,18 @@ export const applyCloudGenusOverrides = (
 };
 
 /** Fixed 0 km cloud-layer summary for the fire-cloud feature. */
-export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
+export const cloudTableAtOrigin = (
+    section: CrossSection,
+    overlap: readonly CloudOverlapPoint[] = DEFAULT_CLOUD_OVERLAP_POINTS,
+    phase: readonly CloudPhasePoint[] = DEFAULT_CLOUD_PHASE_POINTS,
+): CloudTableRow[] => {
     const point: CrossPoint | undefined = section.points.find(p => p.distanceKm <= 1);
     if (!point) return [];
     const bands = point.cloudBands ?? detectCloudBands(point.levels);
     return bands.map((band, index) => {
+        const cloudCover =
+            verticalCloudCover(point.levels, band.lowZ, band.highZ, overlap, phase) ??
+            band.peakCloud;
         const baseZ = Math.max(0, band.lowZ - point.elevation);
         const topZ = Math.max(baseZ, band.highZ - point.elevation);
         const cbt = tempAtZ(point.levels, band.lowZ);
@@ -252,7 +265,7 @@ export const cloudTableAtOrigin = (section: CrossSection): CloudTableRow[] => {
             baseZ,
             topZ,
             thickness: topZ - baseZ,
-            maxCloud: band.peakCloud,
+            cloudCover,
             baseTempC: cbt,
             topTempC: ctt,
             genus: effectiveGenus,
