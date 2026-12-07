@@ -172,6 +172,15 @@
         font-size: 26px;
         font-weight: 500;
         line-height: 1.25;
+    }
+
+    .meta-location b {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        white-space: normal;
+    }
+
+    .meta-time b {
         text-overflow: ellipsis;
         white-space: nowrap;
     }

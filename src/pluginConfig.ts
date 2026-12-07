@@ -2,7 +2,7 @@ import type { ExternalPluginConfig } from '@windy/interfaces';
 
 const config: ExternalPluginConfig = {
     name: 'windy-plugin-fire-cloud-probe',
-    version: '0.4.55',
+    version: '0.4.56',
     title: '火烧云探针 - sunsetbot',
     icon: '📈',
     description: '火烧云探针：大气截面、云层、光路与日落光谱。',
