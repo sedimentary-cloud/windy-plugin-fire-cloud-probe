@@ -97,9 +97,9 @@
         if (document.fonts?.ready) await document.fonts.ready;
 
         const wide = window.innerWidth >= 720;
-        const k = wide ? 1 : 0.66;
+        const k = wide ? 1 : 0.72;
         const crossEl = document.getElementById('share-cross-section');
-        const cloudEl = wide ? document.getElementById('share-cloud-list') : null;
+        const cloudEl = document.getElementById('share-cloud-list');
         const rayEl = document.getElementById('share-ray-details');
         const cross = crossEl ? await captureElement(crossEl) : null;
         const cloud = cloudEl ? await captureElement(cloudEl) : null;
@@ -128,7 +128,7 @@
         }
         if (images.length === 0) return null;
 
-        const imageY = 365;
+        const imageY = wide ? 365 : 490;
         const gap = 28;
         const imagesHeight =
             images.reduce((sum, item) => sum + item.height, 0) +
@@ -172,34 +172,34 @@
 
         // Location and time.
         const location = placeName || `${formatLat(start.lat)} ${formatLon(start.lon)}`;
-        ctx.fillStyle = dim;
-        ctx.font = '500 16px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(t('地点'), 64, 220);
-        ctx.fillStyle = text;
-        ctx.font = '500 27px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(fitText(ctx, location, 660), 64, 254);
-        ctx.fillStyle = muted;
-        ctx.font = '400 17px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.fillText(`${formatLat(start.lat)}  ${formatLon(start.lon)}`, 64, 282);
-
-        ctx.fillStyle = dim;
-        ctx.font = '500 16px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(t('有效时间'), 780, 220);
-        ctx.fillStyle = text;
-        ctx.font = '500 25px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(`${validDateLabel} ${validTimeLabel}`.trim(), 780, 254);
-        ctx.fillStyle = muted;
-        ctx.font = '400 17px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(
-            selectedDistanceKm !== null
-                ? `${t('选中距离')} ${selectedDistanceKm.toFixed(0)} km`
-                : `${t('方位角')} ${azimuth.toFixed(0)}°`,
-            780,
-            282,
-        );
-
-        ctx.fillStyle = dim;
         if (wide) {
+            ctx.fillStyle = dim;
+            ctx.font = '500 16px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(t('地点'), 64, 220);
+            ctx.fillStyle = text;
+            ctx.font = '500 27px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(fitText(ctx, location, 660), 64, 254);
+            ctx.fillStyle = muted;
+            ctx.font = '400 17px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillText(`${formatLat(start.lat)}  ${formatLon(start.lon)}`, 64, 282);
+
+            ctx.fillStyle = dim;
+            ctx.font = '500 16px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(t('有效时间'), 780, 220);
+            ctx.fillStyle = text;
+            ctx.font = '500 25px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(`${validDateLabel} ${validTimeLabel}`.trim(), 780, 254);
+            ctx.fillStyle = muted;
+            ctx.font = '400 17px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(
+                selectedDistanceKm !== null
+                    ? `${t('选中距离')} ${selectedDistanceKm.toFixed(0)} km`
+                    : `${t('方位角')} ${azimuth.toFixed(0)}°`,
+                780,
+                282,
+            );
+
+            ctx.fillStyle = dim;
             ctx.font = '500 18px ui-monospace, SFMono-Regular, Menlo, monospace';
             ctx.fillText(
                 `${model.toUpperCase()}  ·  ${t('方位角')} ${azimuth.toFixed(0)}°`,
@@ -207,11 +207,51 @@
                 316,
             );
         } else {
-            ctx.font = '400 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+            // Phones get a single-column metadata block: the two-column
+            // version makes location/time too small to read.
+            ctx.fillStyle = dim;
+            ctx.font = '500 22px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(t('地点'), 64, 220);
+            ctx.fillStyle = text;
+            ctx.font = '600 36px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(fitText(ctx, location, 1072), 64, 264);
+            ctx.fillStyle = muted;
+            ctx.font = '400 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillText(`${formatLat(start.lat)}  ${formatLon(start.lon)}`, 64, 296);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(64, 326);
+            ctx.lineTo(1136, 326);
+            ctx.stroke();
+
+            ctx.fillStyle = dim;
+            ctx.font = '500 22px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(t('有效时间'), 64, 362);
+            ctx.fillStyle = text;
+            ctx.font = '500 32px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(
+                fitText(ctx, `${validDateLabel} ${validTimeLabel}`.trim(), 1072),
+                64,
+                402,
+            );
+            ctx.fillStyle = muted;
+            ctx.font = '400 20px system-ui, -apple-system, "Segoe UI", sans-serif';
+            ctx.fillText(
+                selectedDistanceKm !== null
+                    ? `${t('选中距离')} ${selectedDistanceKm.toFixed(0)} km`
+                    : `${t('方位角')} ${azimuth.toFixed(0)}°`,
+                64,
+                432,
+            );
+
+            ctx.fillStyle = dim;
+            ctx.font = '500 22px ui-monospace, SFMono-Regular, Menlo, monospace';
             ctx.fillText(
                 `${model.toUpperCase()}  ·  ${t('方位角')} ${azimuth.toFixed(0)}°`,
                 64,
-                330,
+                466,
             );
         }
 
@@ -225,12 +265,6 @@
             ctx.fillRect(63, y - 1, imageW + 2, item.height + 2);
             ctx.drawImage(item.canvas, 64, y, imageW, item.height);
             ctx.restore();
-            if (!wide) {
-                ctx.strokeStyle = 'rgba(255,207,135,0.32)';
-                ctx.lineWidth = 1;
-                roundRect(ctx, 63.5, y - 0.5, imageW + 1, item.height + 1, 14);
-                ctx.stroke();
-            }
             y += item.height + gap;
         }
 
