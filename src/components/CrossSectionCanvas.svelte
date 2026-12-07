@@ -30,6 +30,9 @@
     export let selectedCloudLayer: number | null = null;
     export let status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
 
+    /** Snapshot used by the optional share-card feature. */
+    export const getCanvas = () => canvas;
+
     const dispatch = createEventDispatcher<{
         selectdistance: number;
         setfirebase: number;

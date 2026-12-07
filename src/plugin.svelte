@@ -16,6 +16,7 @@
     import CloudPhaseTable from './components/CloudPhaseTable.svelte';
     import CloudOverlapTable from './components/CloudOverlapTable.svelte';
     import CrossSectionCanvas from './components/CrossSectionCanvas.svelte';
+    import ShareCardButton from './components/ShareCardButton.svelte';
     import SectionControls from './components/SectionControls.svelte';
     import SectionPanel from './components/SectionPanel.svelte';
     import TimeControls from './components/TimeControls.svelte';
@@ -100,6 +101,7 @@
     let aerosolAodRequest = 0;
     let lastAerosolAodKey = '';
     let placeName = '';
+    let crossSectionRef: CrossSectionCanvas;
     let placeNameRequest = 0;
     let initialTimestamp: number | null = null;
     let lastPluginTimestamp: number | null = null;
@@ -668,6 +670,20 @@
                 <option value="en">English</option>
             </select>
         </label>
+        <!-- Optional share-card feature: remove this button, the bind:this
+             below, and ShareCardButton.svelte to drop it cleanly. -->
+        <ShareCardButton
+            {section}
+            {start}
+            {placeName}
+            {model}
+            {azimuth}
+            {selectedDistanceKm}
+            {validDateLabel}
+            {validTimeLabel}
+            ready={status === 'ready'}
+            getCanvas={() => crossSectionRef?.getCanvas() ?? null}
+        />
         <button
             type="button"
             class="plugin-close"
@@ -819,6 +835,7 @@
         </p>
 
         <CrossSectionCanvas
+            bind:this={crossSectionRef}
             {section}
             {variable}
             {showClouds}

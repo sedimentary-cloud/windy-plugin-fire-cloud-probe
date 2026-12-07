@@ -48,6 +48,15 @@ export const setLanguage = (lang: Language): void => {
 
 const EN: Record<string, string> = {
     '火烧云探针 - sunsetbot': 'Fire Cloud Probe - sunsetbot',
+    '分享卡片': 'Share card',
+    '生成中…': 'Creating…',
+    '已生成': 'Saved',
+    '失败': 'Failed',
+    '地点': 'Location',
+    '有效时间': 'Valid time',
+    '选中距离': 'Selected distance',
+    '大气截面 · 21 点探空': 'Cross-section · 21 soundings',
+    '大气截面与光谱': 'Cross-section and spectrum',
     '火烧云探针': 'Fire Cloud Probe',
     '数据与显示': 'Data & display',
     '云光学参数': 'Cloud optics',
