@@ -1,5 +1,6 @@
 <script lang="ts">
     import { map } from '@windy/map';
+    import { pickerDot } from '@windy/picker';
     import { isMobile } from '@windy/rootScope';
     import bcast from '@windy/broadcast';
     import * as windyProducts from '@windy/products';
@@ -419,10 +420,20 @@
         return asLatLon(value);
     };
 
+    const mobilePickerLatLon = () => {
+        if (!isMobile) return null;
+        try {
+            return asLatLon(pickerDot?.getLatLon?.() ?? null);
+        } catch {
+            return null;
+        }
+    };
+
     const defaultStart = () => {
         const detail = storeLatLon('detailLocation');
         const picker = storeLatLon('pickerLocation');
         return (
+            mobilePickerLatLon() ??
             (isMobile ? (detail ?? picker) : (picker ?? detail)) ??
             asLatLon(map.getCenter() as { lat?: number; lon?: number; lng?: number })
         );
