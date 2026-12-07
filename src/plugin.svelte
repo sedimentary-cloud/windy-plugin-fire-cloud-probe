@@ -1,5 +1,6 @@
 <script lang="ts">
     import { map } from '@windy/map';
+    import { isMobile } from '@windy/rootScope';
     import bcast from '@windy/broadcast';
     import * as windyProducts from '@windy/products';
     import { singleclick } from '@windy/singleclick';
@@ -413,8 +414,22 @@
         void loadSection();
     };
 
+    const storeLatLon = (key: 'detailLocation' | 'pickerLocation'): ReturnType<typeof asLatLon> => {
+        const value = store.get(key) as { lat?: number; lon?: number } | null;
+        return asLatLon(value);
+    };
+
+    const defaultStart = () => {
+        const detail = storeLatLon('detailLocation');
+        const picker = storeLatLon('pickerLocation');
+        return (
+            (isMobile ? (detail ?? picker) : (picker ?? detail)) ??
+            asLatLon(map.getCenter() as { lat?: number; lon?: number; lng?: number })
+        );
+    };
+
     const setDefault = () => {
-        const center = asLatLon(map.getCenter() as { lat?: number; lon?: number; lng?: number });
+        const center = defaultStart();
         if (!center) {
             status = 'error';
             error = t('地图中心不可用');
