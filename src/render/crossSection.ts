@@ -81,7 +81,7 @@ export const drawCrossSection = (
         glowSeries,
         selectedCloudLayer,
     } = options;
-    const margin = options.margin ?? PLOT_MARGIN;
+    const margin = options.margin ?? plotMarginForWidth(width);
     const compact = width < NARROW_PX;
     const plotW = Math.max(1, width - margin.left - margin.right);
     const plotH = Math.max(1, height - margin.top - margin.bottom);
