@@ -98,7 +98,7 @@
             loading={false}
             {aerosol}
             exportMode
-            spectralViewWidth={756}
+            spectralViewWidth={960}
             on:selectlayer
         />
     </section>
@@ -113,7 +113,7 @@
     @import '../styles/tokens.less';
 
     .share-export {
-        width: 820px;
+        width: 1024px;
         box-sizing: border-box;
         padding: 32px 32px 26px;
         color: #eef2f7;
