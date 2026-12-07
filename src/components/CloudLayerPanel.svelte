@@ -34,6 +34,7 @@
     export let showFireRays = false;
     export let hasSection = false;
     export let loading = false;
+    export let exportMode = false;
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
@@ -155,7 +156,7 @@
 </script>
 
     {#if cloudTable.length > 0 || (showFireRays && detailRay) || (hasSection && cloudTable.length === 0)}
-        <div class="fire-table">
+        <div class="fire-table" class:export-mode={exportMode}>
             {#if loading}
                 <LoadingMask />
             {/if}
@@ -975,4 +976,57 @@
         opacity: 0.45;
     }
 
+
+    // Export-only typography: the share card is viewed at a smaller physical
+    // size, so labels need to be larger and higher contrast than in-app UI.
+    .fire-table.export-mode {
+        .card-cloud span,
+        .card-fact span {
+            font-size: 13px;
+            opacity: 0.64;
+        }
+
+        .card-cloud b,
+        .card-fact b {
+            font-size: 20px;
+        }
+
+        .card-type b {
+            font-size: 24px;
+        }
+
+        .layer-pick {
+            font-size: 12px;
+        }
+
+        .habit-stack-title {
+            font-size: 13px;
+            opacity: 0.62;
+        }
+
+        .habit-range,
+        .habit-percent {
+            font-size: 13px;
+        }
+
+        .glow-series-head {
+            font-size: 17px;
+            opacity: 0.7;
+        }
+
+        .detail-title {
+            font-size: 14px;
+            opacity: 0.72;
+        }
+
+        .spectrum-axis,
+        .palette-axis {
+            font-size: 12px;
+            opacity: 0.6;
+        }
+
+        .palette-detail {
+            font-size: 12px;
+        }
+    }
 </style>

@@ -97,6 +97,7 @@
             hasSection={section !== null}
             loading={false}
             {aerosol}
+            exportMode
             on:selectlayer
         />
     </section>
@@ -111,9 +112,9 @@
     @import '../styles/tokens.less';
 
     .share-export {
-        width: 1200px;
+        width: 820px;
         box-sizing: border-box;
-        padding: 46px 48px 34px;
+        padding: 32px 32px 26px;
         color: #eef2f7;
         background: linear-gradient(135deg, #121923 0%, #0d131b 100%);
         font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -129,7 +130,7 @@
 
     .export-title {
         color: @accent;
-        font-size: 48px;
+        font-size: 40px;
         font-weight: 600;
         line-height: 1.1;
     }
@@ -137,15 +138,15 @@
     .export-subtitle {
         margin-top: 8px;
         color: #9aa6b5;
-        font-size: 23px;
+        font-size: 20px;
     }
 
     .export-meta {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-        gap: 40px;
-        margin-top: 34px;
-        padding-top: 26px;
+        gap: 24px;
+        margin-top: 26px;
+        padding-top: 20px;
         border-top: 1px solid rgba(255, 255, 255, 0.14);
     }
 
@@ -156,8 +157,8 @@
 
     .meta-label {
         display: block;
-        color: #6f7b8b;
-        font-size: 18px;
+        color: #8b97a6;
+        font-size: 17px;
         font-weight: 500;
     }
 
@@ -167,7 +168,7 @@
         margin-top: 5px;
         overflow: hidden;
         color: #eef2f7;
-        font-size: 30px;
+        font-size: 26px;
         font-weight: 500;
         line-height: 1.25;
         text-overflow: ellipsis;
@@ -179,21 +180,21 @@
         margin-top: 5px;
         color: #9aa6b5;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 19px;
+        font-size: 16px;
     }
 
     .meta-detail {
         display: block;
         margin-top: 7px;
         color: #9aa6b5;
-        font-size: 19px;
+        font-size: 16px;
     }
 
     .export-parameters {
-        margin-top: 22px;
-        color: #6f7b8b;
+        margin-top: 18px;
+        color: #8b97a6;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 20px;
+        font-size: 17px;
         font-weight: 500;
     }
 
@@ -205,8 +206,8 @@
 
     .export-section h2 {
         margin: 0 0 12px;
-        color: rgba(230, 233, 239, 0.72);
-        font-size: 18px;
+        color: #c9d2dd;
+        font-size: 19px;
         font-weight: 600;
         letter-spacing: 0.05em;
         text-transform: uppercase;
@@ -217,8 +218,8 @@
     }
 
     .export-foot {
-        margin-top: 30px;
-        color: #6f7b8b;
-        font-size: 14px;
+        margin-top: 24px;
+        color: #8b97a6;
+        font-size: 13px;
     }
 </style>

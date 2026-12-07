@@ -86,7 +86,7 @@
                 allowTaint: false,
                 width,
                 height,
-                windowWidth: 1200,
+                windowWidth: 820,
                 windowHeight: Math.max(800, height + 100),
                 scrollX: 0,
                 scrollY: 0,
@@ -254,7 +254,7 @@
         position: fixed;
         left: -100000px;
         top: 0;
-        width: 1200px;
+        width: 820px;
         pointer-events: none;
         z-index: -1;
     }
