@@ -98,6 +98,7 @@
             loading={false}
             {aerosol}
             exportMode
+            spectralViewWidth={756}
             on:selectlayer
         />
     </section>

@@ -35,6 +35,7 @@
     export let hasSection = false;
     export let loading = false;
     export let exportMode = false;
+    export let spectralViewWidth: number | null = null;
 
     const dispatch = createEventDispatcher<{ selectlayer: number }>();
 
@@ -278,6 +279,7 @@
                     <SpectralSeriesChart
                         rays={glowSeries}
                         selectedIndex={selectedGlowIndex}
+                        fixedViewWidth={spectralViewWidth}
                         on:selectindex={event => (selectedGlowIndex = event.detail)}
                     />
                 {/if}

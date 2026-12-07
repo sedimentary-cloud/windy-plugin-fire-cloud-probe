@@ -8,6 +8,7 @@
 
     export let rays: FireRay[] = [];
     export let selectedIndex: number | null = null;
+    export let fixedViewWidth: number | null = null;
 
     const dispatch = createEventDispatcher<{ selectindex: number }>();
     let mode: 'absolute' | 'ratio' = 'absolute';
@@ -21,7 +22,11 @@
     const M = { top: 14, bottom: 4 };
     // The viewBox width follows the measured CSS width, so the chart keeps a
     // fixed 112px height without horizontally distorting text.
-    $: viewW = chartWidth > 0 ? chartWidth : INITIAL_W;
+    $: viewW = fixedViewWidth && fixedViewWidth > 0
+        ? fixedViewWidth
+        : chartWidth > 0
+          ? chartWidth
+          : INITIAL_W;
     $: plotW = viewW;
     const plotH = VIEW_H - M.top - M.bottom;
     const X_GRID = [0, 0.25, 0.5, 0.75, 1];
