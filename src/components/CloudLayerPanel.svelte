@@ -152,7 +152,7 @@
             {#if loading}
                 <LoadingMask />
             {/if}
-            <div class="cloud-cards">
+            <div id="share-cloud-list" class="cloud-cards">
                 {#if cloudTable.length === 0}
                     <div class="cloud-empty" role="status">
                         <b>{t('未识别到云层')}</b>

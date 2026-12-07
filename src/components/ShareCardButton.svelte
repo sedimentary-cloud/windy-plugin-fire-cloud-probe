@@ -96,16 +96,19 @@
         if (!section || !start) return null;
         if (document.fonts?.ready) await document.fonts.ready;
 
+        const wide = window.innerWidth >= 720;
+        const k = wide ? 1 : 0.66;
         const crossEl = document.getElementById('share-cross-section');
+        const cloudEl = wide ? document.getElementById('share-cloud-list') : null;
         const rayEl = document.getElementById('share-ray-details');
         const cross = crossEl ? await captureElement(crossEl) : null;
+        const cloud = cloudEl ? await captureElement(cloudEl) : null;
         const ray = rayEl ? await captureElement(rayEl) : null;
-        if (!cross && !ray) return null;
+        if (!cross && !cloud && !ray) return null;
 
-        const k = window.innerWidth >= 720 ? 1 : 0.66;
         const imageW = 1072;
         const images: Array<{ canvas: HTMLCanvasElement; height: number }> = [];
-        for (const canvas of [cross, ray]) {
+        for (const canvas of [cross, cloud, ray]) {
             if (!canvas) continue;
             images.push({ canvas, height: (canvas.height / canvas.width) * imageW });
         }
@@ -162,7 +165,7 @@
         ctx.fillStyle = accent;
         ctx.fillRect(64, 58, 7, 104);
         ctx.font = '600 44px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(t('火烧云探针'), 94, 104);
+        ctx.fillText(`${t('火烧云探针')} · sunsetbot`, 94, 104);
         ctx.fillStyle = muted;
         ctx.font = '400 21px system-ui, -apple-system, "Segoe UI", sans-serif';
         ctx.fillText(t('大气截面与光谱'), 96, 140);
@@ -196,12 +199,21 @@
         );
 
         ctx.fillStyle = dim;
-        ctx.font = '400 15px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.fillText(
-            `${model.toUpperCase()}  ·  ${t('方位角')} ${azimuth.toFixed(0)}°  ·  1000 km / 21`,
-            64,
-            330,
-        );
+        if (wide) {
+            ctx.font = '500 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillText(
+                `${model.toUpperCase()}  ·  ${t('方位角')} ${azimuth.toFixed(0)}°`,
+                64,
+                316,
+            );
+        } else {
+            ctx.font = '400 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillText(
+                `${model.toUpperCase()}  ·  ${t('方位角')} ${azimuth.toFixed(0)}°`,
+                64,
+                330,
+            );
+        }
 
         // Captured sections.
         let y = imageY;
@@ -213,16 +225,14 @@
             ctx.fillRect(63, y - 1, imageW + 2, item.height + 2);
             ctx.drawImage(item.canvas, 64, y, imageW, item.height);
             ctx.restore();
-            ctx.strokeStyle = 'rgba(255,207,135,0.32)';
-            ctx.lineWidth = 1;
-            roundRect(ctx, 63.5, y - 0.5, imageW + 1, item.height + 1, 14);
-            ctx.stroke();
+            if (!wide) {
+                ctx.strokeStyle = 'rgba(255,207,135,0.32)';
+                ctx.lineWidth = 1;
+                roundRect(ctx, 63.5, y - 0.5, imageW + 1, item.height + 1, 14);
+                ctx.stroke();
+            }
             y += item.height + gap;
         }
-
-        ctx.fillStyle = muted;
-        ctx.font = '400 16px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(t('大气截面 · 21 点探空'), 64, footerY);
 
         ctx.fillStyle = dim;
         ctx.font = '400 14px system-ui, -apple-system, "Segoe UI", sans-serif';
