@@ -57,6 +57,7 @@ const EN: Record<string, string> = {
     '选中距离': 'Selected distance',
     '大气截面 · 21 点探空': 'Cross-section · 21 soundings',
     '大气截面与光谱': 'Cross-section and spectrum',
+    '云层列表': 'Cloud layers',
     '火烧云探针': 'Fire Cloud Probe',
     '数据与显示': 'Data & display',
     '云光学参数': 'Cloud optics',

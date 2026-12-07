@@ -27,6 +27,8 @@
     export let fireCloud: FireCloudResult | null = null;
     export let glowSeries: FireRay[] = [];
     export let selectedCloudLayer: number | null = null;
+    export let selectedGlowIndex: number | null = null;
+    export let autoSelectFirst = true;
     export let selectedGlowEvent: SunEventChoice | null = null;
     export let aerosol: AerosolOptions;
     export let showFireRays = false;
@@ -48,7 +50,6 @@
         type === 'sunrise' ? t('日出') : t('日落');
 
 
-    let selectedGlowIndex: number | null = null;
     let lastGlowSeries: FireRay[] | null = null;
     let selectedPaletteIndex: number | null = null;
     let hoveredPaletteIndex: number | null = null;
@@ -61,7 +62,13 @@
     // user's click selection until the series itself changes.
     $: if (glowSeries !== lastGlowSeries) {
         lastGlowSeries = glowSeries;
-        selectedGlowIndex = glowSeries.length > 0 ? 0 : null;
+        if (
+            autoSelectFirst ||
+            selectedGlowIndex === null ||
+            selectedGlowIndex >= glowSeries.length
+        ) {
+            selectedGlowIndex = glowSeries.length > 0 ? 0 : null;
+        }
     }
     $: if (selectedGlowIndex !== null && selectedGlowIndex >= glowSeries.length) {
         selectedGlowIndex = null;
@@ -152,7 +159,7 @@
             {#if loading}
                 <LoadingMask />
             {/if}
-            <div id="share-cloud-list" class="cloud-cards">
+            <div class="cloud-cards">
                 {#if cloudTable.length === 0}
                     <div class="cloud-empty" role="status">
                         <b>{t('未识别到云层')}</b>
@@ -265,7 +272,6 @@
             </div>
 
             {#if showFireRays && (glowSeries.length > 0 || (detailRay && selectedPalette))}
-                <div id="share-ray-details">
                 <SectionPanel title={t('光路详情')} subtitle={detailLabel} variant="content" prominent>
                 {#if glowSeries.length > 0}
                     <SpectralSeriesChart
@@ -458,7 +464,6 @@
                     {/if}
                 </div>
                 </SectionPanel>
-                </div>
             {/if}
         </div>
     {/if}

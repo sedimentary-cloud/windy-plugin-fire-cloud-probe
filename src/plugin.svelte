@@ -148,6 +148,7 @@
     let cloudTable: CloudTableRow[] = [];
     let fireCloud: FireCloudResult | null = null;
     let selectedCloudLayer: number | null = null;
+    let selectedGlowIndex: number | null = null;
     let manualFireBaseZ: number | null = null;
     let selectedGlowEvent: SunEventChoice | null = null;
     let glowSeries: FireRay[] = [];
@@ -669,8 +670,7 @@
                 <option value="en">English</option>
             </select>
         </label>
-        <!-- Optional share-card feature: remove this button, the section
-             wrappers with share-* ids, and ShareCardButton.svelte. -->
+        <!-- Optional share-card feature: remove this button and ShareCardButton.svelte. -->
         <ShareCardButton
             {section}
             {start}
@@ -681,6 +681,19 @@
             {validDateLabel}
             {validTimeLabel}
             ready={status === 'ready'}
+            {variable}
+            {showClouds}
+            {showBarbs}
+            {showFireRays}
+            {barbProjection}
+            {fireCloud}
+            {glowSeries}
+            {selectedCloudLayer}
+            {selectedGlowEvent}
+            {selectedGlowIndex}
+            aerosol={aerosolOptions}
+            {cloudTable}
+            {status}
         />
         <button
             type="button"
@@ -806,7 +819,6 @@
     </SectionPanel>
     </div>
 
-    <div id="share-cross-section">
     <SectionPanel title={t('大气截面')} variant="content" prominent>
         <p class="note small valid-line">
             {#if status === 'loading'}
@@ -858,9 +870,9 @@
             {/if}
         </p>
     </SectionPanel>
-    </div>
 
     <CloudLayerPanel
+        bind:selectedGlowIndex
         {cloudTable}
         {fireCloud}
         {glowSeries}
