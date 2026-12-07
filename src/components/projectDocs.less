@@ -1,0 +1,257 @@
+@import '../styles/tokens.less';
+    .doc-toc {
+        margin: 10px 0 8px;
+        padding: 8px 10px;
+        border: 1px solid @line-panel;
+        border-radius: @r-md;
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .doc-toc-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 5px;
+        color: rgba(230, 233, 239, 0.65);
+        font-size: @fs-body;
+        font-weight: 600;
+
+        span:last-child {
+            color: rgba(230, 233, 239, 0.35);
+            font-size: @fs-xs;
+            font-weight: 400;
+        }
+    }
+
+    .doc-toc ol,
+    .doc-toc ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .doc-toc > ol > li {
+        margin-top: 3px;
+    }
+
+    .doc-toc ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin: 2px 0 4px 25px;
+    }
+
+    .toc-chapter,
+    .toc-child {
+        padding: 1px 0;
+        border: 0;
+        background: transparent;
+        color: rgba(230, 233, 239, 0.68);
+        font: inherit;
+        font-size: @fs-body;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .toc-chapter {
+        display: inline-flex;
+        gap: 6px;
+        font-weight: 600;
+    }
+
+    .toc-child {
+        color: rgba(230, 233, 239, 0.42);
+        font-size: @fs-sm;
+    }
+
+    .toc-chapter:hover,
+    .toc-child:hover {
+        color: @accent;
+    }
+
+    .toc-index {
+        color: @accent;
+        opacity: 0.65;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .doc-chapters {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 8px;
+    }
+
+    .doc-chapter {
+        border-top: 1px solid @line-divider;
+
+        > summary {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            padding: 7px 0;
+            color: rgba(230, 233, 239, 0.78);
+            font-size: @fs-lg;
+            font-weight: 600;
+            cursor: pointer;
+            list-style: none;
+        }
+
+        > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        > summary::after {
+            margin-left: auto;
+            color: @accent;
+            content: '+';
+            font-size: @fs-2xl;
+            font-weight: 400;
+        }
+
+        &[open] > summary::after {
+            content: '−';
+        }
+    }
+
+    .chapter-index {
+        color: @accent;
+        opacity: 0.55;
+        font-size: @fs-xs;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+    }
+
+    .doc-body {
+        padding: 0 0 8px 20px;
+    }
+
+    .doc-sub {
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+
+        summary {
+            padding: 5px 0;
+            color: rgba(230, 233, 239, 0.7);
+            font-size: @fs-body;
+            font-weight: 600;
+            cursor: pointer;
+            list-style: none;
+        }
+
+        summary::-webkit-details-marker {
+            display: none;
+        }
+
+        summary::before {
+            display: inline-block;
+            width: 12px;
+            color: @accent-line;
+            content: '›';
+        }
+
+        &[open] summary::before {
+            content: '⌄';
+            transform: translateY(-1px);
+        }
+    }
+
+    .doc-sub-body {
+        padding: 1px 0 8px 12px;
+        color: rgba(230, 233, 239, 0.65);
+        font-size: @fs-body;
+        line-height: 1.65;
+
+        p {
+            margin: 3px 0 6px;
+        }
+
+        b {
+            color: rgba(230, 233, 239, 0.82);
+            font-weight: 600;
+        }
+
+        ul {
+            margin: 4px 0 6px;
+            padding-left: 16px;
+        }
+
+        li {
+            margin: 2px 0;
+        }
+
+        a {
+            color: @accent;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255, 207, 135, 0.35);
+        }
+
+        a:hover {
+            border-bottom-color: rgba(255, 207, 135, 0.8);
+        }
+
+        code {
+            padding: 0 3px;
+            color: @accent;
+            font-family: ui-monospace, monospace;
+            font-size: @fs-sm;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: @r-xxs;
+        }
+    }
+
+    .formula {
+        margin: 5px 0 7px;
+        padding: 5px 8px;
+        border-left: 2px solid rgba(255, 207, 135, 0.45);
+        background: rgba(255, 255, 255, 0.025);
+        color: rgba(230, 233, 239, 0.78);
+        font-family: ui-monospace, monospace;
+        font-size: @fs-sm;
+        line-height: 1.7;
+    }
+
+    .doc-table {
+        width: 100%;
+        margin: 5px 0 7px;
+        border-collapse: collapse;
+        font-size: @fs-sm;
+
+        th,
+        td {
+            padding: 3px 6px;
+            border-bottom: 1px solid @line-divider;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            color: rgba(230, 233, 239, 0.48);
+            font-weight: 500;
+        }
+    }
+
+    .doc-footnote {
+        margin: 8px 0 0;
+        color: rgba(230, 233, 239, 0.3);
+        font-size: @fs-xs;
+    }
+
+    @container (max-width: @bp-dense) {
+        .doc-toc ul {
+            margin-left: 0;
+        }
+
+        .doc-body {
+            padding-left: 8px;
+        }
+
+        .doc-sub-body {
+            padding-left: 6px;
+        }
+
+        .doc-table {
+            display: block;
+            overflow-x: auto;
+        }
+    }

@@ -66,7 +66,7 @@ API key 在 <https://api.windy.com/keys> 创建。`WINDY_PLUGIN_REPO`
 ## 界面语言
 
 顶部语言下拉支持中文 / English；默认跟随浏览器语言，选择会保存在
-`localStorage`，也可用 `?lang=zh` / `?lang=en` 强制。说明文档保持中文。
+`localStorage`，也可用 `?lang=zh` / `?lang=en` 强制。说明文档支持中文 / English，并跟随语言切换。
 
 ## 当前限制
 
