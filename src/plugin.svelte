@@ -101,7 +101,6 @@
     let aerosolAodRequest = 0;
     let lastAerosolAodKey = '';
     let placeName = '';
-    let crossSectionRef: CrossSectionCanvas;
     let placeNameRequest = 0;
     let initialTimestamp: number | null = null;
     let lastPluginTimestamp: number | null = null;
@@ -670,8 +669,8 @@
                 <option value="en">English</option>
             </select>
         </label>
-        <!-- Optional share-card feature: remove this button, the bind:this
-             below, and ShareCardButton.svelte to drop it cleanly. -->
+        <!-- Optional share-card feature: remove this button, the section
+             wrappers with share-* ids, and ShareCardButton.svelte. -->
         <ShareCardButton
             {section}
             {start}
@@ -682,7 +681,6 @@
             {validDateLabel}
             {validTimeLabel}
             ready={status === 'ready'}
-            getCanvas={() => crossSectionRef?.getCanvas() ?? null}
         />
         <button
             type="button"
@@ -808,6 +806,7 @@
     </SectionPanel>
     </div>
 
+    <div id="share-cross-section">
     <SectionPanel title={t('大气截面')} variant="content" prominent>
         <p class="note small valid-line">
             {#if status === 'loading'}
@@ -835,7 +834,6 @@
         </p>
 
         <CrossSectionCanvas
-            bind:this={crossSectionRef}
             {section}
             {variable}
             {showClouds}
@@ -860,6 +858,7 @@
             {/if}
         </p>
     </SectionPanel>
+    </div>
 
     <CloudLayerPanel
         {cloudTable}

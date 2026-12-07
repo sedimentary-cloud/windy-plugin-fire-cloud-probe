@@ -265,6 +265,7 @@
             </div>
 
             {#if showFireRays && (glowSeries.length > 0 || (detailRay && selectedPalette))}
+                <div id="share-ray-details">
                 <SectionPanel title={t('光路详情')} subtitle={detailLabel} variant="content" prominent>
                 {#if glowSeries.length > 0}
                     <SpectralSeriesChart
@@ -457,6 +458,7 @@
                     {/if}
                 </div>
                 </SectionPanel>
+                </div>
             {/if}
         </div>
     {/if}
