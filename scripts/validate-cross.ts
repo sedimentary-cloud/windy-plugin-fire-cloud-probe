@@ -39,12 +39,19 @@ import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import {
     assessHabits,
     HABIT_SCHEMES,
+    formToKikuchi,
+    habitFamilyLabel,
+    habitFormLabel,
     habitLabel,
     habitSubLabel,
     habitSet,
     iceHabitsAt,
     isMixedPhaseTemperature,
+    KIKUCHI_ELEMENTARY_COUNT,
+    KIKUCHI_GENERAL,
+    KIKUCHI_INTERMEDIATE,
     majorIceHabit,
+    resolveHabitShape,
 } from '../src/lib/iceHabit';
 import { applyCloudGenusOverrides, cloudTableAtOrigin } from '../src/lib/cloudTable';
 import {
@@ -398,11 +405,35 @@ console.log('Fire-cloud 0 km table');
             cloudGenusLabel('??') === '未知（??）',
     );
     check(
-        'habit labels distinguish equant prisms from quasi-spherical crystals',
-        habitLabel('plate') === '片状' &&
-            habitLabel('prism') === '等轴' &&
-            habitLabel('equant') === '锥晶/球状/紧凑多晶' &&
+        'habit labels use canonical names',
+        habitLabel('plate') === '片晶' &&
+            habitLabel('prism') === '棱柱' &&
+            habitLabel('equant') === '多晶/准球状' &&
             habitLabel('liquid') === '液态',
+    );
+    check(
+        'Kikuchi taxonomy has 8 general and 39 intermediate levels',
+        KIKUCHI_GENERAL.length === 8 &&
+            KIKUCHI_INTERMEDIATE.length === 39 &&
+            KIKUCHI_ELEMENTARY_COUNT === 121,
+    );
+    check(
+        'canonical family/form labels are available',
+        habitFamilyLabel('column') === '柱晶族' &&
+            habitFormLabel('needle') === '针晶' &&
+            habitFormLabel('bullet_rosette') === '子弹晶簇',
+    );
+    check(
+        'current prism sub-labels resolve to column forms',
+        resolveHabitShape({ broad: 'prism', sub: 'hollow prism' }).family === 'column' &&
+            resolveHabitShape({ broad: 'prism', sub: 'hollow prism' }).form ===
+                'hollow_column',
+    );
+    check(
+        'liquid and uncertain are not forced into a morphology family',
+        resolveHabitShape({ broad: 'liquid', sub: 'liquid' }).family === null &&
+            resolveHabitShape({ broad: 'uncertain', sub: 'sublimating / no growth' }).form ===
+                null,
     );
     check(
         'habit sub-labels are translated',
@@ -438,6 +469,20 @@ console.log('Fire-cloud 0 km table');
         HABIT_SCHEMES.length === 5 &&
             HABIT_SCHEMES.every(scheme => scheme.id.length > 0 && scheme.label.length > 0),
         HABIT_SCHEMES.map(scheme => scheme.id).join(','),
+    );
+    check(
+        'ice habit groups carry canonical family and form data',
+        habitSet(-30, 0).groups.every(
+            group =>
+                group.broad === 'uncertain' ||
+                (group.family !== null && group.forms.length > 0),
+        ) &&
+            formToKikuchi('needle') === 'C1' &&
+            formToKikuchi('bullet_rosette') === 'C4d',
+    );
+    check(
+        'liquid groups are not assigned an ice family',
+        habitSet(1, 0).groups.every(group => group.family === null),
     );
     check(
         'contextual habit assessment matches the scalar API',

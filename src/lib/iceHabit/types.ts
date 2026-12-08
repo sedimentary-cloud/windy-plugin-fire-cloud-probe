@@ -24,6 +24,48 @@ export interface HabitContext {
     stabilityKPerKm?: number;
 }
 
+export type HabitFamily =
+    | 'column'
+    | 'plane'
+    | 'column_plane'
+    | 'aggregate'
+    | 'rimed'
+    | 'germ'
+    | 'irregular'
+    | 'other_solid';
+
+export type HabitForm =
+    | 'column'
+    | 'needle'
+    | 'sheath'
+    | 'solid_column'
+    | 'hollow_column'
+    | 'long_column'
+    | 'pyramid'
+    | 'bullet'
+    | 'bullet_rosette'
+    | 'plate'
+    | 'thick_plate'
+    | 'skeletal_plate'
+    | 'sector'
+    | 'broad_branch'
+    | 'stellar'
+    | 'dendrite'
+    | 'fern'
+    | 'composite_plane'
+    | 'capped_column'
+    | 'crossed_plate'
+    | 'gohei_twin'
+    | 'spearhead'
+    | 'seagull'
+    | 'polyhedral'
+    | 'polycrystal'
+    | 'quasi_spheroid'
+    | 'irregular'
+    | 'broken'
+    | 'graupel'
+    | 'hail';
+
 export interface SchemeHabit {
     scheme: string;
     broad: HabitBroad;
@@ -31,8 +73,17 @@ export interface SchemeHabit {
     transition?: boolean;
 }
 
+export interface ClassifiedSchemeHabit extends SchemeHabit {
+    family: HabitFamily | null;
+    form: HabitForm | null;
+}
+
 export interface HabitGroup {
     broad: HabitBroad;
+    /** Canonical Kikuchi family; null for liquid/uncertain states. */
+    family: HabitFamily | null;
+    /** Canonical forms detected inside this legacy broad group. */
+    forms: HabitForm[];
     subs: string[];
     schemes: string[];
 }

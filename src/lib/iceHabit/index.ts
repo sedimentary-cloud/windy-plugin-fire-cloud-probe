@@ -9,4 +9,10 @@ export {
     type HabitExtraContext,
 } from './classify';
 export { HABIT_SCHEMES } from './schemes';
-export { habitLabel, habitSubLabel } from './labels';
+export * from './taxonomy';
+export {
+    habitFamilyLabel,
+    habitFormLabel,
+    habitLabel,
+    habitSubLabel,
+} from './labels';

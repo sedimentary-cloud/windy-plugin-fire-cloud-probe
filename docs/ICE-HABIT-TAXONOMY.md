@@ -312,6 +312,20 @@ type HabitModifier = 'rimed' | 'densely_rimed' | 'aggregated' | 'broken' | 'orie
 
 ## 5. 代码迁移建议
 
+### 已落地（2026-12-08）
+
+阶段 1 和阶段 2 已完成：
+
+- `src/lib/iceHabit/taxonomy.ts`：Kikuchi 8 general + 39 intermediate + 121 计数；
+- `KIKUCHI_GENERAL`、`KIKUCHI_INTERMEDIATE`、`KIKUCHI_ELEMENTARY_COUNT`；
+- `HabitFamily` / `HabitForm`；
+- `resolveHabitShape()` 把现有 scheme 的 `broad + sub` 映射到 canonical family/form；
+- `HabitGroup` 新增 `family` / `forms`，旧 `broad/subs/schemes/display` 保留；
+- `habitFamilyLabel()` / `habitFormLabel()` 已提供标准中英文标签；
+- `prism` 的显示名从“等轴”改为“棱柱”，`equant` 从“锥晶/球状/紧凑多晶”改为“多晶/准球状”。
+
+判据数值和 `habitSet()` 的选择逻辑未改变。
+
 ### 阶段 1：只加 taxonomy 数据，不改判据
 
 新增 `src/lib/iceHabit/taxonomy.ts`：

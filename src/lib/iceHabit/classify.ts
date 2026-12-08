@@ -6,7 +6,14 @@
  */
 
 import { HABIT_SCHEMES } from './schemes';
-import type { HabitBroad, HabitContext, HabitGroup, HabitSet, SchemeHabit } from './types';
+import { resolveHabitShape } from './taxonomy';
+import type {
+    ClassifiedSchemeHabit,
+    HabitBroad,
+    HabitContext,
+    HabitGroup,
+    HabitSet,
+} from './types';
 
 const ORDER: HabitBroad[] = ['plate', 'column', 'prism', 'equant', 'liquid', 'uncertain'];
 
@@ -15,17 +22,25 @@ export const HABIT_ORDER: HabitBroad[] = ORDER;
 
 /** Assess all schemes for one full context. */
 export const assessHabits = (context: HabitContext): HabitSet => {
-    const results = HABIT_SCHEMES.map(scheme => scheme.classify(context)).filter(
-        (result): result is SchemeHabit => result !== null,
-    );
+    const results: ClassifiedSchemeHabit[] = [];
+    for (const scheme of HABIT_SCHEMES) {
+        const result = scheme.classify(context);
+        if (result) results.push({ ...result, ...resolveHabitShape(result) });
+    }
     const map = new Map<HabitBroad, HabitGroup>();
 
     for (const result of results) {
         const group = map.get(result.broad) ?? {
             broad: result.broad,
+            family: null,
+            forms: [],
             subs: [],
             schemes: [],
         };
+        if (group.family === null) group.family = result.family;
+        if (result.form && !group.forms.includes(result.form)) {
+            group.forms.push(result.form);
+        }
         if (!group.subs.includes(result.sub)) {
             group.subs.push(result.sub);
         }

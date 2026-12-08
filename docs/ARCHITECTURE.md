@@ -40,7 +40,7 @@ src/
     thermo.ts                   热力学、parcel、CAPE、Bunkers
     cloudBands.ts               云区间
     cloudTable.ts               0 km 云层表 + habit
-    iceHabit/                   多方案冰晶 habit（types / schemes / classify / labels）
+    iceHabit/                   冰晶 habit（types / schemes / classify / labels / taxonomy）
     cloudOverlap.ts             ER/Markov 云量→几何遮挡
     fireCloud.ts                光路、消光、光谱 → RGB
     fireGlow.ts                 太阳事件选择 + GLOW 时间序列
