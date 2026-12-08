@@ -1,5 +1,5 @@
-import type { HabitBroad } from './habit';
-import { currentLanguage } from './i18n';
+import { currentLanguage } from '../i18n';
+import type { HabitBroad } from './types';
 
 /** Chinese display names for the broad habit classes. */
 const HABIT_LABELS: Record<HabitBroad, string> = {

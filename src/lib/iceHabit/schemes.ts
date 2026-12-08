@@ -1,37 +1,13 @@
 /**
- * Multi-scheme ice-crystal habit assessment.
+ * Literature-based ice-crystal habit schemes.
  *
- * There is no single accepted habit temperature threshold. Instead of
- * hard-coding one diagram, run several literature directions and show the
- * *set* of plausible habits. These are rule approximations, not digitized
- * polygons. Lawson et al. (2006) is deliberately NOT a per-particle scheme:
- * its 40/55/80 % numbers are mass fractions, not number fractions.
+ * These are rule approximations, not digitized habit diagrams. Each scheme
+ * reads a HabitContext so future inputs (position, pressure, stability) can
+ * be added without changing the scheme interface.
  */
 
-import { satVapourPressureHpa, satVapourPressureIce } from './thermo';
-
-export type HabitBroad = 'plate' | 'column' | 'prism' | 'equant' | 'liquid' | 'uncertain';
-
-export interface SchemeHabit {
-    scheme: string;
-    broad: HabitBroad;
-    sub: string;
-    transition?: boolean;
-}
-
-export interface HabitGroup {
-    broad: HabitBroad;
-    subs: string[];
-    schemes: string[];
-}
-
-export interface HabitSet {
-    groups: HabitGroup[];
-    /** e.g. "plate (plate, sectored plate) · column (bullet rosette)" */
-    display: string;
-    transition: boolean;
-    disagreement: boolean;
-}
+import { satVapourPressureHpa, satVapourPressureIce } from '../thermo';
+import type { HabitContext, HabitScheme, SchemeHabit } from './types';
 
 const liquid = (scheme: string): SchemeHabit => ({ scheme, broad: 'liquid', sub: 'liquid' });
 const uncertain = (scheme: string, sub = 'sublimating / no growth'): SchemeHabit => ({
@@ -54,7 +30,7 @@ const siWater = (tC: number): number => {
  * The diagrams stop around -40 C; there is no classic plate branch below it.
  * Above/below water saturation matters, so fixed Si thresholds are not used.
  */
-const classic = (tC: number, si: number): SchemeHabit => {
+const classic = ({ tempC: tC, si }: HabitContext): SchemeHabit => {
     const scheme = 'Nakaya/Hallett-Mason';
     if (tC >= 0) return liquid(scheme);
     if (si < -0.001) return uncertain(scheme);
@@ -90,7 +66,7 @@ const classic = (tC: number, si: number): SchemeHabit => {
  * polycrystalline plate regime -20..-40, columnar -40..-70.
  * Rosettes need Si ~0.25; low Si is compact polycrystal / short column.
  */
-const bailey = (tC: number, si: number): SchemeHabit => {
+const bailey = ({ tempC: tC, si }: HabitContext): SchemeHabit => {
     const scheme = 'Bailey & Hallett 2009';
     if (tC >= 0) return liquid(scheme);
     if (si < -0.001) return uncertain(scheme);
@@ -131,7 +107,7 @@ const bailey = (tC: number, si: number): SchemeHabit => {
 
 /** Orikasa & Murakami (2015): plate >-20, single bullet -20..-60,
  * column / bullet rosette below -60. No reliable Si information. */
-const orikasa = (tC: number, si: number): SchemeHabit => {
+const orikasa = ({ tempC: tC, si }: HabitContext): SchemeHabit => {
     const scheme = 'Orikasa & Murakami 2015';
     if (tC >= 0) return liquid(scheme);
     if (si < -0.001) return uncertain(scheme);
@@ -147,7 +123,7 @@ const orikasa = (tC: number, si: number): SchemeHabit => {
 
 /** Um et al. (2015), non-anvil assumption: columns ubiquitous; plates are
  * mostly an anvil phenomenon. Rosette number maximum around -45 C. */
-const um = (tC: number, si: number): SchemeHabit => {
+const um = ({ tempC: tC, si }: HabitContext): SchemeHabit => {
     const scheme = 'Um et al. 2015 (non-anvil)';
     if (tC >= 0) return liquid(scheme);
     if (si < -0.001) return uncertain(scheme);
@@ -168,7 +144,7 @@ const um = (tC: number, si: number): SchemeHabit => {
 
 /** Woods et al. (2018) TTL: no data warmer than -40 C; quasi-spheroids
  * become dominant below about -60 C; -40..-60 is mixed. */
-const ttl = (tC: number, si: number): SchemeHabit | null => {
+const ttl = ({ tempC: tC, si }: HabitContext): SchemeHabit | null => {
     const scheme = 'TTL cirrus (Woods 2018)';
     if (tC > -40) return null;
     if (si < -0.001) return uncertain(scheme);
@@ -179,52 +155,10 @@ const ttl = (tC: number, si: number): SchemeHabit | null => {
     return { scheme, broad: 'equant', sub: 'quasi-spheroid', transition: tC > -65 };
 };
 
-const SCHEMES: Array<(tC: number, si: number) => SchemeHabit | null> = [
-    classic,
-    bailey,
-    orikasa,
-    um,
-    ttl,
+export const HABIT_SCHEMES: readonly HabitScheme[] = [
+    { id: 'nakaya-hallett-mason', label: 'Nakaya/Hallett-Mason', classify: classic },
+    { id: 'bailey-hallett-2009', label: 'Bailey & Hallett 2009', classify: bailey },
+    { id: 'orikasa-murakami-2015', label: 'Orikasa & Murakami 2015', classify: orikasa },
+    { id: 'um-2015-non-anvil', label: 'Um et al. 2015 (non-anvil)', classify: um },
+    { id: 'ttl-cirrus-woods-2018', label: 'TTL cirrus (Woods 2018)', classify: ttl },
 ];
-
-const ORDER: HabitBroad[] = ['plate', 'column', 'prism', 'equant', 'liquid', 'uncertain'];
-
-/** Shared display/deduplication order for broad habit categories. */
-export const HABIT_ORDER: HabitBroad[] = ORDER;
-
-export const habitSet = (tC: number, si: number): HabitSet => {
-    const results = SCHEMES.map(fn => fn(tC, si)).filter(
-        (result): result is SchemeHabit => result !== null,
-    );
-    const map = new Map<HabitBroad, HabitGroup>();
-
-    for (const result of results) {
-        const group = map.get(result.broad) ?? {
-            broad: result.broad,
-            subs: [],
-            schemes: [],
-        };
-        if (!group.subs.includes(result.sub)) {
-            group.subs.push(result.sub);
-        }
-        if (!group.schemes.includes(result.scheme)) {
-            group.schemes.push(result.scheme);
-        }
-        map.set(result.broad, group);
-    }
-
-    const groups = Array.from(map.values()).sort(
-        (a, b) => ORDER.indexOf(a.broad) - ORDER.indexOf(b.broad),
-    );
-    const display = groups
-        .map(g => {
-            const subs = g.subs.filter(s => s !== g.broad);
-            return subs.length > 0 ? `${g.broad} (${subs.join(', ')})` : g.broad;
-        })
-        .join(' · ');
-    const faceted = groups.filter(g => g.broad !== 'liquid' && g.broad !== 'uncertain');
-    const disagreement = faceted.length > 1;
-    const transition = disagreement || results.some(r => r.transition);
-
-    return { groups, display, transition, disagreement };
-};

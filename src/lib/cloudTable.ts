@@ -1,6 +1,12 @@
 import { detectCloudBands, verticalCloudCover } from './cloudBands';
 import { stabilityMarginKPerKm } from './stability';
-import { HABIT_ORDER, habitSet, type HabitBroad } from './habit';
+import {
+    HABIT_ORDER,
+    habitSet,
+    iceHabitsAt,
+    isMixedPhaseTemperature,
+    type HabitBroad,
+} from './iceHabit';
 import { valueAtZ } from './vertical';
 import { classifyGenus } from '@sedimentary-cloud/cloud-genus';
 import type { CrossSection, CrossPoint, Level } from './crossSection';
@@ -73,22 +79,6 @@ export interface CloudTableRow {
     habitTypes: HabitTypePresence[];
 }
 
-
-/** Cloud Probe's potential mixed-phase range: below freezing but above -38 °C. */
-export const isMixedPhaseTemperature = (tC: number): boolean => tC < 0 && tC > -38;
-
-export const iceHabitsAt = (tC: number): HabitBroad[] =>
-    habitSet(tC, 0).groups
-        .filter(group => group.broad !== 'uncertain')
-        .sort(
-            (a, b) =>
-                b.schemes.length - a.schemes.length ||
-                HABIT_ORDER.indexOf(a.broad) - HABIT_ORDER.indexOf(b.broad),
-        )
-        .map(group => group.broad);
-
-export const majorIceHabit = (tC: number): HabitBroad =>
-    iceHabitsAt(tC)[0] ?? 'uncertain';
 
 const iceHabitSegments = (
     levels: Level[],

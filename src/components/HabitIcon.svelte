@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { habitLabel } from '../lib/habitLabel';
+    import { habitLabel } from '../lib/iceHabit';
     import { t } from '../lib/i18n';
 
     export let broad: string = 'liquid';

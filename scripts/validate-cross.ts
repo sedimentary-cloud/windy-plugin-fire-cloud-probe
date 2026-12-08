@@ -36,14 +36,17 @@ import { blackbodyFitOutOfRange, fitBlackbodyTemperature } from '../src/lib/blac
 import { OZONE_CHAPPUIS_TAU_600, ozoneChappuisTau } from '../src/lib/ozone';
 import { spectralFeatureAt } from '../src/lib/spectralFeatures';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
-import { habitLabel, habitSubLabel } from '../src/lib/habitLabel';
 import {
-    applyCloudGenusOverrides,
-    cloudTableAtOrigin,
+    assessHabits,
+    HABIT_SCHEMES,
+    habitLabel,
+    habitSubLabel,
+    habitSet,
     iceHabitsAt,
     isMixedPhaseTemperature,
     majorIceHabit,
-} from '../src/lib/cloudTable';
+} from '../src/lib/iceHabit';
+import { applyCloudGenusOverrides, cloudTableAtOrigin } from '../src/lib/cloudTable';
 import {
     SOLAR_SPECTRUM,
     WAVELENGTHS,
@@ -430,6 +433,25 @@ console.log('Fire-cloud 0 km table');
             `${rows[0].habitTypes.length}`,
         );
     }
+    check(
+        'habit package exposes all five schemes',
+        HABIT_SCHEMES.length === 5 &&
+            HABIT_SCHEMES.every(scheme => scheme.id.length > 0 && scheme.label.length > 0),
+        HABIT_SCHEMES.map(scheme => scheme.id).join(','),
+    );
+    check(
+        'contextual habit assessment matches the scalar API',
+        JSON.stringify(
+            assessHabits({
+                tempC: -30,
+                si: 0,
+                lat: 45.2,
+                lon: 6.8,
+                pressureHpa: 500,
+                stabilityKPerKm: 2,
+            }).groups,
+        ) === JSON.stringify(habitSet(-30, 0).groups),
+    );
     check('liquid major habit above freezing', majorIceHabit(10) === 'liquid');
     check('column major habit in deep cold', majorIceHabit(-45) === 'column');
     check('major habit is never uncertain at ice saturation', majorIceHabit(-60) !== 'uncertain');

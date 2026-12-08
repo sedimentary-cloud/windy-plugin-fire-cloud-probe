@@ -8,7 +8,7 @@
     import { rgbToHex } from '../lib/color';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
-    import { habitLabel, habitSubLabel } from '../lib/habitLabel';
+    import { habitLabel, habitSubLabel } from '../lib/iceHabit';
     import { t } from '../lib/i18n';
     import { buildFirePalette } from '../lib/firePalette';
     import {
