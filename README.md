@@ -85,6 +85,9 @@ API key 在 <https://api.windy.com/keys> 创建。`WINDY_PLUGIN_REPO`
 冰晶形态分类的文献体系、当前代码问题与迁移建议，
 见 [docs/ICE-HABIT-TAXONOMY.md](docs/ICE-HABIT-TAXONOMY.md)。
 
+五套 habit 判据的原文忠实度审计见
+[docs/ICE-HABIT-AUDIT.md](docs/ICE-HABIT-AUDIT.md)。
+
 ## License
 
 MIT © 2026 SedimentaryCloud. See [LICENSE](LICENSE).

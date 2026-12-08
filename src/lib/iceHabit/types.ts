@@ -96,10 +96,26 @@ export interface HabitSet {
     disagreement: boolean;
 }
 
+export type HabitSourceKind =
+    | 'growth-diagram'
+    | 'field-observation'
+    | 'dimensions-study'
+    | 'heuristic';
+
+export type HabitFidelity = 'direct' | 'approximate' | 'derived' | 'unverified';
+
 export interface HabitScheme {
     /** Stable machine-readable id, useful for diagnostics and tests. */
     id: string;
     /** Human-readable scheme name used in the result's `scheme` field. */
     label: string;
+    /** Source paper/experiment. */
+    source: string;
+    /** What kind of evidence the source provides. */
+    sourceKind: HabitSourceKind;
+    /** How closely this rule follows the source. */
+    fidelity: HabitFidelity;
+    /** Short note about the mapping or its limitations. */
+    note: string;
     classify(context: HabitContext): SchemeHabit | null;
 }

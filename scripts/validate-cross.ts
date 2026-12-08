@@ -485,6 +485,28 @@ console.log('Fire-cloud 0 km table');
         habitSet(1, 0).groups.every(group => group.family === null),
     );
     check(
+        'habit schemes expose source provenance',
+        HABIT_SCHEMES.every(
+            scheme =>
+                scheme.source.length > 0 &&
+                scheme.sourceKind.length > 0 &&
+                scheme.fidelity.length > 0 &&
+                scheme.note.length > 0,
+        ),
+    );
+    check(
+        'Um 2015 is marked as a dimensions study, not a habit decision tree',
+        HABIT_SCHEMES.find(scheme => scheme.id === 'um-2015-non-anvil')?.sourceKind ===
+            'dimensions-study' &&
+            HABIT_SCHEMES.find(scheme => scheme.id === 'um-2015-non-anvil')?.fidelity ===
+                'unverified',
+    );
+    check(
+        'Woods 2018 is marked as a derived field prior',
+        HABIT_SCHEMES.find(scheme => scheme.id === 'ttl-cirrus-woods-2018')?.fidelity ===
+            'derived',
+    );
+    check(
         'contextual habit assessment matches the scalar API',
         JSON.stringify(
             assessHabits({
