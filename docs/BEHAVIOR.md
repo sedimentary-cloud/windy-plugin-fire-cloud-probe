@@ -88,7 +88,8 @@
   按重要性展示云属/置信度、整层有效云量、云底–云顶、厚度、云内不稳定占比、glow 和冰晶大类型；云量取 `1 − 垂直透过率`，由二态 Markov（仅 Lv）和相态消光 κ(T) 共同决定，不是峰值；
   内部按云内不稳定厚度占比重分类：`St` >30% → `Sc`，`St` >60% → `Cu`，
   `Sc` >60% → `Cu`；前端不展示该规则或切换项；
-- 冰晶类型沿用 Cloud Probe 的五套 habit 方案（`src/lib/iceHabit/`），
+- 冰晶类型沿用 Cloud Probe 的五套 habit 方案（`src/lib/iceHabit/`）；
+  结果显示 Kikuchi Family · 主导 Form，并列出共存的 Form；
   假设云内至少冰面饱和（`si=0`），把五套方案的大类型取并集；
   五套方案是规则近似，不是数字化相图：Nakaya/Hallett–Mason（经典实验图）、
   Bailey & Hallett (2009, JAS 66, 2883–2899)、
@@ -102,7 +103,7 @@
 - 每种冰晶类型配一个小 SVG：
   - liquid：圆形液滴；
   - plate / prism / column：同一六棱柱的不同长宽比；
-  - equant：带上下锥面的六棱柱（示意 {1,0,-1,1} 类晶面）；
+  - polycrystal / quasi-spheroid：带上下锥面的六棱柱或团聚体示意；
   - uncertain 类型不显示；
 - `fire rays` 高亮按钮控制是否绘制光路，默认关闭；关闭时“光路详情”整段（GLOW、光谱、调色盘）一并隐藏；
   点击日出/日落按钮会自动开启光路；此后手动修改时间输入或方位角滑杆会自动关闭光路；

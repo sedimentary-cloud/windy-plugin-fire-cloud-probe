@@ -8,7 +8,12 @@
     import { rgbToHex } from '../lib/color';
     import type { CloudTableRow } from '../lib/cloudTable';
     import { cloudGenusLabel } from '../lib/cloudGenus';
-    import { habitLabel, habitSubLabel } from '../lib/iceHabit';
+    import {
+        habitFamilyLabel,
+        habitFormLabel,
+        habitLabel,
+        habitSubLabel,
+    } from '../lib/iceHabit';
     import { t } from '../lib/i18n';
     import { buildFirePalette } from '../lib/firePalette';
     import {
@@ -42,6 +47,16 @@
     const selectLayer = (index: number) => dispatch('selectlayer', index);
     const tempLabel = (value: number): string =>
         Number.isFinite(value) ? `${value.toFixed(1)}℃` : '–';
+
+    const habitFamilyText = (habit: CloudTableRow['habitTypes'][number]): string =>
+        habit.family ? habitFamilyLabel(habit.family) : habitLabel(habit.broad);
+
+    const habitFormText = (habit: CloudTableRow['habitTypes'][number]): string => {
+        const family = habitFamilyText(habit);
+        return habit.primaryForm
+            ? `${family} · ${habitFormLabel(habit.primaryForm)}`
+            : family;
+    };
     const onCardKeydown = (event: KeyboardEvent, index: number) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
@@ -232,8 +247,9 @@
                                     {#each visibleHabits as habit}
                                         <div
                                             class="habit-row"
-                                            title={t('{genus} · {low}–{high} m AGL · 在该层中检测到 {p}%', {
-                                                genus: habitLabel(habit.broad),
+                                            title={t('{genus} · {forms} · {low}–{high} m AGL · 在该层中检测到 {p}%', {
+                                                genus: habitFamilyText(habit),
+                                                forms: habit.forms.map(habitFormLabel).join(' / '),
                                                 low: habit.lowZ.toFixed(0),
                                                 high: habit.highZ.toFixed(0),
                                                 p: (habit.thickness / Math.max(1, row.thickness) * 100).toFixed(0),
@@ -242,7 +258,17 @@
                                             <HabitIcon broad={habit.broad} />
                                             <div class="habit-name">
                                                 <b>
-                                                    {habitLabel(habit.broad)}
+                                                    {habitFormText(habit)}
+                                                    {#if habit.forms.length > 1}
+                                                        <span class="habit-coforms">
+                                                            {t('共存：{forms}', {
+                                                                forms: habit.forms
+                                                                    .slice(1)
+                                                                    .map(habitFormLabel)
+                                                                    .join(' / '),
+                                                            })}
+                                                        </span>
+                                                    {/if}
                                                     {#if habit.subs.length > 0}
                                                         <span class="habit-detail">
                                                             {t('（{subs}）', {
@@ -707,6 +733,14 @@
 
         .habit-detail {
             color: rgba(255, 255, 255, 0.5);
+            font-size: @fs-lg;
+            font-weight: 400;
+        }
+
+        .habit-coforms {
+            display: block;
+            margin-top: 2px;
+            color: rgba(255, 255, 255, 0.46);
             font-size: @fs-lg;
             font-weight: 400;
         }

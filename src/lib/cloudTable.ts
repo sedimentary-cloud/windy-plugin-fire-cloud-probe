@@ -1,11 +1,15 @@
 import { detectCloudBands, verticalCloudCover } from './cloudBands';
 import { stabilityMarginKPerKm } from './stability';
 import {
+    familyForForm,
+    HABIT_FORM_ORDER,
     HABIT_ORDER,
     habitSet,
     iceHabitsAt,
     isMixedPhaseTemperature,
     type HabitBroad,
+    type HabitFamily,
+    type HabitForm,
 } from './iceHabit';
 import { valueAtZ } from './vertical';
 import { classifyGenus } from '@sedimentary-cloud/cloud-genus';
@@ -38,6 +42,8 @@ const unstableFraction = (levels: Level[], lowZ: number, highZ: number): number 
 export interface IceHabitSegment {
     broad: HabitBroad;
     detected: HabitBroad[];
+    /** Canonical forms detected for each broad class. */
+    forms: Partial<Record<HabitBroad, HabitForm[]>>;
     /** Scheme-level sub-types keyed by broad class. */
     subs: Partial<Record<HabitBroad, string[]>>;
     /** Types detected somewhere in the 0..-38 °C mixed-phase range. */
@@ -50,6 +56,12 @@ export interface IceHabitSegment {
 
 export interface HabitTypePresence {
     broad: HabitBroad;
+    /** Canonical Kikuchi family; null for liquid/uncertain. */
+    family: HabitFamily | null;
+    /** Forms inside this broad group, sorted by detected thickness. */
+    forms: HabitForm[];
+    /** First entry of forms; the dominant form. */
+    primaryForm: HabitForm | null;
     /** Scheme-level sub-types aggregated over this layer. */
     subs: string[];
     lowZ: number;
@@ -95,6 +107,7 @@ const iceHabitSegments = (
         z: number;
         habit: HabitBroad;
         detected: HabitBroad[];
+        forms: Partial<Record<HabitBroad, HabitForm[]>>;
         subs: Partial<Record<HabitBroad, string[]>>;
         mixed: boolean;
     }> = [];
@@ -102,8 +115,10 @@ const iceHabitSegments = (
         const z = lowZ + (thickness * i) / count;
         const t = tempAtZ(levels, z + elevation);
         const detected = iceHabitsAt(t);
+        const forms: Partial<Record<HabitBroad, HabitForm[]>> = {};
         const subs: Partial<Record<HabitBroad, string[]>> = {};
         for (const group of habitSet(t, 0).groups) {
+            if (group.forms.length > 0) forms[group.broad] = group.forms;
             const details = group.subs.filter(sub => sub !== group.broad);
             if (details.length > 0) subs[group.broad] = details;
         }
@@ -111,6 +126,7 @@ const iceHabitSegments = (
             z,
             habit: detected[0] ?? 'uncertain',
             detected,
+            forms,
             subs,
             mixed: isMixedPhaseTemperature(t),
         });
@@ -136,18 +152,27 @@ const iceHabitSegments = (
             ),
         );
         const subs: Partial<Record<HabitBroad, string[]>> = {};
+        const forms: Partial<Record<HabitBroad, HabitForm[]>> = {};
         for (const sample of segSamples) {
             for (const broad of sample.detected) {
                 const details = sample.subs[broad];
-                if (!details) continue;
-                const current = new Set(subs[broad] ?? []);
-                for (const sub of details) current.add(sub);
-                subs[broad] = Array.from(current);
+                if (details) {
+                    const current = new Set(subs[broad] ?? []);
+                    for (const sub of details) current.add(sub);
+                    subs[broad] = Array.from(current);
+                }
+                const sampleForms = sample.forms[broad] ?? [];
+                if (sampleForms.length > 0) {
+                    const current = new Set(forms[broad] ?? []);
+                    for (const form of sampleForms) current.add(form);
+                    forms[broad] = Array.from(current);
+                }
             }
         }
         segments.push({
             broad: samples[start].habit,
             detected,
+            forms,
             subs,
             mixedDetected,
             mixedPhase: mixedDetected.length > 0,
@@ -218,6 +243,7 @@ export const cloudTableAtOrigin = (
                 thickness: number;
                 mixedPhase: boolean;
                 subs: string[];
+                formThickness: Map<HabitForm, number>;
             }
         >();
         for (const segment of habits) {
@@ -232,19 +258,49 @@ export const cloudTableAtOrigin = (
                     for (const sub of segment.subs[broad] ?? []) {
                         if (!entry.subs.includes(sub)) entry.subs.push(sub);
                     }
+                    for (const form of segment.forms[broad] ?? []) {
+                        entry.formThickness.set(
+                            form,
+                            (entry.formThickness.get(form) ?? 0) + segment.thickness,
+                        );
+                    }
                 } else {
+                    const formThickness = new Map<HabitForm, number>();
+                    for (const form of segment.forms[broad] ?? []) {
+                        formThickness.set(form, segment.thickness);
+                    }
                     presence.set(broad, {
                         lowZ: segment.lowZ,
                         highZ: segment.highZ,
                         thickness: segment.thickness,
                         mixedPhase: mixed,
                         subs: [...(segment.subs[broad] ?? [])],
+                        formThickness,
                     });
                 }
             }
         }
         const habitTypes = Array.from(presence.entries())
-            .map(([broad, entry]) => ({ broad, ...entry }))
+            .map(([broad, entry]) => {
+                const forms = Array.from(entry.formThickness.entries())
+                    .sort(
+                        (a, b) =>
+                            b[1] - a[1] ||
+                            HABIT_FORM_ORDER.indexOf(a[0]) - HABIT_FORM_ORDER.indexOf(b[0]),
+                    )
+                    .map(([form]) => form);
+                return {
+                    broad,
+                    family: forms.length > 0 ? familyForForm(forms[0]) : null,
+                    forms,
+                    primaryForm: forms[0] ?? null,
+                    lowZ: entry.lowZ,
+                    highZ: entry.highZ,
+                    thickness: entry.thickness,
+                    mixedPhase: entry.mixedPhase,
+                    subs: entry.subs,
+                };
+            })
             .sort(
                 (a, b) =>
                     b.thickness - a.thickness ||

@@ -371,11 +371,11 @@
                     <div class="doc-sub-body">
                         <p>
                             沿云带每 100 m 取温度（<code>z + 地面海拔</code>），调用
-                            <code>habitSet(t, 0)</code>。第二个参数 0 表示<b>假设云内至少冰面饱和</b>；
+                            <code>assessHabits(&#123; tempC: t, si: 0 &#125;)</code>。第二个参数 0 表示<b>假设云内至少冰面饱和</b>；
                             这是 Cloud Probe 的规则，不是模式输出的相态。
                         </p>
                         <p>
-                            每段保留所有检测到的大类型；相邻同主类型段合并。卡片再按主类型汇总：
+                            每段保留所有检测到的家庭/形态；相邻同主类型段合并。卡片按 broad 组汇总，再用 Kikuchi taxonomy 显示 <b>Family · 主导 Form</b> 和共存 Form。
                             高度范围取所有出现段的最小/最大，<b>thickness</b> 是检测到该类各段厚度之和。
                             显示百分比为：
                         </p>
@@ -387,7 +387,7 @@
                         </p>
                         <p>
                             <b>形态来源。</b> 当前不是单一论文的解析式，也不是数字化相图；
-                            <code>habitSet</code> 同时运行五套文献方向的<b>规则近似</b>，再把结果按大类型取并集：
+                            <code>assessHabits</code> 同时运行五套文献方向的<b>规则近似</b>，再把结果按 Kikuchi family/form 映射取并集：
                         </p>
                         <table class="doc-table">
                             <thead><tr><th>方案</th><th>依据</th><th>文献</th></tr></thead>

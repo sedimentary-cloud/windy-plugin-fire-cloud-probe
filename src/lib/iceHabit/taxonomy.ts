@@ -275,3 +275,37 @@ export const formToKikuchi = (form: HabitForm): string => {
     };
     return code[form] ?? '';
 };
+
+/** Canonical tie-break order for forms inside one family. */
+export const HABIT_FORM_ORDER: HabitForm[] = [
+    'needle',
+    'sheath',
+    'solid_column',
+    'hollow_column',
+    'long_column',
+    'column',
+    'pyramid',
+    'bullet',
+    'bullet_rosette',
+    'plate',
+    'thick_plate',
+    'skeletal_plate',
+    'sector',
+    'broad_branch',
+    'stellar',
+    'dendrite',
+    'fern',
+    'composite_plane',
+    'capped_column',
+    'crossed_plate',
+    'gohei_twin',
+    'spearhead',
+    'seagull',
+    'polyhedral',
+    'polycrystal',
+    'quasi_spheroid',
+    'irregular',
+    'broken',
+    'graupel',
+    'hail',
+];

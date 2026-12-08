@@ -51,6 +51,8 @@ const EN: Record<string, string> = {
     '分享卡片': 'Share card',
     '生成中…': 'Creating…',
     '已生成': 'Saved',
+    '共存：{forms}': 'Also: {forms}',
+    '{genus} · {forms} · {low}–{high} m AGL · 在该层中检测到 {p}%': '{genus} · {forms} · {low}–{high} m AGL · {p}% detected in this layer',
     '失败': 'Failed',
     '地点': 'Location',
     '有效时间': 'Valid time',

@@ -425,7 +425,7 @@
                         </p>
                         <p>
                             <b>Where the habits come from.</b> This is not a single paper's analytic formula,
-                            nor a digitized habit diagram; <code>habitSet</code> runs five literature-based
+                            nor a digitized habit diagram; <code>assessHabits</code> runs five literature-based
                             <b>rule approximations</b> at once and unions the results by major type:
                         </p>
                         <table class="doc-table">
