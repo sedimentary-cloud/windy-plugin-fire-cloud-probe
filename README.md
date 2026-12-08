@@ -82,6 +82,9 @@ API key 在 <https://api.windy.com/keys> 创建。`WINDY_PLUGIN_REPO`
 插件审核中常见的生命周期、请求取消、地图副作用和 store 恢复问题，
 以及本项目对照清单，见 [docs/REVIEW-LESSONS.md](docs/REVIEW-LESSONS.md)。
 
+冰晶形态分类的文献体系、当前代码问题与迁移建议，
+见 [docs/ICE-HABIT-TAXONOMY.md](docs/ICE-HABIT-TAXONOMY.md)。
+
 ## License
 
 MIT © 2026 SedimentaryCloud. See [LICENSE](LICENSE).
