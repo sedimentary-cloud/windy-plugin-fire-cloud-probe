@@ -2,7 +2,9 @@
 
 ## 0. 结论摘要
 
-当前实现（`src/lib/iceHabit/`）是**五套温湿度判据的并集**，不是一套完整的冰晶形态分类体系。它的问题是：
+> 2026-12-08 状态更新：确定性 `HABIT_SCHEMES` 已收缩为 Nakaya 与 Bailey 两套；Orikasa/Woods 等移入 `HABIT_PRIORS`，Um 2015 已移除。本文最初的“五套”审计背景保留，最新状态见 [ICE-HABIT-AUDIT.md](ICE-HABIT-AUDIT.md)。
+
+当前实现（`src/lib/iceHabit/`）最初是**五套温湿度判据的并集**，不是一套完整的冰晶形态分类体系。它的问题是：
 
 - `plate / column / prism / equant / liquid / uncertain` 不在同一个分类轴上：
   - `plate`、`column` 是形态族；
@@ -211,7 +213,7 @@ type HabitBroad = 'plate' | 'column' | 'prism' | 'equant' | 'liquid' | 'uncertai
 - Nakaya/Hallett–Mason
 - Bailey & Hallett 2009
 - Orikasa & Murakami 2015
-- Um et al. 2015 (non-anvil)
+- ~~Um et al. 2015 (non-anvil)~~（已移除；原文是尺寸/轴比研究，不是 habit 判据）
 - TTL cirrus (Woods 2018)
 
 缺少：

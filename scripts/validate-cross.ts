@@ -38,6 +38,7 @@ import { spectralFeatureAt } from '../src/lib/spectralFeatures';
 import { buildAerosolAodUrl, parseAerosolAod } from '../src/lib/aerosolAod';
 import {
     assessHabits,
+    HABIT_PRIORS,
     HABIT_SCHEMES,
     formToKikuchi,
     habitFamilyLabel,
@@ -465,10 +466,25 @@ console.log('Fire-cloud 0 km table');
         );
     }
     check(
-        'habit package exposes all five schemes',
-        HABIT_SCHEMES.length === 5 &&
+        'habit package exposes two deterministic growth schemes',
+        HABIT_SCHEMES.length === 2 &&
             HABIT_SCHEMES.every(scheme => scheme.id.length > 0 && scheme.label.length > 0),
         HABIT_SCHEMES.map(scheme => scheme.id).join(','),
+    );
+    check(
+        'observational priors are separate from deterministic schemes',
+        HABIT_PRIORS.length === 5 &&
+            HABIT_PRIORS.every(
+                prior =>
+                    prior.source.length > 0 &&
+                    prior.sourceKind.length > 0 &&
+                    prior.fidelity.length > 0,
+            ),
+    );
+    check(
+        'Um 2015 was removed from the deterministic scheme union',
+        !HABIT_SCHEMES.some(scheme => scheme.id === 'um-2015-non-anvil') &&
+            HABIT_PRIORS.some(prior => prior.id === 'murray-2015-trigonal'),
     );
     check(
         'ice habit groups carry canonical family and form data',
@@ -495,15 +511,13 @@ console.log('Fire-cloud 0 km table');
         ),
     );
     check(
-        'Um 2015 is marked as a dimensions study, not a habit decision tree',
-        HABIT_SCHEMES.find(scheme => scheme.id === 'um-2015-non-anvil')?.sourceKind ===
-            'dimensions-study' &&
-            HABIT_SCHEMES.find(scheme => scheme.id === 'um-2015-non-anvil')?.fidelity ===
-                'unverified',
+        'observational priors produce candidate forms without changing groups',
+        assessHabits({ tempC: -50, si: 0 }).priors.some(prior => prior.form === 'quasi_spheroid') &&
+            assessHabits({ tempC: -50, si: 0 }).priors.every(prior => prior.weight > 0),
     );
     check(
         'Woods 2018 is marked as a derived field prior',
-        HABIT_SCHEMES.find(scheme => scheme.id === 'ttl-cirrus-woods-2018')?.fidelity ===
+        HABIT_PRIORS.find(prior => prior.id === 'ttl-cirrus-woods-2018')?.fidelity ===
             'derived',
     );
     check(
@@ -520,7 +534,7 @@ console.log('Fire-cloud 0 km table');
         ) === JSON.stringify(habitSet(-30, 0).groups),
     );
     check('liquid major habit above freezing', majorIceHabit(10) === 'liquid');
-    check('column major habit in deep cold', majorIceHabit(-45) === 'column');
+    check('column major habit in the coldest regime', majorIceHabit(-70) === 'column');
     check('major habit is never uncertain at ice saturation', majorIceHabit(-60) !== 'uncertain');
 
     console.log('UI localisation');

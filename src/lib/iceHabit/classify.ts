@@ -6,12 +6,15 @@
  */
 
 import { HABIT_SCHEMES } from './schemes';
-import { resolveHabitShape } from './taxonomy';
+import { HABIT_PRIORS } from './priors';
+import { HABIT_FORM_ORDER, resolveHabitShape } from './taxonomy';
 import type {
     ClassifiedSchemeHabit,
     HabitBroad,
     HabitContext,
+    HabitForm,
     HabitGroup,
+    HabitPriorResult,
     HabitSet,
 } from './types';
 
@@ -63,7 +66,32 @@ export const assessHabits = (context: HabitContext): HabitSet => {
     const disagreement = faceted.length > 1;
     const transition = disagreement || results.some(r => r.transition);
 
-    return { groups, display, transition, disagreement };
+    const priorMap = new Map<HabitForm, { weight: number; schemes: Set<string> }>();
+    for (const prior of HABIT_PRIORS) {
+        for (const candidate of prior.at(context)) {
+            if (!(candidate.weight > 0)) continue;
+            const entry = priorMap.get(candidate.form) ?? {
+                weight: 0,
+                schemes: new Set<string>(),
+            };
+            entry.weight = Math.max(entry.weight, candidate.weight);
+            entry.schemes.add(prior.label);
+            priorMap.set(candidate.form, entry);
+        }
+    }
+    const priors: HabitPriorResult[] = Array.from(priorMap.entries())
+        .map(([form, entry]) => ({
+            form,
+            weight: entry.weight,
+            schemes: Array.from(entry.schemes),
+        }))
+        .sort(
+            (a, b) =>
+                b.weight - a.weight ||
+                HABIT_FORM_ORDER.indexOf(a.form) - HABIT_FORM_ORDER.indexOf(b.form),
+        );
+
+    return { groups, priors, display, transition, disagreement };
 };
 
 /**

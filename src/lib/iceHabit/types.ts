@@ -61,6 +61,7 @@ export type HabitForm =
     | 'polyhedral'
     | 'polycrystal'
     | 'quasi_spheroid'
+    | 'trigonal'
     | 'irregular'
     | 'broken'
     | 'graupel'
@@ -88,8 +89,31 @@ export interface HabitGroup {
     schemes: string[];
 }
 
+export interface HabitPriorCandidate {
+    form: HabitForm;
+    /** Relative strength inside this prior; not a probability. */
+    weight: number;
+}
+
+export interface HabitPrior {
+    id: string;
+    label: string;
+    source: string;
+    sourceKind: HabitSourceKind;
+    fidelity: HabitFidelity;
+    note: string;
+    at(context: HabitContext): HabitPriorCandidate[];
+}
+
+export interface HabitPriorResult extends HabitPriorCandidate {
+    /** Priors that nominated this form. */
+    schemes: string[];
+}
+
 export interface HabitSet {
     groups: HabitGroup[];
+    /** Candidate forms suggested by observational priors; never used as a hard decision. */
+    priors: HabitPriorResult[];
     /** e.g. "plate (plate, sectored plate) · column (bullet rosette)" */
     display: string;
     transition: boolean;

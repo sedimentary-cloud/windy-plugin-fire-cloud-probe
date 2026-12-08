@@ -425,8 +425,7 @@
                         </p>
                         <p>
                             <b>Where the habits come from.</b> This is not a single paper's analytic formula,
-                            nor a digitized habit diagram; <code>assessHabits</code> runs five literature-based
-                            <b>rule approximations</b> at once and unions the results by major type:
+                            nor a digitized habit diagram; <code>assessHabits</code> runs two <b>deterministic growth schemes</b> and maps them to the Kikuchi family/form taxonomy:
                         </p>
                         <table class="doc-table">
                             <thead><tr><th>Scheme</th><th>Basis</th><th>Reference</th></tr></thead>
@@ -445,35 +444,13 @@
                                         </a>
                                     </td>
                                 </tr>
-                                <tr>
-                                    <td>Orikasa &amp; Murakami 2015</td>
-                                    <td>Midlatitude cirrus HYVIS, number frequency</td>
-                                    <td>
-                                        <a href="https://doi.org/10.2151/jmsj.2015-004" target="_blank" rel="noreferrer">
-                                            J. Meteor. Soc. Japan 93, 143–155
-                                        </a>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Um et al. 2015 (non-anvil)</td>
-                                    <td>Three-site CPI habit composite; assumes non-anvil cloud</td>
-                                    <td>Um et al. 2015</td>
-                                </tr>
-                                <tr>
-                                    <td>TTL cirrus (Woods 2018)</td>
-                                    <td>Tropical tropopause cirrus, number frequency</td>
-                                    <td>
-                                        <a href="https://doi.org/10.1029/2017JD028068" target="_blank" rel="noreferrer">
-                                            JGR Atmos. 123, 6053–6069
-                                        </a>
-                                    </td>
-                                </tr>
                             </tbody>
                         </table>
                         <p>
-                            The five schemes give a set of “possible habits”, not probabilities. Mass/number
-                            ratios from different papers cannot be transferred directly to a single grid-point
-                            sounding, so the interface shows no literature percentages, only our own
+                            The two deterministic schemes give a set of “possible habits”, not probabilities.
+                            Field studies (Orikasa, Woods, Kikuchi & Hogan, Walden, Murray) are kept as
+                            separate observational priors in <code>HabitSet.priors</code>; they never decide the
+                            dominant form. The interface shows no literature percentages, only our own
                             detected-thickness share. The 40/55/80 % of Lawson et al. (2006) are mass fractions
                             and were therefore not used as a per-particle scheme; adaptive-habit work such as
                             Chen &amp; Lamb (1994) and Zhang (2012) is background only and is not currently

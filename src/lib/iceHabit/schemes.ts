@@ -105,56 +105,6 @@ const bailey = ({ tempC: tC, si }: HabitContext): SchemeHabit => {
     return { scheme, broad: 'column', sub: 'compact polycrystal / short column' };
 };
 
-/** Orikasa & Murakami (2015): plate >-20, single bullet -20..-60,
- * column / bullet rosette below -60. No reliable Si information. */
-const orikasa = ({ tempC: tC, si }: HabitContext): SchemeHabit => {
-    const scheme = 'Orikasa & Murakami 2015';
-    if (tC >= 0) return liquid(scheme);
-    if (si < -0.001) return uncertain(scheme);
-
-    if (tC > -20) {
-        return { scheme, broad: 'plate', sub: 'plate' };
-    }
-    if (tC > -60) {
-        return { scheme, broad: 'column', sub: 'single bullet', transition: tC > -25 };
-    }
-    return { scheme, broad: 'column', sub: 'column / bullet rosette', transition: tC > -65 };
-};
-
-/** Um et al. (2015), non-anvil assumption: columns ubiquitous; plates are
- * mostly an anvil phenomenon. Rosette number maximum around -45 C. */
-const um = ({ tempC: tC, si }: HabitContext): SchemeHabit => {
-    const scheme = 'Um et al. 2015 (non-anvil)';
-    if (tC >= 0) return liquid(scheme);
-    if (si < -0.001) return uncertain(scheme);
-
-    if (tC > -20) {
-        return { scheme, broad: 'plate', sub: 'plate' };
-    }
-    if (tC > -55) {
-        return {
-            scheme,
-            broad: 'column',
-            sub: 'column (ubiquitous)',
-            transition: tC > -50 && tC < -40,
-        };
-    }
-    return { scheme, broad: 'column', sub: 'column (non-anvil; plates minor)' };
-};
-
-/** Woods et al. (2018) TTL: no data warmer than -40 C; quasi-spheroids
- * become dominant below about -60 C; -40..-60 is mixed. */
-const ttl = ({ tempC: tC, si }: HabitContext): SchemeHabit | null => {
-    const scheme = 'TTL cirrus (Woods 2018)';
-    if (tC > -40) return null;
-    if (si < -0.001) return uncertain(scheme);
-
-    if (tC > -60) {
-        return { scheme, broad: 'equant', sub: 'quasi-spheroid (mixed)', transition: true };
-    }
-    return { scheme, broad: 'equant', sub: 'quasi-spheroid', transition: tC > -65 };
-};
-
 export const HABIT_SCHEMES: readonly HabitScheme[] = [
     {
         id: 'nakaya-hallett-mason',
@@ -173,32 +123,5 @@ export const HABIT_SCHEMES: readonly HabitScheme[] = [
         fidelity: 'approximate',
         note: 'Low-temperature habit diagram approximated by temperature and Si thresholds.',
         classify: bailey,
-    },
-    {
-        id: 'orikasa-murakami-2015',
-        label: 'Orikasa & Murakami 2015',
-        source: 'Orikasa & Murakami 2015, JMSJ 93, 143-155',
-        sourceKind: 'field-observation',
-        fidelity: 'derived',
-        note: 'Field HYVIS habit frequencies, compressed into broad temperature regimes.',
-        classify: orikasa,
-    },
-    {
-        id: 'um-2015-non-anvil',
-        label: 'Um et al. 2015 (non-anvil)',
-        source: 'Um et al. 2015, ACP 15, 3933-3950',
-        sourceKind: 'dimensions-study',
-        fidelity: 'unverified',
-        note: 'The source reports dimensions/aspect ratios, not a T-based habit decision tree.',
-        classify: um,
-    },
-    {
-        id: 'ttl-cirrus-woods-2018',
-        label: 'TTL cirrus (Woods 2018)',
-        source: 'Woods et al. 2018, JGR Atmos. 123, 6053-6069',
-        sourceKind: 'field-observation',
-        fidelity: 'derived',
-        note: 'Reports quasi-spheroids plus columns, plates, rosettes and budding rosettes; this rule keeps only the quasi-spheroid end.',
-        classify: ttl,
     },
 ];

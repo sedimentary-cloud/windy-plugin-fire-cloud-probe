@@ -202,16 +202,24 @@ return column (non-anvil; plates minor);
 
 ---
 
-## 5. 代码状态
+## 5. 代码状态（2026-12-08 更新）
 
-已实现：
+已实施：
+
+- `HABIT_SCHEMES` 仅保留 Nakaya/Hallett–Mason 与 Bailey & Hallett 两套确定性方案；
+- Um 2015 已从默认并集移除，不再参与形态投票；
+- Orikasa/Woods 已从确定性方案移除，转入 `HABIT_PRIORS`；
+- 新增 Kikuchi & Hogan 1979、Walden et al. 2003、Murray et al. 2015 观测先验；
+- `HabitSet.priors` 与确定性 `groups` 分离，先验不决定主导 Form。
+
+原先记录（保留作审计背景）：
 
 - `HabitScheme` provenance 元数据：
   - `source`
   - `sourceKind: 'growth-diagram' | 'field-observation' | 'dimensions-study' | 'heuristic'`
   - `fidelity: 'direct' | 'approximate' | 'derived' | 'unverified'`
   - `note`
-- `Um et al. 2015` 已标记为：
+- `Um et al. 2015` 已从默认 `HABIT_SCHEMES` 移除；审计阶段曾标记为：
   - `sourceKind: 'dimensions-study'`
   - `fidelity: 'unverified'`
   - note 明确“原文不是 T-based habit decision tree”
@@ -242,5 +250,5 @@ return column (non-anvil; plates minor);
 
 ## 7. 一句话结论
 
-**当前五套方案不是五套同等忠实的分类规则。**  
-Um et al. 2015 不应作为 habit 判据；Woods 2018 只应作为 TTL 观测先验；继续加规则前必须先做“来源类型 + 权重 + 适用范围”的拆分，否则 taxonomy 再完整，结果仍会被不可靠判据污染。
+**最初的五套方案不是同等忠实的分类规则。**  
+现已整改为：两套确定性生长方案 + 独立的观测先验；Um 2015 不再参与 habit 投票，Woods/Orikasa 不再决定主导 Form。后续仍应保持“来源类型 + 权重 + 适用范围”的分离。

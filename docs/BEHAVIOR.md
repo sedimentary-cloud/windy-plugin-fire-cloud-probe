@@ -88,14 +88,12 @@
   按重要性展示云属/置信度、整层有效云量、云底–云顶、厚度、云内不稳定占比、glow 和冰晶大类型；云量取 `1 − 垂直透过率`，由二态 Markov（仅 Lv）和相态消光 κ(T) 共同决定，不是峰值；
   内部按云内不稳定厚度占比重分类：`St` >30% → `Sc`，`St` >60% → `Cu`，
   `Sc` >60% → `Cu`；前端不展示该规则或切换项；
-- 冰晶类型沿用 Cloud Probe 的五套 habit 方案（`src/lib/iceHabit/`）；
+- 冰晶类型使用 `src/lib/iceHabit/` 的两套确定性生长方案（Nakaya、Bailey & Hallett）；
   结果显示 Kikuchi Family · 主导 Form，并列出共存的 Form；
-  假设云内至少冰面饱和（`si=0`），把五套方案的大类型取并集；
-  五套方案是规则近似，不是数字化相图：Nakaya/Hallett–Mason（经典实验图）、
-  Bailey & Hallett (2009, JAS 66, 2883–2899)、
-  Orikasa & Murakami (2015, JMSJ 93, 143–155)、
-  Um et al. (2015, non-anvil CPI composite)、
-  Woods et al. (2018, JGR Atmos. 123, 6053–6069)；
+  假设云内至少冰面饱和（`si=0`），取两套方案的 Kikuchi family/form 并集；
+  两套方案是规则近似，不是数字化相图：Nakaya/Hallett–Mason（经典实验图）、
+  Bailey & Hallett (2009, JAS 66, 2883–2899)；
+  Orikasa、Woods、Kikuchi & Hogan、Walden、Murray 作为独立观测先验，不参与主导判定；
   每层云内部按大类型从底到顶分层，保留所有薄层；
   卡片上用每行 2 个的紧凑 grid 展示该层**检测到的全部大类型**（去重），
   每类给出高度范围与检出厚度占比，不再只显示 primary；
